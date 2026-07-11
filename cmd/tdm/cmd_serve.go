@@ -1,10 +1,13 @@
 package main
 
+// Implements: SPEC-020
+
 import (
 	"flag"
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/mafron/tdm/internal/web"
 )
@@ -19,20 +22,27 @@ func cmdServe(args []string, out, errOut io.Writer) int {
 
 	rootDir, cfg, err := resolveConfig(*root)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm serve: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm serve: %v\n", err)
 		return exitError
 	}
 
 	srv, err := web.NewServer(rootDir, cfg)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm serve: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm serve: %v\n", err)
 		return exitError
 	}
 
 	addr := fmt.Sprintf(":%d", *port)
-	fmt.Fprintf(out, "TDM web server listening on http://localhost%s\n", addr)
-	if err := http.ListenAndServe(addr, srv); err != nil {
-		fmt.Fprintf(errOut, "tdm serve: %v\n", err)
+	_, _ = fmt.Fprintf(out, "TDM web server listening on http://localhost%s\n", addr)
+	httpSrv := &http.Server{
+		Addr:         addr,
+		Handler:      srv,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 30 * time.Second,
+		IdleTimeout:  120 * time.Second,
+	}
+	if err := httpSrv.ListenAndServe(); err != nil {
+		_, _ = fmt.Fprintf(errOut, "tdm serve: %v\n", err)
 		return exitError
 	}
 	return exitOK

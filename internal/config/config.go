@@ -1,5 +1,7 @@
 package config
 
+// Implements: SPEC-015
+
 import (
 	"os"
 	"path/filepath"

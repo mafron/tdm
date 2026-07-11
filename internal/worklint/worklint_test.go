@@ -10,8 +10,8 @@ import (
 func TestLintWorkDir_valid(t *testing.T) {
 	dir := t.TempDir()
 	work := filepath.Join(dir, "bootstrap")
-	os.MkdirAll(work, 0o755)
-	os.WriteFile(filepath.Join(work, "spec.md"), []byte(`# Bootstrap
+	_ = os.MkdirAll(work, 0o755)
+	_ = os.WriteFile(filepath.Join(work, "spec.md"), []byte(`# Bootstrap
 
 ## Scope
 Bootstrap the project.
@@ -35,7 +35,7 @@ Bootstrap the project.
 // Verifies: SPEC-013
 func TestLintWorkDir_missingSpec(t *testing.T) {
 	dir := t.TempDir()
-	os.MkdirAll(filepath.Join(dir, "empty-work"), 0o755)
+	_ = os.MkdirAll(filepath.Join(dir, "empty-work"), 0o755)
 
 	vs, err := LintWorkDir(dir)
 	if err != nil {
@@ -50,8 +50,8 @@ func TestLintWorkDir_missingSpec(t *testing.T) {
 func TestLintWorkDir_missingSections(t *testing.T) {
 	dir := t.TempDir()
 	work := filepath.Join(dir, "incomplete")
-	os.MkdirAll(work, 0o755)
-	os.WriteFile(filepath.Join(work, "spec.md"), []byte(`# Incomplete
+	_ = os.MkdirAll(work, 0o755)
+	_ = os.WriteFile(filepath.Join(work, "spec.md"), []byte(`# Incomplete
 
 ## Scope
 Something.
@@ -75,9 +75,9 @@ Something.
 func TestLintWorkDir_planSections(t *testing.T) {
 	dir := t.TempDir()
 	work := filepath.Join(dir, "with-plan")
-	os.MkdirAll(work, 0o755)
-	os.WriteFile(filepath.Join(work, "spec.md"), []byte("## Scope\n## Specs\n## Tasks\n"), 0o644)
-	os.WriteFile(filepath.Join(work, "plan.md"), []byte("# Plan\n\nSome content.\n"), 0o644)
+	_ = os.MkdirAll(work, 0o755)
+	_ = os.WriteFile(filepath.Join(work, "spec.md"), []byte("## Scope\n## Specs\n## Tasks\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(work, "plan.md"), []byte("# Plan\n\nSome content.\n"), 0o644)
 
 	vs, err := LintWorkDir(dir)
 	if err != nil {
@@ -98,8 +98,8 @@ func TestLintWorkDir_planSections(t *testing.T) {
 func TestLintWork_single(t *testing.T) {
 	dir := t.TempDir()
 	work := filepath.Join(dir, "target")
-	os.MkdirAll(work, 0o755)
-	os.WriteFile(filepath.Join(work, "spec.md"), []byte("## Scope\n## Specs\n## Tasks\n"), 0o644)
+	_ = os.MkdirAll(work, 0o755)
+	_ = os.WriteFile(filepath.Join(work, "spec.md"), []byte("## Scope\n## Specs\n## Tasks\n"), 0o644)
 
 	vs, err := LintWork(dir, "target")
 	if err != nil {
@@ -114,10 +114,10 @@ func TestLintWork_single(t *testing.T) {
 func TestLintWorkDir_taskIDConsistency(t *testing.T) {
 	dir := t.TempDir()
 	work := filepath.Join(dir, "feature")
-	os.MkdirAll(work, 0o755)
-	os.WriteFile(filepath.Join(work, "spec.md"), []byte("## Scope\n## Specs\n## Tasks\n"), 0o644)
-	os.WriteFile(filepath.Join(work, "plan.md"), []byte("## Background\n## Approach\n## Tasks\n- T-1: Do A\n- T-2: Do B\n"), 0o644)
-	os.WriteFile(filepath.Join(work, "status.yaml"), []byte("status: in-progress\ncompleted: [T-1, T-99]\n"), 0o644)
+	_ = os.MkdirAll(work, 0o755)
+	_ = os.WriteFile(filepath.Join(work, "spec.md"), []byte("## Scope\n## Specs\n## Tasks\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(work, "plan.md"), []byte("## Background\n## Approach\n## Tasks\n- T-1: Do A\n- T-2: Do B\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(work, "status.yaml"), []byte("status: in-progress\ncompleted: [T-1, T-99]\n"), 0o644)
 
 	vs, err := LintWorkDir(dir)
 	if err != nil {
@@ -138,10 +138,10 @@ func TestLintWorkDir_taskIDConsistency(t *testing.T) {
 func TestLintWorkDir_taskIDConsistency_allValid(t *testing.T) {
 	dir := t.TempDir()
 	work := filepath.Join(dir, "clean")
-	os.MkdirAll(work, 0o755)
-	os.WriteFile(filepath.Join(work, "spec.md"), []byte("## Scope\n## Specs\n## Tasks\n"), 0o644)
-	os.WriteFile(filepath.Join(work, "plan.md"), []byte("## Background\n## Approach\n## Tasks\n- T-1: Do A\n"), 0o644)
-	os.WriteFile(filepath.Join(work, "status.yaml"), []byte("status: completed\ncompleted: [T-1]\n"), 0o644)
+	_ = os.MkdirAll(work, 0o755)
+	_ = os.WriteFile(filepath.Join(work, "spec.md"), []byte("## Scope\n## Specs\n## Tasks\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(work, "plan.md"), []byte("## Background\n## Approach\n## Tasks\n- T-1: Do A\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(work, "status.yaml"), []byte("status: completed\ncompleted: [T-1]\n"), 0o644)
 
 	vs, err := LintWorkDir(dir)
 	if err != nil {
@@ -157,7 +157,7 @@ func TestLintWorkDir_taskIDConsistency_allValid(t *testing.T) {
 // Verifies: SPEC-013
 func TestLintWorkDir_skipsDotDirs(t *testing.T) {
 	dir := t.TempDir()
-	os.MkdirAll(filepath.Join(dir, ".hidden"), 0o755)
+	_ = os.MkdirAll(filepath.Join(dir, ".hidden"), 0o755)
 
 	vs, err := LintWorkDir(dir)
 	if err != nil {

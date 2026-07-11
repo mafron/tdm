@@ -22,8 +22,8 @@ func TestLoadFromWorkDir_valid(t *testing.T) {
 	dir := t.TempDir()
 
 	w1 := filepath.Join(dir, "bootstrap")
-	os.MkdirAll(w1, 0o755)
-	os.WriteFile(filepath.Join(w1, "plan.md"), []byte(`## Background
+	_ = os.MkdirAll(w1, 0o755)
+	_ = os.WriteFile(filepath.Join(w1, "plan.md"), []byte(`## Background
 ...
 
 ## Approach
@@ -34,18 +34,18 @@ func TestLoadFromWorkDir_valid(t *testing.T) {
 - T-0.1: Skeleton
 - T-0.2: Not done
 `), 0o644)
-	os.WriteFile(filepath.Join(w1, "status.yaml"), []byte(`status: merged
+	_ = os.WriteFile(filepath.Join(w1, "status.yaml"), []byte(`status: merged
 branch: feature/bootstrap
 completed: [T-0.0, T-0.1]
 `), 0o644)
 
 	w2 := filepath.Join(dir, "phase2")
-	os.MkdirAll(w2, 0o755)
-	os.WriteFile(filepath.Join(w2, "plan.md"), []byte(`## Tasks
+	_ = os.MkdirAll(w2, 0o755)
+	_ = os.WriteFile(filepath.Join(w2, "plan.md"), []byte(`## Tasks
 - T-1.0: Design
 - T-1.1: Implement
 `), 0o644)
-	os.WriteFile(filepath.Join(w2, "status.yaml"), []byte(`status: in-progress
+	_ = os.WriteFile(filepath.Join(w2, "status.yaml"), []byte(`status: in-progress
 branch: feature/phase2
 completed: [T-1.0]
 `), 0o644)
@@ -82,8 +82,8 @@ completed: [T-1.0]
 func TestLoadFromWorkDir_noStatusFile(t *testing.T) {
 	dir := t.TempDir()
 	w1 := filepath.Join(dir, "minimal")
-	os.MkdirAll(w1, 0o755)
-	os.WriteFile(filepath.Join(w1, "plan.md"), []byte(`## Tasks
+	_ = os.MkdirAll(w1, 0o755)
+	_ = os.WriteFile(filepath.Join(w1, "plan.md"), []byte(`## Tasks
 - T-1: Do thing
 `), 0o644)
 
@@ -106,8 +106,8 @@ func TestLoadFromWorkDir_noStatusFile(t *testing.T) {
 func TestLoadFromWorkDir_noPlanFile(t *testing.T) {
 	dir := t.TempDir()
 	w1 := filepath.Join(dir, "statusonly")
-	os.MkdirAll(w1, 0o755)
-	os.WriteFile(filepath.Join(w1, "status.yaml"), []byte(`status: completed
+	_ = os.MkdirAll(w1, 0o755)
+	_ = os.WriteFile(filepath.Join(w1, "status.yaml"), []byte(`status: completed
 branch: main
 completed: [T-1]
 `), 0o644)
@@ -131,8 +131,8 @@ completed: [T-1]
 func TestLoadFromWorkDir_invalidStatusYAML(t *testing.T) {
 	dir := t.TempDir()
 	w1 := filepath.Join(dir, "bad")
-	os.MkdirAll(w1, 0o755)
-	os.WriteFile(filepath.Join(w1, "status.yaml"), []byte("{{invalid"), 0o644)
+	_ = os.MkdirAll(w1, 0o755)
+	_ = os.WriteFile(filepath.Join(w1, "status.yaml"), []byte("{{invalid"), 0o644)
 
 	_, err := LoadFromWorkDir(dir)
 	if err == nil {
@@ -143,9 +143,9 @@ func TestLoadFromWorkDir_invalidStatusYAML(t *testing.T) {
 // Verifies: SPEC-017
 func TestLoadFromWorkDir_skipsDotDirs(t *testing.T) {
 	dir := t.TempDir()
-	os.MkdirAll(filepath.Join(dir, ".hidden"), 0o755)
-	os.MkdirAll(filepath.Join(dir, "visible"), 0o755)
-	os.WriteFile(filepath.Join(dir, "visible", "status.yaml"), []byte("status: planned\n"), 0o644)
+	_ = os.MkdirAll(filepath.Join(dir, ".hidden"), 0o755)
+	_ = os.MkdirAll(filepath.Join(dir, "visible"), 0o755)
+	_ = os.WriteFile(filepath.Join(dir, "visible", "status.yaml"), []byte("status: planned\n"), 0o644)
 
 	p, err := LoadFromWorkDir(dir)
 	if err != nil {

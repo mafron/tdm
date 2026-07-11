@@ -11,7 +11,7 @@ import (
 func TestScanGoFileAST_basic(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "foo_test.go")
-	os.WriteFile(path, []byte(`package foo
+	_ = os.WriteFile(path, []byte(`package foo
 
 import "testing"
 
@@ -41,7 +41,7 @@ func TestBar(t *testing.T) {}
 func TestScanGoFileAST_skipsHelpers(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "foo_test.go")
-	os.WriteFile(path, []byte(`package foo
+	_ = os.WriteFile(path, []byte(`package foo
 
 import "testing"
 
@@ -71,7 +71,7 @@ func setupProject(t *testing.T) string { return "" }
 func TestScanGoFileAST_subtests(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "foo_test.go")
-	os.WriteFile(path, []byte(`package foo
+	_ = os.WriteFile(path, []byte(`package foo
 
 import "testing"
 
@@ -100,7 +100,7 @@ func TestWithSubs(t *testing.T) {
 func TestScanGoFileAST_noVerifies(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "foo_test.go")
-	os.WriteFile(path, []byte(`package foo
+	_ = os.WriteFile(path, []byte(`package foo
 
 import "testing"
 
@@ -120,7 +120,7 @@ func TestNoDirective(t *testing.T) {}
 func TestScanGoFileAST_distantComment(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "foo_test.go")
-	os.WriteFile(path, []byte(`package foo
+	_ = os.WriteFile(path, []byte(`package foo
 
 import "testing"
 
@@ -140,11 +140,45 @@ func TestFoo(t *testing.T) {}
 	}
 }
 
+// Verifies: SPEC-023
+func TestScanGoFileAST_multiVerifies(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "foo_test.go")
+	if err := os.WriteFile(path, []byte(`package foo
+
+import "testing"
+
+// Verifies: SPEC-001
+// Verifies: SPEC-002
+// Verifies: SPEC-003
+func TestMulti(t *testing.T) {}
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	links, err := scanGoFileAST(path)
+	if err != nil {
+		t.Fatalf("scanGoFileAST: %v", err)
+	}
+	if len(links) != 1 {
+		t.Fatalf("want 1 link, got %d", len(links))
+	}
+	if len(links[0].SpecIDs) != 3 {
+		t.Fatalf("want 3 spec IDs, got %d: %v", len(links[0].SpecIDs), links[0].SpecIDs)
+	}
+	want := map[string]bool{"SPEC-001": true, "SPEC-002": true, "SPEC-003": true}
+	for _, id := range links[0].SpecIDs {
+		if !want[id] {
+			t.Errorf("unexpected spec ID %s", id)
+		}
+	}
+}
+
 // Verifies: SPEC-009, SPEC-010
 func TestAST_matchesRegex(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "foo_test.go")
-	os.WriteFile(path, []byte(`package foo
+	_ = os.WriteFile(path, []byte(`package foo
 
 import "testing"
 

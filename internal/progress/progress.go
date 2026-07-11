@@ -1,5 +1,7 @@
 package progress
 
+// Implements: SPEC-017
+
 import (
 	"bufio"
 	"fmt"
@@ -96,7 +98,7 @@ func parseTasksFromPlan(path string) ([]Task, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	var tasks []Task
 	inTasks := false

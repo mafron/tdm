@@ -1,5 +1,7 @@
 package main
 
+// Implements: SPEC-020
+
 import (
 	"flag"
 	"fmt"
@@ -23,20 +25,20 @@ func cmdSnapshot(args []string, out, errOut io.Writer) int {
 
 	rootDir, cfg, err := resolveConfig(*root)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
 		return exitError
 	}
 
 	l, err := ledger.Load(filepath.Join(rootDir, cfg.SpecDir))
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
 		return exitError
 	}
 
-	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns}
+	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns, SourceDirs: cfg.SourceDirs}
 	links, err := scanner.CollectTestLinks(rootDir, scanCfg)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
 		return exitError
 	}
 
@@ -51,15 +53,15 @@ func cmdSnapshot(args []string, out, errOut io.Writer) int {
 	}
 
 	if err := snapshot.Append(outPath, s); err != nil {
-		fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
 		return exitError
 	}
 
-	fmt.Fprintf(out, "Snapshot saved to %s\n", outPath)
-	fmt.Fprintf(out, "  Requirements: %d active, %d covered\n", s.ActiveReqCount, s.CoveredReqs)
-	fmt.Fprintf(out, "  Specs: %d total, %d implemented\n", s.SpecCount, s.ImplSpecs)
-	fmt.Fprintf(out, "  Test coverage: %d/%d testable specs\n", s.TestedSpecs, s.TestableSpecs)
-	fmt.Fprintf(out, "  Violations: %d\n", s.ViolationCount)
+	_, _ = fmt.Fprintf(out, "Snapshot saved to %s\n", outPath)
+	_, _ = fmt.Fprintf(out, "  Requirements: %d active, %d covered\n", s.ActiveReqCount, s.CoveredReqs)
+	_, _ = fmt.Fprintf(out, "  Specs: %d total, %d implemented\n", s.SpecCount, s.ImplSpecs)
+	_, _ = fmt.Fprintf(out, "  Test coverage: %d/%d testable specs\n", s.TestedSpecs, s.TestableSpecs)
+	_, _ = fmt.Fprintf(out, "  Violations: %d\n", s.ViolationCount)
 
 	return exitOK
 }

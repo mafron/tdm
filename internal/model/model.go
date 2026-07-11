@@ -1,5 +1,7 @@
 package model
 
+// Implements: SPEC-001
+
 // Requirement は要求台帳の1エントリ。
 type Requirement struct {
 	ID         string   `yaml:"id"          json:"id"`
@@ -41,6 +43,12 @@ type Ledger struct {
 type TestLink struct {
 	File    string   `json:"file"`
 	Func    string   `json:"func"`
+	SpecIDs []string `json:"spec_ids"`
+}
+
+// ImplLink は1ソースファイルの Implements ディレクティブによる SPEC への紐づけ。
+type ImplLink struct {
+	File    string   `json:"file"`
 	SpecIDs []string `json:"spec_ids"`
 }
 

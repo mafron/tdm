@@ -1,5 +1,7 @@
 package main
 
+// Implements: SPEC-020
+
 import (
 	"flag"
 	"fmt"
@@ -23,20 +25,20 @@ func cmdMatrix(args []string, out, errOut io.Writer) int {
 
 	rootDir, cfg, err := resolveConfig(*root)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm matrix: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm matrix: %v\n", err)
 		return exitError
 	}
 
 	l, err := ledger.Load(filepath.Join(rootDir, cfg.SpecDir))
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm matrix: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm matrix: %v\n", err)
 		return exitError
 	}
 
-	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns}
+	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns, SourceDirs: cfg.SourceDirs}
 	links, err := scanner.CollectTestLinks(rootDir, scanCfg)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm matrix: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm matrix: %v\n", err)
 		return exitError
 	}
 
@@ -54,8 +56,8 @@ func cmdMatrix(args []string, out, errOut io.Writer) int {
 		}
 	}
 
-	fmt.Fprintln(out, "=== Traceability Matrix ===")
-	fmt.Fprintln(out)
+	_, _ = fmt.Fprintln(out, "=== Traceability Matrix ===")
+	_, _ = fmt.Fprintln(out)
 
 	for _, r := range l.Requirements {
 		if *phase > 0 && r.Phase != *phase {
@@ -79,15 +81,15 @@ func cmdMatrix(args []string, out, errOut io.Writer) int {
 			}
 		}
 
-		fmt.Fprintf(out, "%s  (phase %d)  %s\n", r.ID, r.Phase, r.Title)
+		_, _ = fmt.Fprintf(out, "%s  (phase %d)  %s\n", r.ID, r.Phase, r.Title)
 		if len(specs) == 0 {
-			fmt.Fprintln(out, "  [!] NO SPECS")
+			_, _ = fmt.Fprintln(out, "  [!] NO SPECS")
 		}
 		for _, s := range specs {
 			mark := matrixMark(s, testedSet)
-			fmt.Fprintf(out, "  %s %s  %s\n", mark, s.ID, truncate(s.Title, 60))
+			_, _ = fmt.Fprintf(out, "  %s %s  %s\n", mark, s.ID, truncate(s.Title, 60))
 		}
-		fmt.Fprintln(out)
+		_, _ = fmt.Fprintln(out)
 	}
 
 	return exitOK

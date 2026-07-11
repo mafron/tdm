@@ -56,3 +56,20 @@ requirements:
       Only external dependency is gopkg.in/yaml.v3.
     status: active
     phase: 1
+
+  - id: REQ-F-007
+    title: Bidirectional traceability enforcement
+    description: >
+      Enforce implementation-to-spec traceability via Implements directives.
+      Detect source files without spec linkage, specs without implementation
+      evidence, and dangling implementation references.
+    status: active
+    phase: 1
+
+  - id: REQ-N-002
+    title: Performance regression detection
+    description: >
+      Provide benchmark tests for core packages (scanner, checker, ledger)
+      to establish performance baselines and detect regressions.
+    status: active
+    phase: 1

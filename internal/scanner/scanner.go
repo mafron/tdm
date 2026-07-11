@@ -1,5 +1,7 @@
 package scanner
 
+// Implements: SPEC-010, SPEC-021, SPEC-022, SPEC-024, SPEC-028
+
 import (
 	"fmt"
 	"io/fs"
@@ -11,11 +13,18 @@ import (
 	"github.com/mafron/tdm/internal/model"
 )
 
+
 var verifiesPattern = regexp.MustCompile(`(?m)^[ \t]*(?://|#)\s*Verifies:\s*(.+)$`)
+var implementsPattern = regexp.MustCompile(`(?m)^[ \t]*(?://|#)\s*Implements:\s*(.+)$`)
+
+var sourceExtensions = map[string]bool{
+	".go": true, ".py": true, ".ts": true, ".js": true, ".rs": true, ".rb": true,
+}
 
 // Config はスキャナの設定。
 type Config struct {
 	TestPatterns []string // テストファイルのグロブパターン (例: "*_test.go", "test_*.py")
+	SourceDirs   []string // 走査対象ディレクトリ（空なら root 全体を走査）
 }
 
 // DefaultConfig は Go プロジェクト用のデフォルト設定を返す。
@@ -39,23 +48,56 @@ func MultiLangConfig() Config {
 	}
 }
 
-// CollectTestLinks は root 配下のテストファイルを走査し、
-// Verifies ディレクティブを収集する。regex ベースのユニバーサルスキャナ。
-func CollectTestLinks(root string, cfg Config) ([]model.TestLink, error) {
-	var links []model.TestLink
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+func walkRoots(root string, cfg Config) []string {
+	if len(cfg.SourceDirs) == 0 {
+		return []string{root}
+	}
+	var roots []string
+	for _, d := range cfg.SourceDirs {
+		abs := filepath.Join(root, d)
+		if info, err := os.Stat(abs); err == nil && info.IsDir() {
+			roots = append(roots, abs)
+		}
+	}
+	return roots
+}
+
+var skipDirs = map[string]bool{
+	"testdata": true, "docs": true, "node_modules": true, "vendor": true, ".git": true,
+}
+
+func walkSourceTree(roots []string, visit func(path string, d fs.DirEntry) error) error {
+	for _, walkRoot := range roots {
+		err := filepath.WalkDir(walkRoot, func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
+				name := d.Name()
+				if path != walkRoot && (skipDirs[name] || strings.HasPrefix(name, ".")) {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			return visit(path, d)
+		})
 		if err != nil {
 			return err
 		}
-		if d.IsDir() {
-			name := d.Name()
-			if path != root && (name == "testdata" || name == "docs" ||
-				name == "node_modules" || name == "vendor" ||
-				name == ".git" || strings.HasPrefix(name, ".")) {
-				return filepath.SkipDir
-			}
-			return nil
-		}
+	}
+	return nil
+}
+
+// CollectTestLinks は root 配下のテストファイルを走査し、
+// Verifies ディレクティブを収集する。
+func CollectTestLinks(root string, cfg Config) ([]model.TestLink, error) {
+	roots := walkRoots(root, cfg)
+	if len(roots) == 0 {
+		return nil, nil
+	}
+
+	var links []model.TestLink
+	err := walkSourceTree(roots, func(path string, d fs.DirEntry) error {
 		if !matchesAny(d.Name(), cfg.TestPatterns) {
 			return nil
 		}
@@ -72,10 +114,58 @@ func CollectTestLinks(root string, cfg Config) ([]model.TestLink, error) {
 		links = append(links, fileLinks...)
 		return nil
 	})
-	if err != nil {
-		return nil, err
+	return links, err
+}
+
+// CollectImplLinks は root 配下の非テストソースファイルを走査し、
+// Implements ディレクティブを収集する。
+// 戻り値の2番目はスキャンした全ソースファイルのパス（root からの相対パス）。
+func CollectImplLinks(root string, cfg Config) ([]model.ImplLink, []string, error) {
+	roots := walkRoots(root, cfg)
+	if len(roots) == 0 {
+		return nil, nil, nil
 	}
-	return links, nil
+
+	var links []model.ImplLink
+	var sourceFiles []string
+	err := walkSourceTree(roots, func(path string, d fs.DirEntry) error {
+		if matchesAny(d.Name(), cfg.TestPatterns) {
+			return nil
+		}
+		ext := filepath.Ext(d.Name())
+		if !sourceExtensions[ext] {
+			return nil
+		}
+		rel, _ := filepath.Rel(root, path)
+		sourceFiles = append(sourceFiles, rel)
+
+		specIDs := scanFileForImplements(path)
+		if len(specIDs) > 0 {
+			links = append(links, model.ImplLink{File: rel, SpecIDs: specIDs})
+		}
+		return nil
+	})
+	return links, sourceFiles, err
+}
+
+func scanFileForImplements(path string) []string {
+	data, err := os.ReadFile(path) // #nosec G304
+	if err != nil {
+		return nil
+	}
+	var specIDs []string
+	for _, line := range strings.Split(string(data), "\n") {
+		m := implementsPattern.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+		for _, id := range strings.Split(m[1], ",") {
+			if id = strings.TrimSpace(id); id != "" {
+				specIDs = append(specIDs, id)
+			}
+		}
+	}
+	return specIDs
 }
 
 func scanFile(path string) ([]model.TestLink, error) {
@@ -106,19 +196,28 @@ func scanFile(path string) ([]model.TestLink, error) {
 	return links, nil
 }
 
-var funcPattern = regexp.MustCompile(`^\s*(?:func\s+(\w+)|def\s+(\w+)|(?:it|test|describe)\s*\(\s*["']([^"']+))`)
+var funcPattern = regexp.MustCompile(`^\s*(?:(?:func|fn)\s+(\w+)|def\s+(\w+)|(?:it|test|describe)\s*\(\s*["']([^"']+))`)
+
+var decoratorLine = regexp.MustCompile(`^\s*(?:@|#\s|//\s|/\*|<!--)`)
 
 func findNextFunc(lines []string, startLine int) string {
-	limit := startLine + 5
-	if limit > len(lines) {
-		limit = len(lines)
+	maxLines := startLine + 10
+	if maxLines > len(lines) {
+		maxLines = len(lines)
 	}
-	for i := startLine; i < limit; i++ {
+	scanned := 0
+	for i := startLine; i < maxLines; i++ {
 		if m := funcPattern.FindStringSubmatch(lines[i]); m != nil {
 			for _, g := range m[1:] {
 				if g != "" {
 					return g
 				}
+			}
+		}
+		if !decoratorLine.MatchString(lines[i]) {
+			scanned++
+			if scanned >= 5 {
+				break
 			}
 		}
 	}

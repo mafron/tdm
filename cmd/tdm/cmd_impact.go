@@ -1,5 +1,7 @@
 package main
 
+// Implements: SPEC-020
+
 import (
 	"flag"
 	"fmt"
@@ -21,26 +23,26 @@ func cmdImpact(args []string, out, errOut io.Writer) int {
 
 	file := fs.Arg(0)
 	if file == "" {
-		fmt.Fprintln(errOut, "tdm impact: file path required")
+		_, _ = fmt.Fprintln(errOut, "tdm impact: file path required")
 		return exitError
 	}
 
 	rootDir, cfg, err := resolveConfig(*root)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm impact: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm impact: %v\n", err)
 		return exitError
 	}
 
 	l, err := ledger.Load(filepath.Join(rootDir, cfg.SpecDir))
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm impact: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm impact: %v\n", err)
 		return exitError
 	}
 
-	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns}
+	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns, SourceDirs: cfg.SourceDirs}
 	links, err := scanner.CollectTestLinks(rootDir, scanCfg)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm impact: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm impact: %v\n", err)
 		return exitError
 	}
 
@@ -59,22 +61,22 @@ func cmdImpact(args []string, out, errOut io.Writer) int {
 	result := impact.Analyze(relFile, relLinks, l)
 
 	if len(result.Specs) == 0 {
-		fmt.Fprintf(out, "No specs affected by %s\n", relFile)
+		_, _ = fmt.Fprintf(out, "No specs affected by %s\n", relFile)
 		return exitOK
 	}
 
-	fmt.Fprintf(out, "=== Impact Analysis: %s ===\n\n", relFile)
+	_, _ = fmt.Fprintf(out, "=== Impact Analysis: %s ===\n\n", relFile)
 	for _, s := range result.Specs {
-		fmt.Fprintf(out, "%s  [%s/%s]  %s\n", s.ID, s.Status, s.Verify, s.Title)
+		_, _ = fmt.Fprintf(out, "%s  [%s/%s]  %s\n", s.ID, s.Status, s.Verify, s.Title)
 	}
 
-	fmt.Fprintln(out)
-	fmt.Fprintln(out, "Affected requirements:")
+	_, _ = fmt.Fprintln(out)
+	_, _ = fmt.Fprintln(out, "Affected requirements:")
 	for _, r := range result.Reqs {
-		fmt.Fprintf(out, "  %s  %s\n", r.ID, r.Title)
+		_, _ = fmt.Fprintf(out, "  %s  %s\n", r.ID, r.Title)
 	}
 
-	fmt.Fprintf(out, "\nSummary: %d specs, %d requirements affected\n",
+	_, _ = fmt.Fprintf(out, "\nSummary: %d specs, %d requirements affected\n",
 		len(result.Specs), len(result.Reqs))
 
 	return exitOK

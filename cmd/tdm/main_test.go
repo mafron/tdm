@@ -12,17 +12,17 @@ func setupProject(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 
-	os.MkdirAll(filepath.Join(dir, "docs", "spec"), 0o755)
-	os.MkdirAll(filepath.Join(dir, "docs", "adr"), 0o755)
-	os.MkdirAll(filepath.Join(dir, ".git"), 0o755)
+	_ = os.MkdirAll(filepath.Join(dir, "docs", "spec"), 0o755)
+	_ = os.MkdirAll(filepath.Join(dir, "docs", "adr"), 0o755)
+	_ = os.MkdirAll(filepath.Join(dir, ".git"), 0o755)
 
-	os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
 spec_dir: docs/spec
 adr_dir: docs/adr
 test_patterns: ["*_test.go"]
 `), 0o644)
 
-	os.WriteFile(filepath.Join(dir, "docs", "spec", "requirements.yaml"), []byte(`
+	_ = os.WriteFile(filepath.Join(dir, "docs", "spec", "requirements.yaml"), []byte(`
 requirements:
   - id: REQ-F-001
     title: Test requirement
@@ -30,16 +30,7 @@ requirements:
     phase: 1
 `), 0o644)
 
-	os.WriteFile(filepath.Join(dir, "docs", "spec", "specs.yaml"), []byte(`
-specs:
-  - id: SPEC-001
-    title: Test spec
-    verify: test
-    status: implemented
-    requirements: [REQ-F-001]
-`), 0o644)
-
-	os.WriteFile(filepath.Join(dir, "docs", "adr", "0001-test.md"), []byte(`---
+	_ = os.WriteFile(filepath.Join(dir, "docs", "adr", "0001-test.md"), []byte(`---
 last-validated: 2026-01-01
 phase: current
 depends-on:
@@ -76,12 +67,32 @@ We decided.
 - **Review**: checklist
 `), 0o644)
 
-	os.MkdirAll(filepath.Join(dir, "internal"), 0o755)
-	os.WriteFile(filepath.Join(dir, "internal", "foo_test.go"), []byte(`package foo
+	if err := os.MkdirAll(filepath.Join(dir, "internal"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "docs", "spec", "specs.yaml"), []byte(`
+specs:
+  - id: SPEC-001
+    title: Test spec
+    verify: test
+    status: implemented
+    requirements: [REQ-F-001]
+  - id: SPEC-020
+    title: CLI dispatch
+    verify: test
+    status: implemented
+    requirements: [REQ-F-001]
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, "internal", "foo_test.go"), []byte(`package foo
 // Verifies: SPEC-001
 // Verifies: SPEC-020
 func TestFoo(t *testing.T) {}
-`), 0o644)
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	return dir
 }
@@ -89,8 +100,8 @@ func TestFoo(t *testing.T) {}
 func runInDir(t *testing.T, dir string, args []string) (string, string, int) {
 	t.Helper()
 	orig, _ := os.Getwd()
-	os.Chdir(dir)
-	defer os.Chdir(orig)
+	_ = os.Chdir(dir)
+	defer func() { _ = os.Chdir(orig) }()
 
 	var out, errBuf bytes.Buffer
 	code := run(args, &out, &errBuf)
@@ -112,7 +123,7 @@ func TestCheck_clean(t *testing.T) {
 // Verifies: SPEC-020
 func TestCheck_violation(t *testing.T) {
 	dir := setupProject(t)
-	os.WriteFile(filepath.Join(dir, "docs", "spec", "specs.yaml"), []byte(`
+	_ = os.WriteFile(filepath.Join(dir, "docs", "spec", "specs.yaml"), []byte(`
 specs:
   - id: SPEC-001
     title: Test spec
@@ -228,7 +239,7 @@ func TestDashboard(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: SPEC-020, SPEC-032
 func TestJSON(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"json"})
@@ -240,7 +251,7 @@ func TestJSON(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: SPEC-025
 func TestVersion(t *testing.T) {
 	var out bytes.Buffer
 	code := run([]string{"version"}, &out, &bytes.Buffer{})
@@ -249,6 +260,9 @@ func TestVersion(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "tdm") {
 		t.Errorf("want tdm in version output, got: %s", out.String())
+	}
+	if !strings.Contains(out.String(), version) {
+		t.Errorf("want version variable %q in output, got: %s", version, out.String())
 	}
 }
 
@@ -270,5 +284,69 @@ func TestUnknownCommand(t *testing.T) {
 	code := run([]string{"nonexistent"}, &out, &errBuf)
 	if code != 2 {
 		t.Fatalf("want exit 2, got %d", code)
+	}
+	if !strings.Contains(errBuf.String(), "unknown command") {
+		t.Errorf("want 'unknown command' in stderr, got: %s", errBuf.String())
+	}
+}
+
+// Verifies: SPEC-020
+func TestCheck_invalidRoot(t *testing.T) {
+	var out, errBuf bytes.Buffer
+	code := run([]string{"check", "--root", "/nonexistent/path/xyz"}, &out, &errBuf)
+	if code != exitError {
+		t.Fatalf("want exit %d for invalid root, got %d", exitError, code)
+	}
+}
+
+// Verifies: SPEC-020
+func TestCheck_strict(t *testing.T) {
+	dir := setupProject(t)
+	out, _, code := runInDir(t, dir, []string{"check", "--strict"})
+	if code != 0 {
+		t.Fatalf("want exit 0 with --strict, got %d: %s", code, out)
+	}
+}
+
+// Verifies: SPEC-020
+func TestImpact(t *testing.T) {
+	dir := setupProject(t)
+	out, _, code := runInDir(t, dir, []string{"impact", "internal/foo_test.go"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "SPEC-001") {
+		t.Errorf("want SPEC-001 in impact output, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-020
+func TestSnapshot(t *testing.T) {
+	dir := setupProject(t)
+	if err := os.MkdirAll(filepath.Join(dir, "docs"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	_, _, code := runInDir(t, dir, []string{"snapshot"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d", code)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "docs", "tdm-metrics.jsonl")) //nolint:gosec // test reads from t.TempDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(data) == 0 {
+		t.Error("snapshot file should not be empty")
+	}
+}
+
+// Verifies: SPEC-020
+func TestLintWork_emptyWorkDir(t *testing.T) {
+	dir := setupProject(t)
+	if err := os.MkdirAll(filepath.Join(dir, "docs", "work"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	_, _, code := runInDir(t, dir, []string{"lint-work"})
+	if code != 0 {
+		t.Fatalf("want exit 0 (empty work dir = OK), got %d", code)
 	}
 }

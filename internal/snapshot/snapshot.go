@@ -1,5 +1,7 @@
 package snapshot
 
+// Implements: SPEC-012
+
 import (
 	"bufio"
 	"encoding/json"
@@ -82,7 +84,7 @@ func Append(path string, s Snapshot) error {
 	if err != nil {
 		return fmt.Errorf("snapshot: %w", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	return json.NewEncoder(f).Encode(s)
 }
 
@@ -95,7 +97,7 @@ func LoadAll(path string) ([]Snapshot, error) {
 		}
 		return nil, fmt.Errorf("snapshot: %w", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	var snapshots []Snapshot
 	sc := bufio.NewScanner(f)

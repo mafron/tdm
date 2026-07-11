@@ -1,5 +1,7 @@
 package ledger
 
+// Implements: SPEC-018
+
 import (
 	"fmt"
 	"os"

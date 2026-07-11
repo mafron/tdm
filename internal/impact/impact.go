@@ -1,5 +1,7 @@
 package impact
 
+// Implements: SPEC-011
+
 import (
 	"path/filepath"
 	"strings"

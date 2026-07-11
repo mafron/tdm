@@ -1,7 +1,9 @@
 .PHONY: build test lint fmt check ci
 
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+
 build:
-	go build -o bin/tdm ./cmd/tdm
+	go build -ldflags '-X main.version=$(VERSION)' -o bin/tdm ./cmd/tdm
 
 test:
 	go test -race -cover ./...

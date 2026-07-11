@@ -1,5 +1,7 @@
 package adr
 
+// Implements: SPEC-019
+
 import (
 	"fmt"
 	"os"
@@ -42,7 +44,6 @@ type frontmatter struct {
 var (
 	fileNumRe = regexp.MustCompile(`^(\d{4})-.+\.md$`)
 	titleRe   = regexp.MustCompile(`^# ADR-\d{4}: (.+)$`)
-	statusRe  = regexp.MustCompile(`^(Proposed|Accepted|Deprecated|Superseded by ADR-\d{4})$`)
 )
 
 // LoadDir は dir 直下の ADR ファイルを読み込む。
@@ -76,7 +77,7 @@ func parseADR(dir, name string) (ADR, error) {
 
 	a := ADR{Slug: name}
 	if m := fileNumRe.FindStringSubmatch(name); m != nil {
-		fmt.Sscanf(m[1], "%d", &a.Number)
+		_, _ = fmt.Sscanf(m[1], "%d", &a.Number)
 	}
 
 	content := string(data)
@@ -185,7 +186,7 @@ func BuildGraph(adrs []ADR) []Edge {
 			for _, ref := range refs {
 				if m := numRe.FindStringSubmatch(ref); m != nil {
 					var to int
-					fmt.Sscanf(m[1], "%d", &to)
+					_, _ = fmt.Sscanf(m[1], "%d", &to)
 					edges = append(edges, Edge{From: a.Number, To: to, Relation: rel})
 				}
 			}

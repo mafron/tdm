@@ -1,5 +1,7 @@
 package main
 
+// Implements: SPEC-020
+
 import (
 	"flag"
 	"fmt"
@@ -25,20 +27,20 @@ func cmdReq(args []string, out, errOut io.Writer) int {
 
 	rootDir, cfg, err := resolveConfig(*root)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm req: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm req: %v\n", err)
 		return exitError
 	}
 
 	l, err := ledger.Load(filepath.Join(rootDir, cfg.SpecDir))
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm req: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm req: %v\n", err)
 		return exitError
 	}
 
-	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns}
+	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns, SourceDirs: cfg.SourceDirs}
 	links, err := scanner.CollectTestLinks(rootDir, scanCfg)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm req: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm req: %v\n", err)
 		return exitError
 	}
 
@@ -83,9 +85,9 @@ func cmdReq(args []string, out, errOut io.Writer) int {
 		}
 
 		statusBadge := fmtStatus(r.Status)
-		fmt.Fprintf(out, "%s  %s  phase:%d  specs:%d (impl:%d test:%d)\n",
+		_, _ = fmt.Fprintf(out, "%s  %s  phase:%d  specs:%d (impl:%d test:%d)\n",
 			r.ID, statusBadge, r.Phase, len(specs), implCount, testCount)
-		fmt.Fprintf(out, "  %s\n", r.Title)
+		_, _ = fmt.Fprintf(out, "  %s\n", r.Title)
 	}
 
 	return exitOK

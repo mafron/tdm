@@ -1,5 +1,7 @@
 package web
 
+// Implements: SPEC-014
+
 const allTemplates = `
 {{define "head"}}
 <!DOCTYPE html>

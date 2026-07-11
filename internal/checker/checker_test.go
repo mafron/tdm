@@ -196,8 +196,124 @@ func TestCheckCleanLedger(t *testing.T) {
 		},
 	}
 	links := []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001"}}}
-	vs := Check(l, Options{Links: links})
+	implLinks := []model.ImplLink{{File: "internal/foo.go", SpecIDs: []string{"SPEC-001"}}}
+	vs := Check(l, Options{
+		Links:       links,
+		ImplLinks:   implLinks,
+		SourceFiles: []string{"internal/foo.go"},
+	})
 	for _, v := range vs {
 		t.Errorf("unexpected violation: %s: %s: %s", v.Type, v.ID, v.Detail)
+	}
+}
+
+// Verifies: SPEC-031
+func TestCheckDanglingImplRef(t *testing.T) {
+	t.Parallel()
+	l := &model.Ledger{
+		Specs: []model.Spec{
+			{ID: "SPEC-001", Requirements: []string{}, Verify: "test", Status: "planned"},
+		},
+	}
+	implLinks := []model.ImplLink{{File: "foo.go", SpecIDs: []string{"SPEC-999"}}}
+	vs := Check(l, Options{ImplLinks: implLinks})
+	found := false
+	for _, v := range vs {
+		if v.Type == "dangling-impl-ref" && v.ID == "SPEC-999" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("expected dangling-impl-ref violation for SPEC-999")
+	}
+}
+
+// Verifies: SPEC-030
+func TestCheckUnimplementedSpec(t *testing.T) {
+	t.Parallel()
+	l := &model.Ledger{
+		Requirements: []model.Requirement{{ID: "REQ-F-001", Status: "active"}},
+		Specs: []model.Spec{
+			{ID: "SPEC-001", Requirements: []string{"REQ-F-001"}, Verify: "test", Status: "implemented"},
+		},
+	}
+	vs := Check(l, Options{
+		Links:       []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001"}}},
+		ImplLinks:   nil,
+		SourceFiles: []string{"foo.go"},
+	})
+	found := false
+	for _, v := range vs {
+		if v.Type == "unimplemented-spec" && v.ID == "SPEC-001" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("expected unimplemented-spec violation for SPEC-001")
+	}
+}
+
+// Verifies: SPEC-030
+func TestCheckUnimplementedSpecWithLink(t *testing.T) {
+	t.Parallel()
+	l := &model.Ledger{
+		Requirements: []model.Requirement{{ID: "REQ-F-001", Status: "active"}},
+		Specs: []model.Spec{
+			{ID: "SPEC-001", Requirements: []string{"REQ-F-001"}, Verify: "test", Status: "implemented"},
+		},
+	}
+	vs := Check(l, Options{
+		Links:       []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001"}}},
+		ImplLinks:   []model.ImplLink{{File: "foo.go", SpecIDs: []string{"SPEC-001"}}},
+		SourceFiles: []string{"foo.go"},
+	})
+	for _, v := range vs {
+		if v.Type == "unimplemented-spec" {
+			t.Errorf("unexpected unimplemented-spec violation: %v", v)
+		}
+	}
+}
+
+// Verifies: SPEC-029
+func TestCheckUnlinkedSource(t *testing.T) {
+	t.Parallel()
+	l := &model.Ledger{
+		Requirements: []model.Requirement{{ID: "REQ-F-001", Status: "active"}},
+		Specs: []model.Spec{
+			{ID: "SPEC-001", Requirements: []string{"REQ-F-001"}, Verify: "test", Status: "planned"},
+		},
+	}
+	vs := Check(l, Options{
+		ImplLinks:   []model.ImplLink{{File: "linked.go", SpecIDs: []string{"SPEC-001"}}},
+		SourceFiles: []string{"linked.go", "unlinked.go"},
+	})
+	found := false
+	for _, v := range vs {
+		if v.Type == "unlinked-source" && v.ID == "unlinked.go" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("expected unlinked-source violation for unlinked.go")
+	}
+}
+
+// Verifies: SPEC-029
+func TestCheckUnlinkedSourceAllLinked(t *testing.T) {
+	t.Parallel()
+	l := &model.Ledger{
+		Requirements: []model.Requirement{{ID: "REQ-F-001", Status: "active"}},
+		Specs: []model.Spec{
+			{ID: "SPEC-001", Requirements: []string{"REQ-F-001"}, Verify: "test", Status: "planned"},
+		},
+	}
+	vs := Check(l, Options{
+		ImplLinks:   []model.ImplLink{{File: "foo.go", SpecIDs: []string{"SPEC-001"}}},
+		SourceFiles: []string{"foo.go"},
+	})
+	for _, v := range vs {
+		if v.Type == "unlinked-source" {
+			t.Errorf("unexpected unlinked-source violation: %v", v)
+		}
 	}
 }

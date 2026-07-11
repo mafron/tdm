@@ -1,5 +1,7 @@
 package web
 
+// Implements: SPEC-014
+
 import (
 	"fmt"
 	"math"
@@ -19,7 +21,7 @@ func (s *Server) handleADRGraph(w http.ResponseWriter, r *http.Request) {
 	edges := adr.BuildGraph(adrs)
 
 	w.Header().Set("Content-Type", "image/svg+xml")
-	w.Write([]byte(renderADRGraphSVG(adrs, edges)))
+	_, _ = w.Write([]byte(renderADRGraphSVG(adrs, edges)))
 }
 
 func renderADRGraphSVG(adrs []adr.ADR, edges []adr.Edge) string {

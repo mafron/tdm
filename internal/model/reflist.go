@@ -1,5 +1,7 @@
 package model
 
+// Implements: SPEC-001
+
 import (
 	"fmt"
 

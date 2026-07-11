@@ -1,5 +1,7 @@
 package adrlint
 
+// Implements: SPEC-016
+
 import (
 	"fmt"
 	"os"

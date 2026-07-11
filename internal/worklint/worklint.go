@@ -1,5 +1,7 @@
 package worklint
 
+// Implements: SPEC-013
+
 import (
 	"bufio"
 	"fmt"
@@ -112,7 +114,7 @@ func checkTaskIDConsistency(dir, name string) ([]Violation, error) {
 	planPath := filepath.Join(dir, "plan.md")
 	planIDs := map[string]bool{}
 	if f, err := os.Open(planPath); err == nil {
-		defer f.Close()
+		defer func() { _ = f.Close() }()
 		inTasks := false
 		sc := bufio.NewScanner(f)
 		for sc.Scan() {
@@ -162,7 +164,7 @@ func checkSections(path, displayPath string, required []string) ([]Violation, er
 	if err != nil {
 		return nil, fmt.Errorf("worklint: %w", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	present := map[string]bool{}
 	sc := bufio.NewScanner(f)
