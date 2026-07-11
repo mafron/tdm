@@ -19,6 +19,7 @@ const allTemplates = `
   <a href="/matrix">Matrix</a>
   <a href="/work">Work</a>
   <a href="/impact">Impact</a>
+  <a href="/metrics">Metrics</a>
 </nav>
 <main>
 {{end}}
@@ -267,6 +268,47 @@ const allTemplates = `
 </ul>
 {{else}}
 <p>No specs affected by this file.</p>
+{{end}}
+{{template "foot"}}
+{{end}}
+
+{{define "metrics"}}
+{{template "head" map "Title" "Metrics"}}
+<h1>Project Metrics</h1>
+{{if .}}
+<div style="overflow-x:auto;margin-bottom:2em">
+  <img src="/metrics/chart.svg" alt="Metrics trend chart" style="max-width:100%;height:auto">
+</div>
+<table>
+  <thead>
+    <tr>
+      <th>Timestamp</th>
+      <th>Reqs (active)</th>
+      <th>Covered</th>
+      <th>Specs</th>
+      <th>Implemented</th>
+      <th>Tested</th>
+      <th>Links</th>
+      <th>Violations</th>
+    </tr>
+  </thead>
+  <tbody>
+  {{range .}}
+  <tr>
+    <td>{{.Timestamp}}</td>
+    <td>{{.ActiveReqCount}}</td>
+    <td>{{.CoveredReqs}}</td>
+    <td>{{.SpecCount}}</td>
+    <td>{{.ImplSpecs}}</td>
+    <td>{{.TestedSpecs}}/{{.TestableSpecs}}</td>
+    <td>{{.LinkCount}}</td>
+    <td>{{.ViolationCount}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}
+<p>No snapshots yet. Run <code>tdm snapshot</code> to record metrics.</p>
 {{end}}
 {{template "foot"}}
 {{end}}

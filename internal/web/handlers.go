@@ -2,9 +2,11 @@ package web
 
 import (
 	"net/http"
-	"strings"
+	"path/filepath"
 
+	"github.com/mafron/tdm/internal/impact"
 	"github.com/mafron/tdm/internal/model"
+	"github.com/mafron/tdm/internal/snapshot"
 )
 
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
@@ -253,46 +255,18 @@ func (s *Server) handleImpact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	affectedSpecs := map[string]bool{}
-	for _, link := range d.Links {
-		rel := link.File
-		if strings.Contains(rel, file) || file == rel {
-			for _, id := range link.SpecIDs {
-				affectedSpecs[id] = true
-			}
-		}
+	relLinks := make([]model.TestLink, len(d.Links))
+	for i, link := range d.Links {
+		rel, _ := filepath.Rel(s.root, link.File)
+		relLinks[i] = model.TestLink{File: rel, Func: link.Func, SpecIDs: link.SpecIDs}
 	}
 
-	for _, sp := range d.Ledger.Specs {
-		for _, ref := range sp.DesignRef {
-			if strings.Contains(string(ref), file) {
-				affectedSpecs[sp.ID] = true
-			}
-		}
-	}
-
-	var specs []model.Spec
-	affectedReqs := map[string]bool{}
-	for id := range affectedSpecs {
-		if sp, ok := d.SpecMap[id]; ok {
-			specs = append(specs, sp)
-			for _, rid := range sp.Requirements {
-				affectedReqs[rid] = true
-			}
-		}
-	}
-
-	var reqs []model.Requirement
-	for rid := range affectedReqs {
-		if req, ok := d.ReqMap[rid]; ok {
-			reqs = append(reqs, req)
-		}
-	}
+	res := impact.Analyze(file, relLinks, d.Ledger)
 
 	result := map[string]any{
 		"File":  file,
-		"Specs": specs,
-		"Reqs":  reqs,
+		"Specs": res.Specs,
+		"Reqs":  res.Reqs,
 	}
 
 	if isJSON(r) {
@@ -300,4 +274,21 @@ func (s *Server) handleImpact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.renderTemplate(w, "impact-result", result)
+}
+
+func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
+	snapshots, err := snapshot.LoadAll(s.metricsFile)
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	if snapshots == nil {
+		snapshots = []snapshot.Snapshot{}
+	}
+
+	if isJSON(r) {
+		s.respondJSON(w, snapshots)
+		return
+	}
+	s.renderTemplate(w, "metrics", snapshots)
 }

@@ -59,9 +59,15 @@ func CollectTestLinks(root string, cfg Config) ([]model.TestLink, error) {
 		if !matchesAny(d.Name(), cfg.TestPatterns) {
 			return nil
 		}
-		fileLinks, err := scanFile(path)
-		if err != nil {
-			return err
+		var fileLinks []model.TestLink
+		var scanErr error
+		if strings.HasSuffix(d.Name(), ".go") {
+			fileLinks, scanErr = scanGoFileAST(path)
+		} else {
+			fileLinks, scanErr = scanFile(path)
+		}
+		if scanErr != nil {
+			return scanErr
 		}
 		links = append(links, fileLinks...)
 		return nil

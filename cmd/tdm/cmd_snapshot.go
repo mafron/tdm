@@ -1,0 +1,65 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"path/filepath"
+	"time"
+
+	"github.com/mafron/tdm/internal/checker"
+	"github.com/mafron/tdm/internal/ledger"
+	"github.com/mafron/tdm/internal/scanner"
+	"github.com/mafron/tdm/internal/snapshot"
+)
+
+func cmdSnapshot(args []string, out, errOut io.Writer) int {
+	fs := flag.NewFlagSet("snapshot", flag.ContinueOnError)
+	root := fs.String("root", "", "repository root")
+	file := fs.String("file", "", "output file (default: docs/tdm-metrics.jsonl)")
+	if err := fs.Parse(args); err != nil {
+		return exitError
+	}
+
+	rootDir, cfg, err := resolveConfig(*root)
+	if err != nil {
+		fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
+		return exitError
+	}
+
+	l, err := ledger.Load(filepath.Join(rootDir, cfg.SpecDir))
+	if err != nil {
+		fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
+		return exitError
+	}
+
+	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns}
+	links, err := scanner.CollectTestLinks(rootDir, scanCfg)
+	if err != nil {
+		fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
+		return exitError
+	}
+
+	violations := checker.Check(l, checker.Options{Root: rootDir, Links: links})
+
+	s := snapshot.Collect(l, links, violations)
+	s.Timestamp = time.Now().UTC().Format(time.RFC3339)
+
+	outPath := *file
+	if outPath == "" {
+		outPath = filepath.Join(rootDir, "docs", "tdm-metrics.jsonl")
+	}
+
+	if err := snapshot.Append(outPath, s); err != nil {
+		fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
+		return exitError
+	}
+
+	fmt.Fprintf(out, "Snapshot saved to %s\n", outPath)
+	fmt.Fprintf(out, "  Requirements: %d active, %d covered\n", s.ActiveReqCount, s.CoveredReqs)
+	fmt.Fprintf(out, "  Specs: %d total, %d implemented\n", s.SpecCount, s.ImplSpecs)
+	fmt.Fprintf(out, "  Test coverage: %d/%d testable specs\n", s.TestedSpecs, s.TestableSpecs)
+	fmt.Fprintf(out, "  Violations: %d\n", s.ViolationCount)
+
+	return exitOK
+}

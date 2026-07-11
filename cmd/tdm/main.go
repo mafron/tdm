@@ -49,6 +49,10 @@ func run(args []string, out, errOut io.Writer) int {
 		return cmdWork(args[1:], out, errOut)
 	case "impact":
 		return cmdImpact(args[1:], out, errOut)
+	case "snapshot":
+		return cmdSnapshot(args[1:], out, errOut)
+	case "lint-work":
+		return cmdLintWork(args[1:], out, errOut)
 	case "init":
 		return cmdInit(args[1:], out, errOut)
 	case "serve":
@@ -79,6 +83,8 @@ Commands:
   matrix         Traceability matrix (REQ x SPEC x Test)
   work [NAME]    Work package list or detail
   impact FILE    Change impact analysis
+  snapshot       Save metrics snapshot to JSONL
+  lint-work      Validate work package structure
   init           Initialize TDM in current project
   serve          Start web server (--port PORT)
   json           Dump all project data as JSON

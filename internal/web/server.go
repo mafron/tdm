@@ -18,10 +18,11 @@ import (
 )
 
 type Server struct {
-	root string
-	cfg  config.Config
-	mux  *http.ServeMux
-	tmpl *template.Template
+	root        string
+	cfg         config.Config
+	metricsFile string
+	mux         *http.ServeMux
+	tmpl        *template.Template
 }
 
 type projectData struct {
@@ -107,10 +108,11 @@ func NewServer(root string, cfg config.Config) (*Server, error) {
 	}
 
 	s := &Server{
-		root: root,
-		cfg:  cfg,
-		mux:  http.NewServeMux(),
-		tmpl: tmpl,
+		root:        root,
+		cfg:         cfg,
+		metricsFile: filepath.Join(root, "docs", "tdm-metrics.jsonl"),
+		mux:         http.NewServeMux(),
+		tmpl:        tmpl,
 	}
 
 	s.mux.HandleFunc("/", s.handleDashboard)
@@ -120,6 +122,8 @@ func NewServer(root string, cfg config.Config) (*Server, error) {
 	s.mux.HandleFunc("/matrix", s.handleMatrix)
 	s.mux.HandleFunc("/work", s.handleWork)
 	s.mux.HandleFunc("/impact", s.handleImpact)
+	s.mux.HandleFunc("/metrics", s.handleMetrics)
+	s.mux.HandleFunc("/metrics/chart.svg", s.handleMetricsChart)
 	s.mux.HandleFunc("/adr/graph.svg", s.handleADRGraph)
 	s.mux.HandleFunc("/style.css", s.handleCSS)
 

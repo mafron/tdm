@@ -343,6 +343,52 @@ func TestCSS(t *testing.T) {
 	}
 }
 
+func TestMetrics_HTML(t *testing.T) {
+	srv := newTestServer(t)
+	req := httptest.NewRequest("GET", "/metrics", nil)
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), "Metrics") {
+		t.Error("want Metrics in body")
+	}
+}
+
+func TestMetrics_JSON(t *testing.T) {
+	srv := newTestServer(t)
+	req := httptest.NewRequest("GET", "/metrics?format=json", nil)
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w.Code)
+	}
+	if !strings.Contains(w.Header().Get("Content-Type"), "application/json") {
+		t.Errorf("Content-Type = %q, want application/json", w.Header().Get("Content-Type"))
+	}
+}
+
+func TestMetricsChart_SVG(t *testing.T) {
+	srv := newTestServer(t)
+	req := httptest.NewRequest("GET", "/metrics/chart.svg", nil)
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w.Code)
+	}
+	ct := w.Header().Get("Content-Type")
+	if !strings.Contains(ct, "image/svg+xml") {
+		t.Errorf("Content-Type = %q, want image/svg+xml", ct)
+	}
+	if !strings.Contains(w.Body.String(), "<svg") {
+		t.Error("want SVG content in body")
+	}
+}
+
 func Test404(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/nonexistent", nil)
