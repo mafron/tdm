@@ -1,6 +1,7 @@
 package snapshot
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -20,9 +21,15 @@ func TestCollect(t *testing.T) {
 			{ID: "SPEC-002", Verify: "test", Status: "planned", Requirements: []string{"REQ-F-002"}},
 			{ID: "SPEC-003", Verify: "manual", Status: "implemented", Requirements: []string{"REQ-F-001"}},
 		},
+		Designs: []model.Design{
+			{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "implemented"},
+			{ID: "DES-002", Spec: "SPEC-001", Verify: "test", Status: "planned"},
+			{ID: "DES-003", Spec: "SPEC-001", Verify: "manual", Status: "implemented"},
+		},
 	}
 	links := []model.TestLink{
 		{File: "foo_test.go", Func: "TestFoo", SpecIDs: []string{"SPEC-001"}},
+		{File: "foo_test.go", Func: "TestDes", SpecIDs: []string{"DES-001"}},
 	}
 	violations := []model.Violation{
 		{Type: "untested-spec", ID: "SPEC-002"},
@@ -51,11 +58,47 @@ func TestCollect(t *testing.T) {
 	if s.TestedSpecs != 1 {
 		t.Errorf("TestedSpecs = %d, want 1", s.TestedSpecs)
 	}
-	if s.LinkCount != 1 {
-		t.Errorf("LinkCount = %d, want 1", s.LinkCount)
+	if s.LinkCount != 2 {
+		t.Errorf("LinkCount = %d, want 2", s.LinkCount)
 	}
 	if s.ViolationCount != 1 {
 		t.Errorf("ViolationCount = %d, want 1", s.ViolationCount)
+	}
+	if s.DesignCount != 3 {
+		t.Errorf("DesignCount = %d, want 3", s.DesignCount)
+	}
+	if s.ImplDesigns != 2 {
+		t.Errorf("ImplDesigns = %d, want 2", s.ImplDesigns)
+	}
+	if s.TestableDesigns != 2 {
+		t.Errorf("TestableDesigns = %d, want 2", s.TestableDesigns)
+	}
+	if s.TestedDesigns != 1 {
+		t.Errorf("TestedDesigns = %d, want 1", s.TestedDesigns)
+	}
+}
+
+// Verifies: SPEC-012
+func TestLoadAll_linesWithoutDesignFields(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "metrics.jsonl")
+	old := `{"timestamp":"2026-01-01T00:00:00Z","req_count":5,"active_req_count":5,"covered_reqs":5,` +
+		`"spec_count":10,"impl_specs":10,"testable_specs":10,"tested_specs":9,"link_count":20,"violation_count":0}` + "\n"
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	loaded, err := LoadAll(path)
+	if err != nil {
+		t.Fatalf("LoadAll on pre-design line: %v", err)
+	}
+	if len(loaded) != 1 {
+		t.Fatalf("want 1 snapshot, got %d", len(loaded))
+	}
+	if loaded[0].SpecCount != 10 {
+		t.Errorf("SpecCount = %d, want 10", loaded[0].SpecCount)
+	}
+	if loaded[0].DesignCount != 0 || loaded[0].TestedDesigns != 0 {
+		t.Errorf("design fields must default to 0, got %+v", loaded[0])
 	}
 }
 

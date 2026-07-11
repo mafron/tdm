@@ -24,6 +24,11 @@ type Snapshot struct {
 	TestedSpecs    int    `json:"tested_specs"`
 	LinkCount      int    `json:"link_count"`
 	ViolationCount int    `json:"violation_count"`
+	// 設計層メトリクス。導入前の JSONL 行ではゼロ値になる。
+	DesignCount     int `json:"design_count"`
+	ImplDesigns     int `json:"impl_designs"`
+	TestableDesigns int `json:"testable_designs"`
+	TestedDesigns   int `json:"tested_designs"`
 }
 
 // Collect は台帳・テストリンク・違反からメトリクスを収集する。
@@ -66,16 +71,33 @@ func Collect(ledger *model.Ledger, links []model.TestLink, violations []model.Vi
 		}
 	}
 
+	implDesigns, testableDesigns, testedDesigns := 0, 0, 0
+	for _, d := range ledger.Designs {
+		if d.Status == "implemented" {
+			implDesigns++
+		}
+		if d.Verify == "test" {
+			testableDesigns++
+			if testedSet[d.ID] {
+				testedDesigns++
+			}
+		}
+	}
+
 	return Snapshot{
-		ReqCount:       len(ledger.Requirements),
-		ActiveReqCount: activeReqs,
-		CoveredReqs:    coveredReqs,
-		SpecCount:      len(ledger.Specs),
-		ImplSpecs:      implSpecs,
-		TestableSpecs:  testableSpecs,
-		TestedSpecs:    testedSpecs,
-		LinkCount:      len(links),
-		ViolationCount: len(violations),
+		ReqCount:        len(ledger.Requirements),
+		ActiveReqCount:  activeReqs,
+		CoveredReqs:     coveredReqs,
+		SpecCount:       len(ledger.Specs),
+		ImplSpecs:       implSpecs,
+		TestableSpecs:   testableSpecs,
+		TestedSpecs:     testedSpecs,
+		LinkCount:       len(links),
+		ViolationCount:  len(violations),
+		DesignCount:     len(ledger.Designs),
+		ImplDesigns:     implDesigns,
+		TestableDesigns: testableDesigns,
+		TestedDesigns:   testedDesigns,
 	}
 }
 

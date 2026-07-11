@@ -512,9 +512,12 @@ func TestSnapshot(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "docs"), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	_, _, code := runInDir(t, dir, []string{"snapshot"})
+	out, _, code := runInDir(t, dir, []string{"snapshot"})
 	if code != 0 {
 		t.Fatalf("want exit 0, got %d", code)
+	}
+	if !strings.Contains(out, "Designs: 1 total") {
+		t.Errorf("want Designs summary line, got: %s", out)
 	}
 	data, err := os.ReadFile(filepath.Join(dir, "docs", "tdm-metrics.jsonl")) //nolint:gosec // test reads from t.TempDir()
 	if err != nil {
@@ -522,6 +525,9 @@ func TestSnapshot(t *testing.T) {
 	}
 	if len(data) == 0 {
 		t.Error("snapshot file should not be empty")
+	}
+	if !strings.Contains(string(data), `"design_count":1`) {
+		t.Errorf("want design_count in JSONL, got: %s", data)
 	}
 }
 
