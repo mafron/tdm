@@ -52,6 +52,8 @@ tdm adr [N] [--graph]  List ADRs, show detail, or dependency graph
 tdm matrix [--phase N] Traceability matrix (REQ x SPEC x Test)
 tdm work [NAME]        Work package list or detail
 tdm impact FILE        Change impact analysis (file -> SPEC -> REQ)
+tdm snapshot           Save metrics snapshot to JSONL
+tdm lint-work [NAME]   Validate work package structure
 tdm serve [--port N]   Start web dashboard (default: 8080)
 tdm json               Dump all data as JSON
 tdm init [--level N]   Initialize TDM in a project
@@ -64,7 +66,7 @@ tdm version            Show version
 tdm serve --port 8080
 ```
 
-Opens a local web UI with 7 views: dashboard, requirements, specs, ADRs (with SVG dependency graph), traceability matrix, work packages, and impact analysis. All views support `?format=json` for programmatic access.
+Opens a local web UI with 8 views: dashboard, requirements, specs, ADRs (with SVG dependency graph), traceability matrix, work packages, impact analysis, and metrics (with SVG trend chart). All views support `?format=json` for programmatic access.
 
 ## Traceability Chain
 
