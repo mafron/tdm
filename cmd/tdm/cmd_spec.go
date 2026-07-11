@@ -95,6 +95,30 @@ func cmdSpec(args []string, out, errOut io.Writer) int {
 		_, _ = fmt.Fprintln(out)
 	}
 
+	var designs []model.Design
+	for _, d := range l.Designs {
+		if d.Spec == spec.ID {
+			designs = append(designs, d)
+		}
+	}
+	if len(designs) > 0 {
+		_, _ = fmt.Fprintln(out, "Designs:")
+		for _, d := range designs {
+			statusMark := " "
+			if d.Status == "implemented" {
+				statusMark = "+"
+			}
+			testMark := " "
+			if len(linksBySpec[d.ID]) > 0 {
+				testMark = "T"
+			} else if d.Verify == "manual" {
+				testMark = "M"
+			}
+			_, _ = fmt.Fprintf(out, "  [%s%s] %s  %s\n", statusMark, testMark, d.ID, d.Title)
+		}
+		_, _ = fmt.Fprintln(out)
+	}
+
 	testLinks := linksBySpec[spec.ID]
 	if len(testLinks) > 0 {
 		_, _ = fmt.Fprintln(out, "Tests:")

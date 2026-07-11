@@ -259,6 +259,26 @@ func TestSpec_detail(t *testing.T) {
 	}
 }
 
+// Verifies: DES-010
+func TestSpec_detailShowsDesigns(t *testing.T) {
+	dir := setupProject(t)
+	out, _, code := runInDir(t, dir, []string{"spec", "SPEC-020"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "Designs:") || !strings.Contains(out, "DES-001") {
+		t.Errorf("want Designs section with DES-001, got: %s", out)
+	}
+
+	out, _, code = runInDir(t, dir, []string{"spec", "SPEC-001"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if strings.Contains(out, "Designs:") {
+		t.Errorf("spec without designs must not show a Designs section, got: %s", out)
+	}
+}
+
 // Verifies: DES-018
 func TestDes_list(t *testing.T) {
 	dir := setupProject(t)
