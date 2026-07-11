@@ -30,13 +30,13 @@ func renderADRGraphSVG(adrs []adr.ADR, edges []adr.Edge) string {
 	}
 
 	const (
-		nodeW    = 180
-		nodeH    = 40
-		colGap   = 60
-		rowGap   = 30
-		padX     = 40
-		padY     = 40
-		perRow   = 5
+		nodeW  = 180
+		nodeH  = 40
+		colGap = 60
+		rowGap = 30
+		padX   = 40
+		padY   = 40
+		perRow = 5
 	)
 
 	numMap := map[int]int{}

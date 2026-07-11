@@ -13,9 +13,10 @@ import (
 	"github.com/mafron/tdm/internal/model"
 )
 
-
-var verifiesPattern = regexp.MustCompile(`(?m)^[ \t]*(?://|#)\s*Verifies:\s*(.+)$`)
-var implementsPattern = regexp.MustCompile(`(?m)^[ \t]*(?://|#)\s*Implements:\s*(.+)$`)
+var (
+	verifiesPattern   = regexp.MustCompile(`(?m)^[ \t]*(?://|#)\s*Verifies:\s*(.+)$`)
+	implementsPattern = regexp.MustCompile(`(?m)^[ \t]*(?://|#)\s*Implements:\s*(.+)$`)
+)
 
 var sourceExtensions = map[string]bool{
 	".go": true, ".py": true, ".ts": true, ".js": true, ".rs": true, ".rb": true,

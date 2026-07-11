@@ -41,4 +41,3 @@ func refFromNode(node *yaml.Node) (string, error) {
 	}
 	return "", fmt.Errorf("line %d: invalid ref entry", node.Line)
 }
-

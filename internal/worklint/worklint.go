@@ -14,9 +14,9 @@ import (
 )
 
 const (
-	RuleExists    = "exists"
-	RuleSection   = "section"
-	RuleTaskID    = "task-id"
+	RuleExists  = "exists"
+	RuleSection = "section"
+	RuleTaskID  = "task-id"
 )
 
 // Violation は work package の検証違反。
