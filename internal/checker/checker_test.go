@@ -1,8 +1,10 @@
 package checker
 
 import (
+	"strings"
 	"testing"
 
+	"github.com/mafron/tdm/internal/adr"
 	"github.com/mafron/tdm/internal/model"
 )
 
@@ -315,5 +317,326 @@ func TestCheckUnlinkedSourceAllLinked(t *testing.T) {
 		if v.Type == "unlinked-source" {
 			t.Errorf("unexpected unlinked-source violation: %v", v)
 		}
+	}
+}
+
+// designLedger は設計層テスト用の最小台帳を返す。
+func designLedger(designs ...model.Design) *model.Ledger {
+	return &model.Ledger{
+		Requirements: []model.Requirement{{ID: "REQ-F-001", Status: "active"}},
+		Specs: []model.Spec{
+			{ID: "SPEC-001", Requirements: []string{"REQ-F-001"}, Verify: "test", Status: "implemented"},
+		},
+		Designs: designs,
+	}
+}
+
+func hasViolation(vs []model.Violation, typ, id string) bool {
+	for _, v := range vs {
+		if v.Type == typ && v.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// Verifies: SPEC-034
+func TestCheckBadIDFormatDesign(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-1", Spec: "SPEC-001", Verify: "test", Status: "planned"},
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "planned"},
+	)
+	vs := Check(l, Options{})
+	if !hasViolation(vs, "bad-id-format", "DES-1") {
+		t.Error("expected bad-id-format violation for DES-1")
+	}
+	if hasViolation(vs, "bad-id-format", "DES-001") {
+		t.Error("unexpected bad-id-format violation for DES-001")
+	}
+}
+
+// Verifies: SPEC-034
+func TestCheckDuplicateIDDesign(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "planned"},
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "planned"},
+	)
+	vs := Check(l, Options{})
+	if !hasViolation(vs, "duplicate-id", "DES-001") {
+		t.Error("expected duplicate-id violation for DES-001")
+	}
+}
+
+// Verifies: SPEC-034
+func TestCheckOrphanDesign(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-001", Spec: "SPEC-999", Verify: "test", Status: "planned"},
+		model.Design{ID: "DES-002", Spec: "", Verify: "test", Status: "planned"},
+		model.Design{ID: "DES-003", Spec: "SPEC-001", Verify: "test", Status: "planned"},
+	)
+	vs := Check(l, Options{})
+	if !hasViolation(vs, "orphan-design", "DES-001") {
+		t.Error("expected orphan-design violation for DES-001 (unknown spec)")
+	}
+	if !hasViolation(vs, "orphan-design", "DES-002") {
+		t.Error("expected orphan-design violation for DES-002 (empty spec)")
+	}
+	if hasViolation(vs, "orphan-design", "DES-003") {
+		t.Error("unexpected orphan-design violation for DES-003")
+	}
+}
+
+// Verifies: SPEC-034
+func TestCheckUntestedDesign(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "implemented"},
+		model.Design{ID: "DES-002", Spec: "SPEC-001", Verify: "test", Status: "implemented"},
+		model.Design{ID: "DES-003", Spec: "SPEC-001", Verify: "manual", Status: "implemented"},
+		model.Design{ID: "DES-004", Spec: "SPEC-001", Verify: "test", Status: "planned"},
+	)
+	links := []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"DES-002", "SPEC-001"}}}
+	vs := Check(l, Options{Links: links})
+	if !hasViolation(vs, "untested-design", "DES-001") {
+		t.Error("expected untested-design violation for DES-001")
+	}
+	for _, id := range []string{"DES-002", "DES-003", "DES-004"} {
+		if hasViolation(vs, "untested-design", id) {
+			t.Errorf("unexpected untested-design violation for %s", id)
+		}
+	}
+}
+
+// Verifies: SPEC-034
+func TestCheckUntestedDesignStrict(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "planned"},
+	)
+	links := []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001"}}}
+	if vs := Check(l, Options{Links: links}); hasViolation(vs, "untested-design", "DES-001") {
+		t.Error("planned design must not violate without strict")
+	}
+	if vs := Check(l, Options{Links: links, Strict: true}); !hasViolation(vs, "untested-design", "DES-001") {
+		t.Error("expected untested-design violation for planned design in strict mode")
+	}
+}
+
+// Verifies: SPEC-034
+func TestCheckUnimplementedDesign(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "implemented"},
+		model.Design{ID: "DES-002", Spec: "SPEC-001", Verify: "test", Status: "implemented"},
+		model.Design{ID: "DES-003", Spec: "SPEC-001", Verify: "test", Status: "planned"},
+	)
+	vs := Check(l, Options{
+		ImplLinks:   []model.ImplLink{{File: "a.go", SpecIDs: []string{"DES-002", "SPEC-001"}}},
+		SourceFiles: []string{"a.go"},
+	})
+	if !hasViolation(vs, "unimplemented-design", "DES-001") {
+		t.Error("expected unimplemented-design violation for DES-001")
+	}
+	for _, id := range []string{"DES-002", "DES-003"} {
+		if hasViolation(vs, "unimplemented-design", id) {
+			t.Errorf("unexpected unimplemented-design violation for %s", id)
+		}
+	}
+}
+
+// Verifies: SPEC-034
+func TestCheckUnimplementedDesignSkippedWithoutScan(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "implemented"},
+	)
+	links := []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001", "DES-001"}}}
+	if vs := Check(l, Options{Links: links}); hasViolation(vs, "unimplemented-design", "DES-001") {
+		t.Error("unimplemented-design must be skipped when no impl scan data is present")
+	}
+}
+
+// Verifies: SPEC-034
+func TestCheckDanglingTestRefAcceptsDesign(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "planned"},
+	)
+	links := []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"DES-001", "DES-999"}}}
+	vs := Check(l, Options{Links: links})
+	if hasViolation(vs, "dangling-test-ref", "DES-001") {
+		t.Error("DES-001 is defined; must not be a dangling test ref")
+	}
+	if !hasViolation(vs, "dangling-test-ref", "DES-999") {
+		t.Error("expected dangling-test-ref violation for DES-999")
+	}
+}
+
+// Verifies: SPEC-034
+func TestCheckDanglingImplRefAcceptsDesign(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "planned"},
+	)
+	vs := Check(l, Options{
+		ImplLinks:   []model.ImplLink{{File: "a.go", SpecIDs: []string{"DES-001", "DES-999"}}},
+		SourceFiles: []string{"a.go"},
+	})
+	if hasViolation(vs, "dangling-impl-ref", "DES-001") {
+		t.Error("DES-001 is defined; must not be a dangling impl ref")
+	}
+	if !hasViolation(vs, "dangling-impl-ref", "DES-999") {
+		t.Error("expected dangling-impl-ref violation for DES-999")
+	}
+}
+
+// Verifies: SPEC-034
+func TestCheckUntestedSpecSatisfiedViaDesigns(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "implemented"},
+	)
+	links := []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"DES-001"}}}
+	vs := Check(l, Options{Links: links})
+	if hasViolation(vs, "untested-spec", "SPEC-001") {
+		t.Error("spec with designs must delegate its test obligation to its designs")
+	}
+}
+
+// Verifies: SPEC-034
+func TestCheckUnimplementedSpecSatisfiedViaDesigns(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "implemented"},
+	)
+	vs := Check(l, Options{
+		ImplLinks:   []model.ImplLink{{File: "a.go", SpecIDs: []string{"DES-001"}}},
+		SourceFiles: []string{"a.go"},
+	})
+	if hasViolation(vs, "unimplemented-spec", "SPEC-001") {
+		t.Error("spec with designs must delegate its impl obligation to its designs")
+	}
+}
+
+// Verifies: SPEC-035
+func TestCheckGranularityGap(t *testing.T) {
+	t.Parallel()
+	l := &model.Ledger{
+		Requirements: []model.Requirement{{ID: "REQ-F-001", Status: "active"}},
+		Specs: []model.Spec{
+			{ID: "SPEC-001", Requirements: []string{"REQ-F-001"}, Verify: "test", Status: "implemented"},
+			{ID: "SPEC-002", Requirements: []string{"REQ-F-001"}, Verify: "test", Status: "implemented"},
+		},
+	}
+	vs := Check(l, Options{
+		ImplLinks: []model.ImplLink{
+			{File: "a.go", SpecIDs: []string{"SPEC-001"}},
+			{File: "b.go", SpecIDs: []string{"SPEC-001"}},
+			{File: "c.go", SpecIDs: []string{"SPEC-001"}},
+			{File: "d.go", SpecIDs: []string{"SPEC-002"}},
+		},
+		SourceFiles: []string{"a.go", "b.go", "c.go", "d.go"},
+	})
+	if !hasViolation(vs, "granularity-gap", "SPEC-001") {
+		t.Error("expected granularity-gap violation for SPEC-001 (3 impl files, no designs)")
+	}
+	if hasViolation(vs, "granularity-gap", "SPEC-002") {
+		t.Error("unexpected granularity-gap violation for SPEC-002 (1 impl file)")
+	}
+	for _, v := range vs {
+		if v.Type == "granularity-gap" && v.Severity != model.SeverityWarning {
+			t.Errorf("granularity-gap must be a warning, got severity %q", v.Severity)
+		}
+	}
+}
+
+// Verifies: SPEC-035
+func TestCheckGranularityGapSatisfiedByDesigns(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "implemented"},
+	)
+	vs := Check(l, Options{
+		ImplLinks: []model.ImplLink{
+			{File: "a.go", SpecIDs: []string{"SPEC-001"}},
+			{File: "b.go", SpecIDs: []string{"SPEC-001"}},
+			{File: "c.go", SpecIDs: []string{"SPEC-001"}},
+		},
+		SourceFiles: []string{"a.go", "b.go", "c.go"},
+	})
+	if hasViolation(vs, "granularity-gap", "SPEC-001") {
+		t.Error("spec with designs must not report a granularity gap")
+	}
+}
+
+// Verifies: SPEC-035
+func TestCheckDesignBypass(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "implemented"},
+	)
+	opts := Options{
+		ImplLinks: []model.ImplLink{
+			{File: "direct.go", SpecIDs: []string{"SPEC-001"}},
+			{File: "via.go", SpecIDs: []string{"DES-001"}},
+		},
+		SourceFiles: []string{"direct.go", "via.go"},
+	}
+	if vs := Check(l, opts); hasViolation(vs, "design-bypass", "SPEC-001") {
+		t.Error("design-bypass must not fire without strict")
+	}
+	opts.Strict = true
+	vs := Check(l, opts)
+	found := false
+	for _, v := range vs {
+		if v.Type == "design-bypass" && v.ID == "SPEC-001" {
+			found = true
+			if !strings.Contains(v.Detail, "direct.go") {
+				t.Errorf("design-bypass detail should name the bypassing file, got %q", v.Detail)
+			}
+		}
+	}
+	if !found {
+		t.Error("expected design-bypass violation for SPEC-001 in strict mode")
+	}
+}
+
+// Verifies: SPEC-036
+func TestCheckADRDanglingEnforces(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "planned"},
+	)
+	adrs := []adr.ADR{
+		{Number: 1, Enforces: []string{"SPEC-001", "DES-001"}},
+		{Number: 2, Enforces: []string{"SPEC-999"}},
+	}
+	vs := Check(l, Options{ADRs: adrs})
+	if !hasViolation(vs, "adr-dangling-enforces", "ADR-0002") {
+		t.Error("expected adr-dangling-enforces violation for ADR-0002")
+	}
+	if hasViolation(vs, "adr-dangling-enforces", "ADR-0001") {
+		t.Error("unexpected adr-dangling-enforces violation for ADR-0001")
+	}
+}
+
+// Verifies: SPEC-033
+func TestCheckCleanLedgerWithDesigns(t *testing.T) {
+	t.Parallel()
+	l := designLedger(
+		model.Design{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "implemented"},
+	)
+	vs := Check(l, Options{
+		Links: []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"DES-001"}}},
+		ImplLinks: []model.ImplLink{
+			{File: "a.go", SpecIDs: []string{"DES-001"}},
+		},
+		SourceFiles: []string{"a.go"},
+	})
+	if len(vs) != 0 {
+		t.Errorf("clean ledger with designs: expected no violations, got %v", vs)
 	}
 }
