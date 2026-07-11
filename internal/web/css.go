@@ -46,7 +46,7 @@ td a { color: var(--blue); }
 
 .badge { display: inline-block; padding: 0.15em 0.5em; border-radius: 4px; font-size: 0.8rem; font-weight: 500; }
 .badge-active, .badge-implemented, .badge-merged, .badge-completed { background: var(--green); color: #fff; }
-.badge-planned, .badge-in_progress { background: var(--yellow); color: #000; }
+.badge-planned, .badge-in-progress, .badge-in_progress { background: var(--yellow); color: #000; }
 .badge-deferred, .badge-closed { background: var(--gray); color: #fff; }
 .badge-dropped { background: var(--red); color: #fff; }
 .badge-adr-\+ { background: var(--green); color: #fff; }

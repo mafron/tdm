@@ -117,20 +117,45 @@ Multiple SPECs: `// Verifies: SPEC-001, SPEC-002`
 | L3 | Work Packages | `docs/work/` structure + progress tracking |
 | L4 | Full Process | Session handoff templates + full TDD workflow |
 
+## Work Packages
+
+Work packages follow a three-file separation by mutability:
+
+```
+docs/work/<name>/
+├── spec.md        # Immutable after approval (Scope, Specs)
+├── plan.md        # Semi-stable (Approach, Tasks)
+└── status.yaml    # Frequently updated (status, branch, completed tasks)
+```
+
+`status.yaml` example:
+```yaml
+status: in-progress
+branch: feature/foo
+completed: [T-1, T-2]
+```
+
+Task IDs in `status.yaml` must match those defined in `plan.md`'s `## Tasks` section. `tdm lint-work` validates this consistency.
+
 ## Configuration
 
 `.tdm.yaml` at project root:
 
 ```yaml
+# Core: where traceability data lives
 spec_dir: docs/spec
 adr_dir: docs/adr
-work_dir: docs/work
-progress_file: docs/progress.json
+
+# Scanner: where and how to find test links
 source_dirs: [internal, cmd, src, lib]
 test_patterns:
   - "*_test.go"
   - "test_*.py"
   - "*.test.ts"
+
+# Extensions (omit to disable)
+work_dir: docs/work
+# commit_trailer_pattern: "\\[spec:(\\S+)\\s+task:(\\S+)\\]"
 ```
 
 ## Documentation

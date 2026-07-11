@@ -15,7 +15,7 @@ trigger: implement|add feature|fix bug|create|build
   - `spec.md`: specification with acceptance criteria
   - `plan.md`: implementation plan with task breakdown
   - `design/`: feature-level design documents
-- Update `docs/progress.json` as tasks complete (work = parent, task = child)
+- Update `docs/work/<name>/status.yaml` as tasks complete (add task IDs to `completed` list)
 - Retain work directories after completion (reference archive)
 - Do not read documentation for work packages outside your scope
 
@@ -45,5 +45,5 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 ## Definition of Done
 - All tests pass
 - `tdm check` reports 0 violations
-- `docs/progress.json` is updated
+- `status.yaml` is updated with completed task IDs
 - SPEC statuses are current in the ledger

@@ -122,22 +122,20 @@ docs/work/<name>/
 └── next-session-prompt.md  # AI session handoff context
 ```
 
-Progress is tracked in `docs/progress.json`:
+Progress is tracked per work package in `status.yaml`:
 
-```json
-{
-  "works": [
-    {
-      "name": "feature-auth",
-      "branch": "feature/auth",
-      "status": "in_progress",
-      "tasks": [
-        {"id": "T-1.0", "title": "Schema migration", "status": "completed"},
-        {"id": "T-1.1", "title": "API endpoints", "status": "pending"}
-      ]
-    }
-  ]
-}
+```yaml
+status: in-progress
+branch: feature/auth
+completed: [T-1.0]
+```
+
+Task definitions live in `plan.md` under `## Tasks`:
+
+```markdown
+## Tasks
+- T-1.0: Schema migration
+- T-1.1: API endpoints
 ```
 
 ## Document Strategy (docs-in-agent-era)
@@ -199,14 +197,17 @@ Types: `feat|fix|refactor|perf|test|docs|chore|build|ci`
 `.tdm.yaml` at project root:
 
 ```yaml
+# Core
 spec_dir: docs/spec
 adr_dir: docs/adr
-work_dir: docs/work
-progress_file: docs/progress.json
+
+# Scanner
 source_dirs: [internal, cmd, src, lib]
 test_patterns:
   - "*_test.go"
   - "test_*.py"
   - "*.test.ts"
-comment_prefixes: ["//", "#"]
+
+# Extensions
+work_dir: docs/work
 ```

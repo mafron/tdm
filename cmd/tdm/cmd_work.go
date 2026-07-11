@@ -49,7 +49,7 @@ func cmdWorkList(prog *progress.Progress, out io.Writer) int {
 		total := len(w.Tasks)
 		bar := progressBar(completed, total, 20)
 		statusMark := " "
-		if w.Status != "" && w.Status != "in_progress" {
+		if w.Status != "" && w.Status != "in-progress" {
 			statusMark = "+"
 		}
 		fmt.Fprintf(out, "[%s] %-30s %s %d/%d  %s\n",
