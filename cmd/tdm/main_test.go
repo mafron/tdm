@@ -343,6 +343,47 @@ func TestMatrix(t *testing.T) {
 	}
 }
 
+// Verifies: DES-006
+func TestMatrix_designRows(t *testing.T) {
+	dir := setupProject(t)
+	_ = os.WriteFile(filepath.Join(dir, "internal", "des_impl.go"),
+		[]byte("package foo\n// Implements: DES-001\n"), 0o600)
+
+	out, _, code := runInDir(t, dir, []string{"matrix"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "    [+T] DES-001") {
+		t.Errorf("want indented DES-001 row with impl+test marks under SPEC-020, got: %s", out)
+	}
+	// SPEC-001 has no designs: its row must not be followed by a DES line.
+	for _, line := range strings.Split(out, "\n") {
+		if strings.Contains(line, "DES-") && !strings.Contains(line, "DES-001") {
+			t.Errorf("unexpected DES row %q", line)
+		}
+	}
+}
+
+// Verifies: DES-006
+func TestMatrix_specTestedViaDesigns(t *testing.T) {
+	dir := setupProject(t)
+	// SPEC-020 loses its direct test link but keeps DES-001 tested:
+	// the matrix must mark it [++], matching the checker's untested-spec rule.
+	_ = os.WriteFile(filepath.Join(dir, "internal", "foo_test.go"), []byte(`package foo
+// Verifies: SPEC-001
+// Verifies: DES-001
+func TestFoo(t *testing.T) {}
+`), 0o600)
+
+	out, _, code := runInDir(t, dir, []string{"matrix"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "[++] SPEC-020") {
+		t.Errorf("want SPEC-020 marked tested via its designs, got: %s", out)
+	}
+}
+
 // Verifies: DES-001
 func TestDashboard(t *testing.T) {
 	dir := setupProject(t)
