@@ -1,0 +1,180 @@
+package main
+
+import (
+	"embed"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+)
+
+//go:embed all:init_templates
+var initTemplates embed.FS
+
+func cmdInit(args []string, out, errOut io.Writer) int {
+	fset := flag.NewFlagSet("init", flag.ContinueOnError)
+	level := fset.Int("level", 2, "adoption level (0-4)")
+	if err := fset.Parse(args); err != nil {
+		return exitError
+	}
+
+	dir, err := os.Getwd()
+	if err != nil {
+		fmt.Fprintf(errOut, "tdm init: %v\n", err)
+		return exitError
+	}
+
+	if *level < 0 || *level > 4 {
+		fmt.Fprintln(errOut, "tdm init: level must be 0-4")
+		return exitError
+	}
+
+	type fileEntry struct {
+		path    string
+		content string
+		level   int
+	}
+
+	entries := []fileEntry{
+		{".tdm.yaml", tdmYAML, 0},
+		{"docs/adr/template.md", adrTemplate, 1},
+		{"docs/spec/requirements.yaml", "requirements: []\n", 2},
+		{"docs/spec/specs.yaml", "specs: []\n", 2},
+	}
+
+	created := 0
+	for _, e := range entries {
+		if e.level > *level {
+			continue
+		}
+		dest := filepath.Join(dir, e.path)
+		if _, err := os.Stat(dest); err == nil {
+			fmt.Fprintf(out, "  skip %s (already exists)\n", e.path)
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+			fmt.Fprintf(errOut, "tdm init: %v\n", err)
+			return exitError
+		}
+		if err := os.WriteFile(dest, []byte(e.content), 0o644); err != nil {
+			fmt.Fprintf(errOut, "tdm init: %v\n", err)
+			return exitError
+		}
+		fmt.Fprintf(out, "  create %s\n", e.path)
+		created++
+	}
+
+	if *level >= 3 {
+		for _, d := range []string{"docs/work"} {
+			dest := filepath.Join(dir, d)
+			if err := os.MkdirAll(dest, 0o755); err != nil {
+				fmt.Fprintf(errOut, "tdm init: %v\n", err)
+				return exitError
+			}
+			fmt.Fprintf(out, "  create %s/\n", d)
+		}
+	}
+
+	fmt.Fprintf(out, "\nInitialized TDM at level %d (%s). %d files created.\n",
+		*level, levelName(*level), created)
+
+	fmt.Fprintln(out, "\nNext steps:")
+	switch {
+	case *level <= 1:
+		fmt.Fprintln(out, "  1. Add your first ADR: docs/adr/0001-<decision>.md")
+		fmt.Fprintln(out, "  2. Run: tdm lint-adr")
+	case *level == 2:
+		fmt.Fprintln(out, "  1. Add requirements to docs/spec/requirements.yaml")
+		fmt.Fprintln(out, "  2. Add specs to docs/spec/specs.yaml")
+		fmt.Fprintln(out, "  3. Add '// Verifies: SPEC-NNN' to test functions")
+		fmt.Fprintln(out, "  4. Run: tdm check")
+	default:
+		fmt.Fprintln(out, "  1. Create a work package: docs/work/<name>/spec.md")
+		fmt.Fprintln(out, "  2. Run: tdm check && tdm lint-adr")
+	}
+
+	return exitOK
+}
+
+// ensureInitTemplates copies embedded templates if needed.
+// For now we use inline strings since embed requires the directory to exist at compile time.
+func ensureInitTemplates() error {
+	return fs.WalkDir(initTemplates, ".", func(_ string, _ fs.DirEntry, err error) error {
+		return err
+	})
+}
+
+func levelName(l int) string {
+	switch l {
+	case 0:
+		return "Foundation"
+	case 1:
+		return "Decisions"
+	case 2:
+		return "Specifications"
+	case 3:
+		return "Work Packages"
+	case 4:
+		return "Full Process"
+	default:
+		return "Unknown"
+	}
+}
+
+const tdmYAML = `spec_dir: docs/spec
+adr_dir: docs/adr
+design_dir: docs/design
+work_dir: docs/work
+progress_file: docs/progress.json
+source_dirs: [internal, cmd, src, lib]
+test_patterns:
+  - "*_test.go"
+  - "test_*.py"
+  - "*_test.py"
+  - "*.test.ts"
+  - "*.spec.ts"
+comment_prefixes: ["//", "#"]
+verifies_pattern: "^Verifies:\\s*(.+)$"
+commit_trailer_pattern: "\\[spec:(\\S+)\\s+task:(\\S+)\\]"
+`
+
+const adrTemplate = `---
+last-validated: YYYY-MM-DD
+phase: current
+depends-on:
+supersedes:
+see-also:
+---
+
+# ADR-NNNN: <title>
+
+## Status
+Proposed
+
+## Context
+<!-- Why is this decision needed? -->
+
+## Alternatives Considered
+| Option | Summary | Why not chosen |
+|--------|---------|----------------|
+| A | ... | ... |
+| B | ... | ... |
+| **C (chosen)** | ... | <- adopted |
+
+## Decision
+<!-- What was decided and why? -->
+
+## Consequences
+
+### Easier
+- ...
+
+### Harder / Trade-offs
+- ...
+
+## Enforcement
+- **Automated**: <!-- CI checks, lint rules, tests -->
+- **Review**: <!-- What reviewers should look for -->
+`

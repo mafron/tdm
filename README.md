@@ -1,0 +1,141 @@
+# TDM — Traceable Development Methodology
+
+A language-agnostic CLI tool that enforces traceability from requirements through specifications to tests, with 8 machine-verified invariants.
+
+## Install
+
+```bash
+go install github.com/mafron/tdm/cmd/tdm@latest
+```
+
+Or build from source:
+
+```bash
+git clone https://github.com/mafron/tdm.git
+cd tdm
+go build -o tdm ./cmd/tdm/
+```
+
+## Quick Start
+
+Initialize TDM in your project:
+
+```bash
+tdm init --level 2
+```
+
+This creates `.tdm.yaml`, ADR template, and spec ledgers. Levels 0–4 control how much structure to scaffold (see [Adoption Levels](#adoption-levels)).
+
+Add requirements and specs to the YAML ledgers, then add `Verifies:` directives to your tests:
+
+```go
+// Verifies: SPEC-001
+func TestUserCreation(t *testing.T) { ... }
+```
+
+Run checks:
+
+```bash
+tdm check       # Traceability invariants (8 checks)
+tdm lint-adr    # ADR format validation
+```
+
+## CLI Reference
+
+```
+tdm                    Dashboard (project health summary)
+tdm check [--strict]   Run traceability invariant checks
+tdm lint-adr           Validate ADR format
+tdm req [--phase N]    Browse/filter requirements
+tdm spec [ID]          List specs or show detail
+tdm adr [N] [--graph]  List ADRs, show detail, or dependency graph
+tdm matrix [--phase N] Traceability matrix (REQ x SPEC x Test)
+tdm work [NAME]        Work package list or detail
+tdm impact FILE        Change impact analysis (file -> SPEC -> REQ)
+tdm serve [--port N]   Start web dashboard (default: 8080)
+tdm json               Dump all data as JSON
+tdm init [--level N]   Initialize TDM in a project
+tdm version            Show version
+```
+
+## Web Dashboard
+
+```bash
+tdm serve --port 8080
+```
+
+Opens a local web UI with 7 views: dashboard, requirements, specs, ADRs (with SVG dependency graph), traceability matrix, work packages, and impact analysis. All views support `?format=json` for programmatic access.
+
+## Traceability Chain
+
+```
+Requirements (REQ-F/N-NNN)
+    |
+    | requirements[] (N:M)
+    v
+Specifications (SPEC-NNN)
+    |
+    | "Verifies: SPEC-NNN" directive
+    v
+Tests
+```
+
+### 8 Machine-Enforced Invariants
+
+1. **orphan-spec** — Every SPEC references a valid, active REQ
+2. **uncovered-req** — Every active REQ has at least one SPEC
+3. **untested-spec** — Every implemented test-verified SPEC has a `Verifies:` directive
+4. **dangling-test-ref** — Every `Verifies:` directive references a SPEC in the ledger
+5. **duplicate-id** — No duplicate REQ or SPEC IDs
+6. **bad-id-format** — All IDs follow the prescribed format
+7. **broken-design-ref** — All `design_ref` path#heading references resolve
+8. **manual-without-procedure** — Every manual SPEC has a `manual_procedure` field
+
+## Verifies Directive
+
+Place immediately before the test function in any supported language:
+
+| Language | Syntax |
+|---|---|
+| Go | `// Verifies: SPEC-001` |
+| Python | `# Verifies: SPEC-001` |
+| TypeScript/JS | `// Verifies: SPEC-001` |
+| Rust | `// Verifies: SPEC-001` |
+| Ruby | `# Verifies: SPEC-001` |
+
+Multiple SPECs: `// Verifies: SPEC-001, SPEC-002`
+
+## Adoption Levels
+
+| Level | Name | What You Get |
+|---|---|---|
+| L0 | Foundation | `.tdm.yaml` config |
+| L1 | Decisions | ADR directory + template |
+| L2 | Specifications | YAML ledgers + `Verifies:` directives |
+| L3 | Work Packages | `docs/work/` structure + progress tracking |
+| L4 | Full Process | Session handoff templates + full TDD workflow |
+
+## Configuration
+
+`.tdm.yaml` at project root:
+
+```yaml
+spec_dir: docs/spec
+adr_dir: docs/adr
+work_dir: docs/work
+progress_file: docs/progress.json
+source_dirs: [internal, cmd, src, lib]
+test_patterns:
+  - "*_test.go"
+  - "test_*.py"
+  - "*.test.ts"
+```
+
+## Documentation
+
+- [Methodology Guide](docs/methodology.md) — Full conceptual model, processes, and adoption guide
+- Templates in `templates/` — CLAUDE.md, ADR, work-rule skill, TDD workflow skill
+
+## License
+
+MIT

@@ -1,0 +1,273 @@
+package web
+
+const allTemplates = `
+{{define "head"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TDM — {{.Title}}</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<nav>
+  <a href="/" class="brand">TDM</a>
+  <a href="/req">Requirements</a>
+  <a href="/spec">Specs</a>
+  <a href="/adr">ADRs</a>
+  <a href="/matrix">Matrix</a>
+  <a href="/work">Work</a>
+  <a href="/impact">Impact</a>
+</nav>
+<main>
+{{end}}
+
+{{define "foot"}}
+</main>
+</body>
+</html>
+{{end}}
+
+{{define "dashboard"}}
+{{template "head" map "Title" "Dashboard"}}
+<h1>Project Dashboard</h1>
+
+<div class="cards">
+  <div class="card">
+    <div class="card-label">Requirements</div>
+    <div class="card-value">{{.CoveredReqs}}/{{.ActiveReqs}}</div>
+    <div class="card-sub">covered ({{printf "%.0f" (pct .CoveredReqs .ActiveReqs)}}%)</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Specs</div>
+    <div class="card-value">{{.ImplSpecs}}/{{.TotalSpecs}}</div>
+    <div class="card-sub">implemented</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Test Coverage</div>
+    <div class="card-value">{{.TestedSpecs}}/{{.TestableSpecs}}</div>
+    <div class="card-sub">verified ({{printf "%.0f" (pct .TestedSpecs .TestableSpecs)}}%)</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Test Links</div>
+    <div class="card-value">{{.LinkCount}}</div>
+    <div class="card-sub">directives found</div>
+  </div>
+</div>
+
+{{if .Violations}}
+<h2>Violations ({{len .Violations}})</h2>
+<table>
+  <thead><tr><th>Type</th><th>ID</th><th>Detail</th></tr></thead>
+  <tbody>
+  {{range .Violations}}
+  <tr class="violation"><td>{{.Type}}</td><td>{{.ID}}</td><td>{{.Detail}}</td></tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}
+<div class="health-ok">Health: OK — no violations</div>
+{{end}}
+{{template "foot"}}
+{{end}}
+
+{{define "req"}}
+{{template "head" map "Title" "Requirements"}}
+<h1>Requirements</h1>
+<table>
+  <thead><tr><th>ID</th><th>Phase</th><th>Title</th><th>Status</th><th>Specs</th><th>Impl</th><th>Tested</th></tr></thead>
+  <tbody>
+  {{range .}}
+  <tr>
+    <td>{{.Req.ID}}</td>
+    <td>{{.Req.Phase}}</td>
+    <td>{{.Req.Title}}</td>
+    <td><span class="badge badge-{{.Req.Status}}">{{.Req.Status}}</span></td>
+    <td>{{.SpecCount}}</td>
+    <td>{{.ImplCount}}</td>
+    <td>{{.TestCount}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{template "foot"}}
+{{end}}
+
+{{define "spec-list"}}
+{{template "head" map "Title" "Specifications"}}
+<h1>Specifications</h1>
+<table>
+  <thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Verify</th><th>Tested</th></tr></thead>
+  <tbody>
+  {{range .}}
+  <tr>
+    <td><a href="/spec?id={{.Spec.ID}}">{{.Spec.ID}}</a></td>
+    <td>{{.Spec.Title}}</td>
+    <td><span class="badge badge-{{.Spec.Status}}">{{.Spec.Status}}</span></td>
+    <td>{{.Spec.Verify}}</td>
+    <td>{{if .Tested}}&#10003;{{end}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{template "foot"}}
+{{end}}
+
+{{define "spec-detail"}}
+{{template "head" map "Title" .Spec.ID}}
+<h1>{{.Spec.ID}}: {{.Spec.Title}}</h1>
+<dl>
+  <dt>Status</dt><dd><span class="badge badge-{{.Spec.Status}}">{{.Spec.Status}}</span></dd>
+  <dt>Verify</dt><dd>{{.Spec.Verify}}</dd>
+  {{if .Spec.ManualProcedure}}<dt>Manual Procedure</dt><dd><pre>{{.Spec.ManualProcedure}}</pre></dd>{{end}}
+</dl>
+
+<h2>Requirements</h2>
+{{if .Reqs}}
+<ul>
+{{range .Reqs}}<li><strong>{{.ID}}</strong> — {{.Title}}</li>{{end}}
+</ul>
+{{else}}<p>None linked.</p>{{end}}
+
+{{if .Spec.DesignRef}}
+<h2>Design References</h2>
+<ul>{{range .Spec.DesignRef}}<li>{{.}}</li>{{end}}</ul>
+{{end}}
+
+<h2>Tests</h2>
+{{if .Tests}}
+<table>
+  <thead><tr><th>File</th><th>Function</th></tr></thead>
+  <tbody>
+  {{range .Tests}}<tr><td>{{.File}}</td><td>{{.Func}}</td></tr>{{end}}
+  </tbody>
+</table>
+{{else}}<p>No test links found.</p>{{end}}
+{{template "foot"}}
+{{end}}
+
+{{define "adr"}}
+{{template "head" map "Title" "ADRs"}}
+<h1>Architecture Decision Records</h1>
+
+<p><a href="/adr/graph.svg" target="_blank">View dependency graph (SVG)</a></p>
+
+<table>
+  <thead><tr><th>#</th><th>Title</th><th>Status</th><th>Phase</th><th>Last Validated</th></tr></thead>
+  <tbody>
+  {{range .ADRs}}
+  <tr>
+    <td>{{printf "%04d" .Number}}</td>
+    <td>{{.Title}}</td>
+    <td><span class="badge badge-adr-{{adrStatusMark .Status}}">{{.Status}}</span></td>
+    <td>{{.Phase}}</td>
+    <td>{{.LastValid}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{template "foot"}}
+{{end}}
+
+{{define "matrix"}}
+{{template "head" map "Title" "Traceability Matrix"}}
+<h1>Traceability Matrix</h1>
+<div class="matrix-legend">
+  <span class="mark-tested">&#9632; Implemented + Tested</span>
+  <span class="mark-manual">&#9632; Manual</span>
+  <span class="mark-planned">&#9632; Planned</span>
+  <span class="mark-untested">&#9632; Untested</span>
+</div>
+{{$tested := .TestedSet}}
+{{range .Rows}}
+<div class="matrix-req">
+  <h3>{{.Req.ID}} (phase {{.Req.Phase}})</h3>
+  <p>{{.Req.Title}}</p>
+  {{if .Specs}}
+  <div class="matrix-specs">
+  {{range .Specs}}
+    <span class="matrix-cell mark-{{matrixMark . $tested}}" title="{{.ID}}: {{.Title}}">{{.ID}}</span>
+  {{end}}
+  </div>
+  {{else}}
+  <p class="no-specs">No specs linked</p>
+  {{end}}
+</div>
+{{end}}
+{{template "foot"}}
+{{end}}
+
+{{define "work"}}
+{{template "head" map "Title" "Work Packages"}}
+<h1>Work Packages</h1>
+{{if .Works}}
+<div class="work-list">
+{{range .Works}}
+<div class="work-card">
+  <div class="work-header">
+    <strong>{{.Name}}</strong>
+    <span class="badge badge-{{.Status}}">{{.Status}}</span>
+  </div>
+  <div class="work-branch">{{.Branch}}</div>
+  <div class="progress-bar">
+    <div class="progress-fill" style="width: {{progressPct .}}%"></div>
+  </div>
+  <div class="work-tasks">{{.CompletedTasks}}/{{len .Tasks}} tasks</div>
+</div>
+{{end}}
+</div>
+{{else}}
+<p>No work packages found.</p>
+{{end}}
+{{template "foot"}}
+{{end}}
+
+{{define "impact"}}
+{{template "head" map "Title" "Impact Analysis"}}
+<h1>Impact Analysis</h1>
+<form method="get" action="/impact">
+  <label for="file">File path:</label>
+  <input type="text" name="file" id="file" placeholder="internal/foo/bar.go" size="60">
+  <button type="submit">Analyze</button>
+</form>
+{{template "foot"}}
+{{end}}
+
+{{define "impact-result"}}
+{{template "head" map "Title" "Impact Analysis"}}
+<h1>Impact Analysis: {{.File}}</h1>
+<form method="get" action="/impact">
+  <label for="file">File path:</label>
+  <input type="text" name="file" id="file" value="{{.File}}" size="60">
+  <button type="submit">Analyze</button>
+</form>
+
+{{$specs := .Specs}}
+{{$reqs := .Reqs}}
+{{if $specs}}
+<h2>Affected Specs ({{len $specs}})</h2>
+<table>
+  <thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Verify</th></tr></thead>
+  <tbody>
+  {{range $specs}}
+  <tr>
+    <td><a href="/spec?id={{.ID}}">{{.ID}}</a></td>
+    <td>{{.Title}}</td>
+    <td>{{.Status}}</td>
+    <td>{{.Verify}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+
+<h2>Affected Requirements ({{len $reqs}})</h2>
+<ul>
+{{range $reqs}}<li><strong>{{.ID}}</strong> — {{.Title}}</li>{{end}}
+</ul>
+{{else}}
+<p>No specs affected by this file.</p>
+{{end}}
+{{template "foot"}}
+{{end}}
+`
