@@ -553,10 +553,13 @@ func TestInit_createsFiles(t *testing.T) {
 	if !strings.Contains(out, "Initialized TDM at level 2") {
 		t.Errorf("want level 2 init message, got: %s", out)
 	}
-	for _, f := range []string{".tdm.yaml", "docs/adr/template.md", "docs/spec/requirements.yaml", "docs/spec/specs.yaml"} {
+	for _, f := range []string{".tdm.yaml", "docs/adr/template.md", "docs/spec/requirements.yaml", "docs/spec/specs.yaml", "docs/spec/designs.yaml"} {
 		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
 			t.Errorf("want %s to exist: %v", f, err)
 		}
+	}
+	if !strings.Contains(out, "DES") {
+		t.Errorf("want DES mention in Next steps, got: %s", out)
 	}
 
 	out, _, code = runInDir(t, dir, []string{"init"})
