@@ -105,6 +105,48 @@ func TestLintWork_single(t *testing.T) {
 	}
 }
 
+func TestLintWorkDir_taskIDConsistency(t *testing.T) {
+	dir := t.TempDir()
+	work := filepath.Join(dir, "feature")
+	os.MkdirAll(work, 0o755)
+	os.WriteFile(filepath.Join(work, "spec.md"), []byte("## Scope\n## Specs\n## Tasks\n"), 0o644)
+	os.WriteFile(filepath.Join(work, "plan.md"), []byte("## Background\n## Approach\n## Tasks\n- T-1: Do A\n- T-2: Do B\n"), 0o644)
+	os.WriteFile(filepath.Join(work, "status.yaml"), []byte("status: in-progress\ncompleted: [T-1, T-99]\n"), 0o644)
+
+	vs, err := LintWorkDir(dir)
+	if err != nil {
+		t.Fatalf("LintWorkDir: %v", err)
+	}
+	taskVs := 0
+	for _, v := range vs {
+		if v.Rule == RuleTaskID {
+			taskVs++
+		}
+	}
+	if taskVs != 1 {
+		t.Errorf("want 1 task-id violation (T-99), got %d: %v", taskVs, vs)
+	}
+}
+
+func TestLintWorkDir_taskIDConsistency_allValid(t *testing.T) {
+	dir := t.TempDir()
+	work := filepath.Join(dir, "clean")
+	os.MkdirAll(work, 0o755)
+	os.WriteFile(filepath.Join(work, "spec.md"), []byte("## Scope\n## Specs\n## Tasks\n"), 0o644)
+	os.WriteFile(filepath.Join(work, "plan.md"), []byte("## Background\n## Approach\n## Tasks\n- T-1: Do A\n"), 0o644)
+	os.WriteFile(filepath.Join(work, "status.yaml"), []byte("status: completed\ncompleted: [T-1]\n"), 0o644)
+
+	vs, err := LintWorkDir(dir)
+	if err != nil {
+		t.Fatalf("LintWorkDir: %v", err)
+	}
+	for _, v := range vs {
+		if v.Rule == RuleTaskID {
+			t.Errorf("unexpected task-id violation: %v", v)
+		}
+	}
+}
+
 func TestLintWorkDir_skipsDotDirs(t *testing.T) {
 	dir := t.TempDir()
 	os.MkdirAll(filepath.Join(dir, ".hidden"), 0o755)

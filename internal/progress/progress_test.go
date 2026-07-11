@@ -6,48 +6,49 @@ import (
 	"testing"
 )
 
-func TestLoad_missingFile(t *testing.T) {
-	p, err := Load("/nonexistent/path/progress.json")
+func TestLoadFromWorkDir_missingDir(t *testing.T) {
+	p, err := LoadFromWorkDir("/nonexistent/path")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(p.Works) != 0 {
-		t.Errorf("want 0 works for missing file, got %d", len(p.Works))
+		t.Errorf("want 0 works for missing dir, got %d", len(p.Works))
 	}
 }
 
-func TestLoad_validJSON(t *testing.T) {
+func TestLoadFromWorkDir_valid(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "progress.json")
 
-	data := `{
-  "works": [
-    {
-      "name": "bootstrap",
-      "branch": "feature/bootstrap",
-      "status": "merged",
-      "tasks": [
-        {"id": "T-0.0", "title": "Setup", "status": "completed"},
-        {"id": "T-0.1", "title": "Skeleton", "status": "completed"},
-        {"id": "T-0.2", "title": "Not done", "status": "pending"}
-      ]
-    },
-    {
-      "name": "phase2",
-      "branch": "feature/phase2",
-      "status": "in_progress",
-      "tasks": [
-        {"id": "T-1.0", "title": "Design", "status": "completed"},
-        {"id": "T-1.1", "title": "Implement", "status": ""}
-      ]
-    }
-  ]
-}`
-	if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	w1 := filepath.Join(dir, "bootstrap")
+	os.MkdirAll(w1, 0o755)
+	os.WriteFile(filepath.Join(w1, "plan.md"), []byte(`## Background
+...
 
-	p, err := Load(path)
+## Approach
+...
+
+## Tasks
+- T-0.0: Setup
+- T-0.1: Skeleton
+- T-0.2: Not done
+`), 0o644)
+	os.WriteFile(filepath.Join(w1, "status.yaml"), []byte(`status: merged
+branch: feature/bootstrap
+completed: [T-0.0, T-0.1]
+`), 0o644)
+
+	w2 := filepath.Join(dir, "phase2")
+	os.MkdirAll(w2, 0o755)
+	os.WriteFile(filepath.Join(w2, "plan.md"), []byte(`## Tasks
+- T-1.0: Design
+- T-1.1: Implement
+`), 0o644)
+	os.WriteFile(filepath.Join(w2, "status.yaml"), []byte(`status: in-progress
+branch: feature/phase2
+completed: [T-1.0]
+`), 0o644)
+
+	p, err := LoadFromWorkDir(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,22 +70,83 @@ func TestLoad_validJSON(t *testing.T) {
 		t.Errorf("len(Tasks) = %d, want 3", len(w.Tasks))
 	}
 
-	w2 := p.Works[1]
-	if w2.CompletedTasks() != 1 {
-		t.Errorf("phase2 CompletedTasks = %d, want 1", w2.CompletedTasks())
+	w2p := p.Works[1]
+	if w2p.CompletedTasks() != 1 {
+		t.Errorf("phase2 CompletedTasks = %d, want 1", w2p.CompletedTasks())
 	}
 }
 
-func TestLoad_invalidJSON(t *testing.T) {
+func TestLoadFromWorkDir_noStatusFile(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, "progress.json")
-	if err := os.WriteFile(path, []byte("{invalid}"), 0o644); err != nil {
+	w1 := filepath.Join(dir, "minimal")
+	os.MkdirAll(w1, 0o755)
+	os.WriteFile(filepath.Join(w1, "plan.md"), []byte(`## Tasks
+- T-1: Do thing
+`), 0o644)
+
+	p, err := LoadFromWorkDir(dir)
+	if err != nil {
 		t.Fatal(err)
 	}
+	if len(p.Works) != 1 {
+		t.Fatalf("want 1 work, got %d", len(p.Works))
+	}
+	if p.Works[0].Status != "" {
+		t.Errorf("Status = %q, want empty", p.Works[0].Status)
+	}
+	if p.Works[0].CompletedTasks() != 0 {
+		t.Errorf("CompletedTasks = %d, want 0", p.Works[0].CompletedTasks())
+	}
+}
 
-	_, err := Load(path)
+func TestLoadFromWorkDir_noPlanFile(t *testing.T) {
+	dir := t.TempDir()
+	w1 := filepath.Join(dir, "statusonly")
+	os.MkdirAll(w1, 0o755)
+	os.WriteFile(filepath.Join(w1, "status.yaml"), []byte(`status: completed
+branch: main
+completed: [T-1]
+`), 0o644)
+
+	p, err := LoadFromWorkDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Works) != 1 {
+		t.Fatalf("want 1 work, got %d", len(p.Works))
+	}
+	if p.Works[0].Status != "completed" {
+		t.Errorf("Status = %q, want completed", p.Works[0].Status)
+	}
+	if len(p.Works[0].Tasks) != 0 {
+		t.Errorf("len(Tasks) = %d, want 0 (no plan.md)", len(p.Works[0].Tasks))
+	}
+}
+
+func TestLoadFromWorkDir_invalidStatusYAML(t *testing.T) {
+	dir := t.TempDir()
+	w1 := filepath.Join(dir, "bad")
+	os.MkdirAll(w1, 0o755)
+	os.WriteFile(filepath.Join(w1, "status.yaml"), []byte("{{invalid"), 0o644)
+
+	_, err := LoadFromWorkDir(dir)
 	if err == nil {
-		t.Fatal("want error for invalid JSON")
+		t.Fatal("want error for invalid YAML")
+	}
+}
+
+func TestLoadFromWorkDir_skipsDotDirs(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, ".hidden"), 0o755)
+	os.MkdirAll(filepath.Join(dir, "visible"), 0o755)
+	os.WriteFile(filepath.Join(dir, "visible", "status.yaml"), []byte("status: planned\n"), 0o644)
+
+	p, err := LoadFromWorkDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Works) != 1 {
+		t.Fatalf("want 1 work (skip .hidden), got %d", len(p.Works))
 	}
 }
 

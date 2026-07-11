@@ -22,7 +22,7 @@ func cmdWork(args []string, out, errOut io.Writer) int {
 		return exitError
 	}
 
-	prog, err := progress.Load(filepath.Join(rootDir, cfg.ProgressFile))
+	prog, err := progress.LoadFromWorkDir(filepath.Join(rootDir, cfg.WorkDir))
 	if err != nil {
 		fmt.Fprintf(errOut, "tdm work: %v\n", err)
 		return exitError

@@ -74,18 +74,14 @@ We decided.
 - **Review**: checklist
 `), 0o644)
 
-	os.WriteFile(filepath.Join(dir, "docs", "progress.json"), []byte(`{
-  "works": [
-    {
-      "name": "bootstrap",
-      "branch": "feature/bootstrap",
-      "status": "completed",
-      "tasks": [
-        {"id": "T-0.0", "title": "Setup", "status": "completed"}
-      ]
-    }
-  ]
-}`), 0o644)
+	os.MkdirAll(filepath.Join(dir, "docs", "work", "bootstrap"), 0o755)
+	os.WriteFile(filepath.Join(dir, "docs", "work", "bootstrap", "plan.md"), []byte(`## Tasks
+- T-0.0: Setup
+`), 0o644)
+	os.WriteFile(filepath.Join(dir, "docs", "work", "bootstrap", "status.yaml"), []byte(`status: completed
+branch: feature/bootstrap
+completed: [T-0.0]
+`), 0o644)
 
 	os.WriteFile(filepath.Join(dir, "internal", "foo_test.go"), []byte(`package foo
 // Verifies: SPEC-001
@@ -96,7 +92,6 @@ func TestFoo(t *testing.T) {}
 		SpecDir:      "docs/spec",
 		ADRDir:       "docs/adr",
 		WorkDir:      "docs/work",
-		ProgressFile: "docs/progress.json",
 		SourceDirs:   []string{"internal"},
 		TestPatterns: []string{"*_test.go"},
 	}

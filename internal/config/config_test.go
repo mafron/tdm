@@ -14,20 +14,24 @@ func TestDefaultConfig(t *testing.T) {
 	if cfg.ADRDir != "docs/adr" {
 		t.Errorf("ADRDir = %q, want docs/adr", cfg.ADRDir)
 	}
-	if cfg.DesignDir != "docs/design" {
-		t.Errorf("DesignDir = %q, want docs/design", cfg.DesignDir)
-	}
 	if cfg.WorkDir != "docs/work" {
 		t.Errorf("WorkDir = %q, want docs/work", cfg.WorkDir)
-	}
-	if cfg.ProgressFile != "docs/progress.json" {
-		t.Errorf("ProgressFile = %q, want docs/progress.json", cfg.ProgressFile)
 	}
 	if len(cfg.TestPatterns) == 0 {
 		t.Error("want non-empty TestPatterns")
 	}
-	if cfg.VerifiesPattern == "" {
-		t.Error("want non-empty VerifiesPattern")
+	// Removed from defaults per ADR-0001
+	if cfg.DesignDir != "" {
+		t.Errorf("DesignDir = %q, want empty (removed from defaults)", cfg.DesignDir)
+	}
+	if cfg.ProgressFile != "" {
+		t.Errorf("ProgressFile = %q, want empty (removed from defaults)", cfg.ProgressFile)
+	}
+	if cfg.VerifiesPattern != "" {
+		t.Errorf("VerifiesPattern = %q, want empty (removed from defaults)", cfg.VerifiesPattern)
+	}
+	if cfg.CommitTrailerPattern != "" {
+		t.Errorf("CommitTrailerPattern = %q, want empty (removed from defaults)", cfg.CommitTrailerPattern)
 	}
 }
 
@@ -86,8 +90,8 @@ spec_dir: my-specs
 	if cfg.ADRDir != def.ADRDir {
 		t.Errorf("ADRDir = %q, want default %q (not overridden)", cfg.ADRDir, def.ADRDir)
 	}
-	if cfg.ProgressFile != def.ProgressFile {
-		t.Errorf("ProgressFile = %q, want default %q", cfg.ProgressFile, def.ProgressFile)
+	if cfg.WorkDir != def.WorkDir {
+		t.Errorf("WorkDir = %q, want default %q", cfg.WorkDir, def.WorkDir)
 	}
 }
 

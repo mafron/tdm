@@ -151,7 +151,7 @@ func (s *Server) loadData() (*projectData, error) {
 	adrs, _ := adr.LoadDir(filepath.Join(s.root, s.cfg.ADRDir))
 	edges := adr.BuildGraph(adrs)
 
-	prog, _ := progress.Load(filepath.Join(s.root, s.cfg.ProgressFile))
+	prog, _ := progress.LoadFromWorkDir(filepath.Join(s.root, s.cfg.WorkDir))
 
 	testedSet := map[string]bool{}
 	for _, link := range links {

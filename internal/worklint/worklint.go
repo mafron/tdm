@@ -5,12 +5,16 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 const (
-	RuleExists  = "exists"
-	RuleSection = "section"
+	RuleExists    = "exists"
+	RuleSection   = "section"
+	RuleTaskID    = "task-id"
 )
 
 // Violation は work package の検証違反。
@@ -90,6 +94,66 @@ func lintWork(workDir, name string) ([]Violation, error) {
 		vs = append(vs, pvs...)
 	}
 
+	statusPath := filepath.Join(dir, "status.yaml")
+	if _, err := os.Stat(statusPath); err == nil {
+		tvs, err := checkTaskIDConsistency(dir, name)
+		if err != nil {
+			return nil, err
+		}
+		vs = append(vs, tvs...)
+	}
+
+	return vs, nil
+}
+
+var taskLinePattern = regexp.MustCompile(`^-\s+(\S+?):\s*.+$`)
+
+func checkTaskIDConsistency(dir, name string) ([]Violation, error) {
+	planPath := filepath.Join(dir, "plan.md")
+	planIDs := map[string]bool{}
+	if f, err := os.Open(planPath); err == nil {
+		defer f.Close()
+		inTasks := false
+		sc := bufio.NewScanner(f)
+		for sc.Scan() {
+			line := strings.TrimRight(sc.Text(), " \t")
+			if line == "## Tasks" {
+				inTasks = true
+				continue
+			}
+			if inTasks && strings.HasPrefix(line, "## ") {
+				break
+			}
+			if inTasks {
+				if m := taskLinePattern.FindStringSubmatch(line); m != nil {
+					planIDs[m[1]] = true
+				}
+			}
+		}
+	}
+
+	statusPath := filepath.Join(dir, "status.yaml")
+	data, err := os.ReadFile(statusPath)
+	if err != nil {
+		return nil, fmt.Errorf("worklint: %w", err)
+	}
+	var raw struct {
+		Completed []string `yaml:"completed"`
+	}
+	if err := yaml.Unmarshal(data, &raw); err != nil {
+		return nil, fmt.Errorf("worklint: parse %s: %w", statusPath, err)
+	}
+
+	var vs []Violation
+	for _, id := range raw.Completed {
+		if len(planIDs) > 0 && !planIDs[id] {
+			vs = append(vs, Violation{
+				Rule:   RuleTaskID,
+				File:   filepath.Join(name, "status.yaml"),
+				Detail: fmt.Sprintf("completed task %q not defined in plan.md ## Tasks", id),
+			})
+		}
+	}
 	return vs, nil
 }
 

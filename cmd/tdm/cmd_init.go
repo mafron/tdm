@@ -123,11 +123,11 @@ func levelName(l int) string {
 	}
 }
 
-const tdmYAML = `spec_dir: docs/spec
+const tdmYAML = `# Core: where traceability data lives
+spec_dir: docs/spec
 adr_dir: docs/adr
-design_dir: docs/design
-work_dir: docs/work
-progress_file: docs/progress.json
+
+# Scanner: where and how to find test links
 source_dirs: [internal, cmd, src, lib]
 test_patterns:
   - "*_test.go"
@@ -135,9 +135,10 @@ test_patterns:
   - "*_test.py"
   - "*.test.ts"
   - "*.spec.ts"
-comment_prefixes: ["//", "#"]
-verifies_pattern: "^Verifies:\\s*(.+)$"
-commit_trailer_pattern: "\\[spec:(\\S+)\\s+task:(\\S+)\\]"
+
+# Extensions (omit to disable)
+work_dir: docs/work
+# commit_trailer_pattern: "\\[spec:(\\S+)\\s+task:(\\S+)\\]"
 `
 
 const adrTemplate = `---
