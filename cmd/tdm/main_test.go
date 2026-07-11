@@ -417,6 +417,12 @@ func TestDashboard(t *testing.T) {
 	if !strings.Contains(out, "Requirements") {
 		t.Errorf("want Requirements in output, got: %s", out)
 	}
+	if !strings.Contains(out, "Designs:") {
+		t.Errorf("want Designs line in output, got: %s", out)
+	}
+	if !strings.Contains(out, "1/1 tested") {
+		t.Errorf("want design coverage 1/1 tested, got: %s", out)
+	}
 }
 
 // Verifies: DES-001, SPEC-032

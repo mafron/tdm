@@ -381,6 +381,24 @@ func cmdDashboard(out, errOut io.Writer) int {
 		activeReqs, coveredReqs, activeReqs, pct(coveredReqs, activeReqs))
 	_, _ = fmt.Fprintf(out, "Specs:         %d total, %d implemented, %d planned\n",
 		len(l.Specs), implementedSpecs, len(l.Specs)-implementedSpecs)
+	if len(l.Designs) > 0 {
+		implementedDesigns := 0
+		testedDesigns := 0
+		testableDesigns := 0
+		for _, d := range l.Designs {
+			if d.Status == "implemented" {
+				implementedDesigns++
+			}
+			if d.Verify == "test" {
+				testableDesigns++
+				if testedSet[d.ID] {
+					testedDesigns++
+				}
+			}
+		}
+		_, _ = fmt.Fprintf(out, "Designs:       %d total, %d implemented, %d/%d tested (%.0f%%)\n",
+			len(l.Designs), implementedDesigns, testedDesigns, testableDesigns, pct(testedDesigns, testableDesigns))
+	}
 	_, _ = fmt.Fprintf(out, "Test coverage: %d/%d testable specs verified (%.0f%%)\n",
 		testedSpecs, testableSpecs, pct(testedSpecs, testableSpecs))
 	_, _ = fmt.Fprintf(out, "Test links:    %d\n", len(links))
