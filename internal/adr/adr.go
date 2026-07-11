@@ -1,6 +1,6 @@
 package adr
 
-// Implements: SPEC-019
+// Implements: SPEC-019, SPEC-036
 
 import (
 	"fmt"
@@ -24,6 +24,7 @@ type ADR struct {
 	DependsOn    []string
 	Supersedes   []string
 	SeeAlso      []string
+	Enforces     []string
 	BodySections []Section
 }
 
@@ -39,6 +40,7 @@ type frontmatter struct {
 	DependsOn     interface{} `yaml:"depends-on"`
 	Supersedes    interface{} `yaml:"supersedes"`
 	SeeAlso       interface{} `yaml:"see-also"`
+	Enforces      interface{} `yaml:"enforces"`
 }
 
 var (
@@ -101,6 +103,7 @@ func parseADR(dir, name string) (ADR, error) {
 			a.DependsOn = toStringSlice(fm.DependsOn)
 			a.Supersedes = toStringSlice(fm.Supersedes)
 			a.SeeAlso = toStringSlice(fm.SeeAlso)
+			a.Enforces = toIDList(fm.Enforces)
 		}
 		lines = lines[fmEnd+1:]
 	}
@@ -168,6 +171,20 @@ func toStringSlice(v interface{}) []string {
 		return out
 	}
 	return nil
+}
+
+// toIDList はスカラー/リストの frontmatter 値を個々の ID に分解する。
+// スカラーは "SPEC-001, DES-002" のようなカンマ区切りを許容する。
+func toIDList(v interface{}) []string {
+	var out []string
+	for _, s := range toStringSlice(v) {
+		for _, id := range strings.Split(s, ",") {
+			if id = strings.TrimSpace(id); id != "" {
+				out = append(out, id)
+			}
+		}
+	}
+	return out
 }
 
 // Edge は ADR 間の関係。

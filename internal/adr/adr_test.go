@@ -207,6 +207,78 @@ Superseded by ADR-0001
 	}
 }
 
+// Verifies: SPEC-036
+func TestLoadDir_parsesEnforces(t *testing.T) {
+	dir := t.TempDir()
+	writeADR(t, dir, "0001-scalar.md", `---
+last-validated: 2026-01-01
+phase: current
+depends-on:
+supersedes:
+see-also:
+enforces: SPEC-001, DES-002
+---
+
+# ADR-0001: Scalar Enforces
+
+## Status
+Accepted
+`)
+	writeADR(t, dir, "0002-list.md", `---
+last-validated: 2026-01-01
+phase: current
+depends-on:
+supersedes:
+see-also:
+enforces:
+  - SPEC-003
+  - DES-004
+---
+
+# ADR-0002: List Enforces
+
+## Status
+Accepted
+`)
+	writeADR(t, dir, "0003-absent.md", `---
+last-validated: 2026-01-01
+phase: current
+depends-on:
+supersedes:
+see-also:
+---
+
+# ADR-0003: No Enforces
+
+## Status
+Accepted
+`)
+
+	adrs, err := LoadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(adrs) != 3 {
+		t.Fatalf("want 3 ADRs, got %d", len(adrs))
+	}
+	assertIDs := func(got []string, want ...string) {
+		t.Helper()
+		if len(got) != len(want) {
+			t.Fatalf("Enforces = %v, want %v", got, want)
+		}
+		for i := range want {
+			if got[i] != want[i] {
+				t.Errorf("Enforces[%d] = %q, want %q", i, got[i], want[i])
+			}
+		}
+	}
+	assertIDs(adrs[0].Enforces, "SPEC-001", "DES-002")
+	assertIDs(adrs[1].Enforces, "SPEC-003", "DES-004")
+	if len(adrs[2].Enforces) != 0 {
+		t.Errorf("want no Enforces, got %v", adrs[2].Enforces)
+	}
+}
+
 // Verifies: SPEC-019
 func TestLoadDir_emptyDir(t *testing.T) {
 	dir := t.TempDir()

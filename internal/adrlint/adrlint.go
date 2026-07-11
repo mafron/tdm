@@ -1,6 +1,6 @@
 package adrlint
 
-// Implements: SPEC-016
+// Implements: SPEC-016, SPEC-036
 
 import (
 	"fmt"
@@ -66,6 +66,7 @@ var allowedFrontmatterKeys = map[string]bool{
 	"depends-on":     true,
 	"supersedes":     true,
 	"see-also":       true,
+	"enforces":       true,
 }
 
 // LoadAllowlist は .lint-allowlist を読む。
