@@ -1,6 +1,6 @@
 package web
 
-// Implements: SPEC-014, SPEC-026, SPEC-032
+// Implements: DES-012, SPEC-026, SPEC-032
 
 import (
 	"encoding/json"

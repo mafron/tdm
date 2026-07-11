@@ -1,6 +1,6 @@
 package web
 
-// Implements: SPEC-014
+// Implements: DES-015
 
 import (
 	"fmt"

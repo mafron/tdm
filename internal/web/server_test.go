@@ -125,7 +125,7 @@ func newTestServer(t *testing.T) *Server {
 	return srv
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013, DES-014
 func TestDashboard_HTML(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/", nil)
@@ -145,7 +145,7 @@ func TestDashboard_HTML(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestDashboard_JSON(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/?format=json", nil)
@@ -167,7 +167,7 @@ func TestDashboard_JSON(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestReq_HTML(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/req", nil)
@@ -182,7 +182,7 @@ func TestReq_HTML(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestReq_JSON(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/req?format=json", nil)
@@ -201,7 +201,7 @@ func TestReq_JSON(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestSpec_List(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/spec", nil)
@@ -216,7 +216,7 @@ func TestSpec_List(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestSpec_Detail(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/spec?id=SPEC-001", nil)
@@ -235,7 +235,7 @@ func TestSpec_Detail(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestSpec_NotFound(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/spec?id=SPEC-999", nil)
@@ -247,7 +247,7 @@ func TestSpec_NotFound(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestADR_HTML(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/adr", nil)
@@ -265,7 +265,7 @@ func TestADR_HTML(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestMatrix_HTML(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/matrix", nil)
@@ -284,7 +284,7 @@ func TestMatrix_HTML(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestWork_HTML(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/work", nil)
@@ -299,7 +299,7 @@ func TestWork_HTML(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestImpact_Form(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/impact", nil)
@@ -314,7 +314,7 @@ func TestImpact_Form(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestImpact_WithFile(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/impact?file=foo_test.go&format=json", nil)
@@ -333,7 +333,7 @@ func TestImpact_WithFile(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-015
 func TestADRGraph_SVG(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/adr/graph.svg", nil)
@@ -352,7 +352,7 @@ func TestADRGraph_SVG(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-016
 func TestCSS(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/style.css", nil)
@@ -368,7 +368,7 @@ func TestCSS(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestMetrics_HTML(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/metrics", nil)
@@ -383,7 +383,7 @@ func TestMetrics_HTML(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestMetrics_JSON(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/metrics?format=json", nil)
@@ -398,7 +398,7 @@ func TestMetrics_JSON(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-017
 func TestMetricsChart_SVG(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/metrics/chart.svg", nil)
@@ -417,7 +417,7 @@ func TestMetricsChart_SVG(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-012
 func Test404(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/nonexistent", nil)
@@ -475,7 +475,7 @@ func TestCache_expiresAfterTTL(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestSpec_JSON(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/spec?format=json", nil)
@@ -501,7 +501,7 @@ func TestSpec_JSON(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestMatrix_JSON(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/matrix?format=json", nil)
@@ -516,7 +516,7 @@ func TestMatrix_JSON(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestWork_JSON(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/work?format=json", nil)

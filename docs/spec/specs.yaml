@@ -224,3 +224,29 @@ specs:
     requirements: [REQ-F-007]
     verify: test
     status: implemented
+
+  # --- Design layer (REQ-F-008) ---
+
+  - id: SPEC-033
+    title: Design ledger loading and validation
+    requirements: [REQ-F-008]
+    verify: test
+    status: implemented
+
+  - id: SPEC-034
+    title: Design layer invariant checks
+    requirements: [REQ-F-008]
+    verify: test
+    status: implemented
+
+  - id: SPEC-035
+    title: Granularity gap detection and violation severity
+    requirements: [REQ-F-008]
+    verify: test
+    status: implemented
+
+  - id: SPEC-036
+    title: ADR enforces frontmatter linkage
+    requirements: [REQ-F-008]
+    verify: test
+    status: implemented

@@ -108,7 +108,7 @@ func runInDir(t *testing.T, dir string, args []string) (string, string, int) {
 	return out.String(), errBuf.String(), code
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-001
 func TestCheck_clean(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"check"})
@@ -120,7 +120,7 @@ func TestCheck_clean(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-001
 func TestCheck_violation(t *testing.T) {
 	dir := setupProject(t)
 	_ = os.WriteFile(filepath.Join(dir, "docs", "spec", "specs.yaml"), []byte(`
@@ -192,7 +192,7 @@ func TestCheck_adrDanglingEnforces(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-001
 func TestLintADR_clean(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"lint-adr"})
@@ -204,7 +204,7 @@ func TestLintADR_clean(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-007
 func TestReq(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"req"})
@@ -216,7 +216,7 @@ func TestReq(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-010
 func TestSpec_list(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"spec"})
@@ -228,7 +228,7 @@ func TestSpec_list(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-010
 func TestSpec_detail(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"spec", "SPEC-001"})
@@ -243,7 +243,7 @@ func TestSpec_detail(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-002
 func TestADR_list(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"adr"})
@@ -255,7 +255,7 @@ func TestADR_list(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-006
 func TestMatrix(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"matrix"})
@@ -270,7 +270,7 @@ func TestMatrix(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-001
 func TestDashboard(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, nil)
@@ -285,7 +285,7 @@ func TestDashboard(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020, SPEC-032
+// Verifies: DES-001, SPEC-032
 func TestJSON(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"json"})
@@ -312,7 +312,7 @@ func TestVersion(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-001
 func TestHelp(t *testing.T) {
 	var out bytes.Buffer
 	code := run([]string{"help"}, &out, &bytes.Buffer{})
@@ -324,7 +324,7 @@ func TestHelp(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-001
 func TestUnknownCommand(t *testing.T) {
 	var out, errBuf bytes.Buffer
 	code := run([]string{"nonexistent"}, &out, &errBuf)
@@ -336,7 +336,7 @@ func TestUnknownCommand(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-001
 func TestCheck_invalidRoot(t *testing.T) {
 	var out, errBuf bytes.Buffer
 	code := run([]string{"check", "--root", "/nonexistent/path/xyz"}, &out, &errBuf)
@@ -345,7 +345,7 @@ func TestCheck_invalidRoot(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-001
 func TestCheck_strict(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"check", "--strict"})
@@ -354,7 +354,7 @@ func TestCheck_strict(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-003
 func TestImpact(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"impact", "internal/foo_test.go"})
@@ -366,7 +366,7 @@ func TestImpact(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-009
 func TestSnapshot(t *testing.T) {
 	dir := setupProject(t)
 	if err := os.MkdirAll(filepath.Join(dir, "docs"), 0o750); err != nil {
@@ -385,7 +385,7 @@ func TestSnapshot(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-020
+// Verifies: DES-005
 func TestLintWork_emptyWorkDir(t *testing.T) {
 	dir := setupProject(t)
 	if err := os.MkdirAll(filepath.Join(dir, "docs", "work"), 0o750); err != nil {
@@ -394,5 +394,121 @@ func TestLintWork_emptyWorkDir(t *testing.T) {
 	_, _, code := runInDir(t, dir, []string{"lint-work"})
 	if code != 0 {
 		t.Fatalf("want exit 0 (empty work dir = OK), got %d", code)
+	}
+}
+
+// Verifies: DES-004
+func TestInit_createsFiles(t *testing.T) {
+	dir := t.TempDir()
+	out, _, code := runInDir(t, dir, []string{"init"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "Initialized TDM at level 2") {
+		t.Errorf("want level 2 init message, got: %s", out)
+	}
+	for _, f := range []string{".tdm.yaml", "docs/adr/template.md", "docs/spec/requirements.yaml", "docs/spec/specs.yaml"} {
+		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
+			t.Errorf("want %s to exist: %v", f, err)
+		}
+	}
+
+	out, _, code = runInDir(t, dir, []string{"init"})
+	if code != 0 {
+		t.Fatalf("re-init: want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "skip .tdm.yaml") {
+		t.Errorf("re-init must skip existing files, got: %s", out)
+	}
+}
+
+// Verifies: DES-004
+func TestInit_invalidLevel(t *testing.T) {
+	dir := t.TempDir()
+	_, errOut, code := runInDir(t, dir, []string{"init", "--level", "9"})
+	if code != 2 {
+		t.Fatalf("want exit 2, got %d", code)
+	}
+	if !strings.Contains(errOut, "level must be 0-4") {
+		t.Errorf("want level error, got: %s", errOut)
+	}
+}
+
+func setupWorkPackage(t *testing.T, dir string) {
+	t.Helper()
+	wp := filepath.Join(dir, "docs", "work", "sample")
+	if err := os.MkdirAll(wp, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.WriteFile(filepath.Join(wp, "plan.md"), []byte(`## Tasks
+
+- T-1: First task
+- T-2: Second task
+`), 0o600)
+	_ = os.WriteFile(filepath.Join(wp, "status.yaml"), []byte(`status: in-progress
+branch: feature/sample
+completed: [T-1]
+`), 0o600)
+}
+
+// Verifies: DES-011
+func TestWork_list(t *testing.T) {
+	dir := setupProject(t)
+	setupWorkPackage(t, dir)
+	out, _, code := runInDir(t, dir, []string{"work"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "sample") || !strings.Contains(out, "1/2") {
+		t.Errorf("want sample package with 1/2 tasks, got: %s", out)
+	}
+}
+
+// Verifies: DES-011
+func TestWork_detail(t *testing.T) {
+	dir := setupProject(t)
+	setupWorkPackage(t, dir)
+	out, _, code := runInDir(t, dir, []string{"work", "sample"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	for _, want := range []string{"feature/sample", "[x] T-1", "[ ] T-2"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("want %q in detail output, got: %s", want, out)
+		}
+	}
+}
+
+// Verifies: DES-011
+func TestWork_notFound(t *testing.T) {
+	dir := setupProject(t)
+	setupWorkPackage(t, dir)
+	_, errOut, code := runInDir(t, dir, []string{"work", "missing"})
+	if code != 2 {
+		t.Fatalf("want exit 2, got %d", code)
+	}
+	if !strings.Contains(errOut, "not found") {
+		t.Errorf("want not-found error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-008
+func TestServe_invalidPort(t *testing.T) {
+	dir := setupProject(t)
+	out, errOut, code := runInDir(t, dir, []string{"serve", "--port", "-1"})
+	if code != 2 {
+		t.Fatalf("want exit 2 for invalid port, got %d: %s", code, out)
+	}
+	if !strings.Contains(errOut, "tdm serve") {
+		t.Errorf("want serve error message, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-008
+func TestServe_badFlag(t *testing.T) {
+	dir := setupProject(t)
+	_, _, code := runInDir(t, dir, []string{"serve", "--nope"})
+	if code != 2 {
+		t.Fatalf("want exit 2 for unknown flag, got %d", code)
 	}
 }

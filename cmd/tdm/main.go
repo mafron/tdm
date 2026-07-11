@@ -1,6 +1,6 @@
 package main
 
-// Implements: SPEC-020, SPEC-025
+// Implements: DES-001, SPEC-025
 
 import (
 	"encoding/json"

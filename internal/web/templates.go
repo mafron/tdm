@@ -1,6 +1,6 @@
 package web
 
-// Implements: SPEC-014
+// Implements: DES-014
 
 const allTemplates = `
 {{define "head"}}

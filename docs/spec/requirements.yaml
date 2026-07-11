@@ -73,3 +73,12 @@ requirements:
       to establish performance baselines and detect regressions.
     status: active
     phase: 1
+
+  - id: REQ-F-008
+    title: Design layer with granularity-gap detection and ADR linkage
+    description: >
+      Decompose coarse specs into design units (DES) so per-file test and
+      implementation gaps are checkable. Detect specs that need decomposition
+      and link ADR decisions to the specs/designs enforcing them.
+    status: active
+    phase: 1
