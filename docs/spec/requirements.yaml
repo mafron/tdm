@@ -1,0 +1,58 @@
+requirements:
+  - id: REQ-F-001
+    title: Traceability chain enforcement
+    description: >
+      Enforce REQ -> SPEC -> Test traceability chain.
+      Detect orphan specs, uncovered requirements, untested specs,
+      dangling test references, duplicate IDs, and bad ID formats.
+    status: active
+    phase: 1
+
+  - id: REQ-F-002
+    title: Multi-language test scanner
+    description: >
+      Scan test files across multiple languages to extract Verifies
+      directives linking tests to specs. Go uses AST parsing,
+      other languages use regex patterns.
+    status: active
+    phase: 1
+
+  - id: REQ-F-003
+    title: ADR format validation
+    description: >
+      Validate ADR files against a defined template structure.
+      Check required sections, frontmatter fields, and naming conventions.
+    status: active
+    phase: 1
+
+  - id: REQ-F-004
+    title: Web dashboard
+    description: >
+      Provide a web-based dashboard showing traceability status,
+      coverage metrics, and work package progress.
+    status: active
+    phase: 1
+
+  - id: REQ-F-005
+    title: Change impact analysis
+    description: >
+      Analyze the impact of code changes on requirements and specs.
+      Identify affected specs when source files change.
+    status: active
+    phase: 1
+
+  - id: REQ-F-006
+    title: Work package management
+    description: >
+      Manage work packages with spec.md, plan.md, and status.yaml.
+      Lint work package structure and validate task ID consistency.
+    status: active
+    phase: 1
+
+  - id: REQ-N-001
+    title: Single binary with minimal dependencies
+    description: >
+      Distribute as a single Go binary with CGO_ENABLED=0.
+      Only external dependency is gopkg.in/yaml.v3.
+    status: active
+    phase: 1

@@ -7,6 +7,7 @@ import (
 	"github.com/mafron/tdm/internal/model"
 )
 
+// Verifies: SPEC-011
 func TestAnalyze_directMatch(t *testing.T) {
 	ledger := &model.Ledger{
 		Requirements: []model.Requirement{
@@ -29,6 +30,7 @@ func TestAnalyze_directMatch(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-011
 func TestAnalyze_noMatch(t *testing.T) {
 	ledger := &model.Ledger{
 		Specs: []model.Spec{
@@ -45,6 +47,7 @@ func TestAnalyze_noMatch(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-011
 func TestAnalyze_proximity(t *testing.T) {
 	ledger := &model.Ledger{
 		Requirements: []model.Requirement{
@@ -64,6 +67,7 @@ func TestAnalyze_proximity(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-011
 func TestAnalyze_designRef(t *testing.T) {
 	ledger := &model.Ledger{
 		Requirements: []model.Requirement{
@@ -82,6 +86,7 @@ func TestAnalyze_designRef(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-011
 func TestAnalyze_reqSourceReverse(t *testing.T) {
 	ledger := &model.Ledger{
 		Requirements: []model.Requirement{
@@ -107,6 +112,7 @@ func TestAnalyze_reqSourceReverse(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-011
 func TestAnalyze_dedup(t *testing.T) {
 	ledger := &model.Ledger{
 		Requirements: []model.Requirement{
@@ -129,6 +135,7 @@ func TestAnalyze_dedup(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-011
 func TestIsTestFile(t *testing.T) {
 	tests := []struct {
 		path string

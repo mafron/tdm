@@ -7,6 +7,7 @@ import (
 	"testing"
 )
 
+// Verifies: SPEC-009
 func TestScanGoFileAST_basic(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "foo_test.go")
@@ -36,6 +37,7 @@ func TestBar(t *testing.T) {}
 	}
 }
 
+// Verifies: SPEC-009
 func TestScanGoFileAST_skipsHelpers(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "foo_test.go")
@@ -65,6 +67,7 @@ func setupProject(t *testing.T) string { return "" }
 	}
 }
 
+// Verifies: SPEC-009
 func TestScanGoFileAST_subtests(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "foo_test.go")
@@ -93,6 +96,7 @@ func TestWithSubs(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-009
 func TestScanGoFileAST_noVerifies(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "foo_test.go")
@@ -112,6 +116,7 @@ func TestNoDirective(t *testing.T) {}
 	}
 }
 
+// Verifies: SPEC-009
 func TestScanGoFileAST_distantComment(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "foo_test.go")
@@ -135,6 +140,7 @@ func TestFoo(t *testing.T) {}
 	}
 }
 
+// Verifies: SPEC-009, SPEC-010
 func TestAST_matchesRegex(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "foo_test.go")

@@ -7,6 +7,7 @@ import (
 	"testing"
 )
 
+// Verifies: SPEC-007
 func TestResolve_valid(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "doc.md"), []byte("# Title\n\n## Overview\n\nContent.\n"), 0o644)
@@ -17,6 +18,7 @@ func TestResolve_valid(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-007
 func TestResolve_missingFile(t *testing.T) {
 	dir := t.TempDir()
 	r := NewResolver(dir)
@@ -26,6 +28,7 @@ func TestResolve_missingFile(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-007
 func TestResolve_missingHeading(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "doc.md"), []byte("## A\n\n## B\n"), 0o644)
@@ -37,6 +40,7 @@ func TestResolve_missingHeading(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-007
 func TestResolve_noFragment(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "doc.md"), []byte("content\n"), 0o644)
@@ -47,6 +51,7 @@ func TestResolve_noFragment(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-007
 func TestResolve_headingInFenceSkipped(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "doc.md"), []byte("## Real\n\n```\n## Fenced\n```\n"), 0o644)
@@ -60,6 +65,7 @@ func TestResolve_headingInFenceSkipped(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-007
 func TestResolve_cache(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "doc.md")
@@ -77,6 +83,7 @@ func TestResolve_cache(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-007
 func TestResolve_multipleLevels(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "doc.md"), []byte("# H1\n## H2\n### H3\n#### H4\n"), 0o644)

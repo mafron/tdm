@@ -25,6 +25,7 @@ func violationsFor(vs []Violation, file string) []Violation {
 	return out
 }
 
+// Verifies: SPEC-016
 func TestLintDirValid(t *testing.T) {
 	vs := mustLintDir(t, "testdata/valid", nil)
 	if len(vs) != 0 {
@@ -32,6 +33,7 @@ func TestLintDirValid(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-016
 func TestRuleTitle(t *testing.T) {
 	vs := mustLintDir(t, "testdata/title", nil)
 	files := []string{
@@ -54,6 +56,7 @@ func TestRuleTitle(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-016
 func TestRuleTitleDuplicateNumber(t *testing.T) {
 	vs := mustLintDir(t, "testdata/dupnum", nil)
 	if len(vs) != 1 {
@@ -64,6 +67,7 @@ func TestRuleTitleDuplicateNumber(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-016
 func TestRuleSections(t *testing.T) {
 	vs := mustLintDir(t, "testdata/sections", nil)
 	fv := violationsFor(vs, "0001-missing-enforcement.md")
@@ -84,6 +88,7 @@ func TestRuleSections(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-016
 func TestRuleStatus(t *testing.T) {
 	vs := mustLintDir(t, "testdata/status", nil)
 	files := []string{
@@ -106,6 +111,7 @@ func TestRuleStatus(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-016
 func TestRulePhaseStatus(t *testing.T) {
 	vs := mustLintDir(t, "testdata/phasestatus", nil)
 	files := []string{
@@ -131,6 +137,7 @@ func TestRulePhaseStatus(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-016
 func TestRuleContent(t *testing.T) {
 	vs := mustLintDir(t, "testdata/content", nil)
 	expected := map[string]int{
@@ -156,6 +163,7 @@ func TestRuleContent(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-016
 func TestRuleLengthWarning(t *testing.T) {
 	vs := mustLintDir(t, "testdata/length", nil)
 	if len(vs) != 1 {
@@ -170,6 +178,7 @@ func TestRuleLengthWarning(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-016
 func TestAllowlistDowngradesToWarning(t *testing.T) {
 	allow, err := LoadAllowlist("testdata/allowlist/.lint-allowlist")
 	if err != nil {
@@ -194,6 +203,7 @@ func TestAllowlistDowngradesToWarning(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-016
 func TestLoadAllowlistMissingFileIsEmpty(t *testing.T) {
 	allow, err := LoadAllowlist("testdata/allowlist/no-such-file")
 	if err != nil {
@@ -204,6 +214,7 @@ func TestLoadAllowlistMissingFileIsEmpty(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-016
 func TestRuleFrontmatter(t *testing.T) {
 	vs := mustLintDir(t, "testdata/frontmatter", nil)
 	files := []string{

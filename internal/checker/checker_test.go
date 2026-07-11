@@ -6,6 +6,7 @@ import (
 	"github.com/mafron/tdm/internal/model"
 )
 
+// Verifies: SPEC-001
 func TestCheckOrphanSpec(t *testing.T) {
 	t.Parallel()
 	l := &model.Ledger{
@@ -26,6 +27,7 @@ func TestCheckOrphanSpec(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-002
 func TestCheckUncoveredReq(t *testing.T) {
 	t.Parallel()
 	l := &model.Ledger{
@@ -44,6 +46,7 @@ func TestCheckUncoveredReq(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-003
 func TestCheckUntestedSpec(t *testing.T) {
 	t.Parallel()
 	l := &model.Ledger{
@@ -64,6 +67,7 @@ func TestCheckUntestedSpec(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-003
 func TestCheckUntestedSpecWithLink(t *testing.T) {
 	t.Parallel()
 	l := &model.Ledger{
@@ -80,6 +84,7 @@ func TestCheckUntestedSpecWithLink(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-005
 func TestCheckDuplicateID(t *testing.T) {
 	t.Parallel()
 	l := &model.Ledger{
@@ -100,6 +105,7 @@ func TestCheckDuplicateID(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-004
 func TestCheckDanglingTestRef(t *testing.T) {
 	t.Parallel()
 	l := &model.Ledger{
@@ -120,6 +126,7 @@ func TestCheckDanglingTestRef(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-008
 func TestCheckManualWithoutProcedure(t *testing.T) {
 	t.Parallel()
 	l := &model.Ledger{
@@ -140,6 +147,7 @@ func TestCheckManualWithoutProcedure(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-006
 func TestCheckBadIDFormat(t *testing.T) {
 	t.Parallel()
 	l := &model.Ledger{
@@ -157,6 +165,7 @@ func TestCheckBadIDFormat(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-003
 func TestCheckStrictMode(t *testing.T) {
 	t.Parallel()
 	l := &model.Ledger{
@@ -177,6 +186,7 @@ func TestCheckStrictMode(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-001, SPEC-002, SPEC-003
 func TestCheckCleanLedger(t *testing.T) {
 	t.Parallel()
 	l := &model.Ledger{

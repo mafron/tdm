@@ -79,6 +79,7 @@ We decided.
 	os.MkdirAll(filepath.Join(dir, "internal"), 0o755)
 	os.WriteFile(filepath.Join(dir, "internal", "foo_test.go"), []byte(`package foo
 // Verifies: SPEC-001
+// Verifies: SPEC-020
 func TestFoo(t *testing.T) {}
 `), 0o644)
 
@@ -96,6 +97,7 @@ func runInDir(t *testing.T, dir string, args []string) (string, string, int) {
 	return out.String(), errBuf.String(), code
 }
 
+// Verifies: SPEC-020
 func TestCheck_clean(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"check"})
@@ -107,6 +109,7 @@ func TestCheck_clean(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-020
 func TestCheck_violation(t *testing.T) {
 	dir := setupProject(t)
 	os.WriteFile(filepath.Join(dir, "docs", "spec", "specs.yaml"), []byte(`
@@ -132,6 +135,7 @@ specs:
 	}
 }
 
+// Verifies: SPEC-020
 func TestLintADR_clean(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"lint-adr"})
@@ -143,6 +147,7 @@ func TestLintADR_clean(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-020
 func TestReq(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"req"})
@@ -154,6 +159,7 @@ func TestReq(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-020
 func TestSpec_list(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"spec"})
@@ -165,6 +171,7 @@ func TestSpec_list(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-020
 func TestSpec_detail(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"spec", "SPEC-001"})
@@ -179,6 +186,7 @@ func TestSpec_detail(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-020
 func TestADR_list(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"adr"})
@@ -190,6 +198,7 @@ func TestADR_list(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-020
 func TestMatrix(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"matrix"})
@@ -204,6 +213,7 @@ func TestMatrix(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-020
 func TestDashboard(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, nil)
@@ -218,6 +228,7 @@ func TestDashboard(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-020
 func TestJSON(t *testing.T) {
 	dir := setupProject(t)
 	out, _, code := runInDir(t, dir, []string{"json"})
@@ -229,6 +240,7 @@ func TestJSON(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-020
 func TestVersion(t *testing.T) {
 	var out bytes.Buffer
 	code := run([]string{"version"}, &out, &bytes.Buffer{})
@@ -240,6 +252,7 @@ func TestVersion(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-020
 func TestHelp(t *testing.T) {
 	var out bytes.Buffer
 	code := run([]string{"help"}, &out, &bytes.Buffer{})
@@ -251,6 +264,7 @@ func TestHelp(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-020
 func TestUnknownCommand(t *testing.T) {
 	var out, errBuf bytes.Buffer
 	code := run([]string{"nonexistent"}, &out, &errBuf)

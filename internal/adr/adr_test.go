@@ -14,6 +14,7 @@ func writeADR(t *testing.T, dir, name, content string) {
 	}
 }
 
+// Verifies: SPEC-019
 func TestLoadDir_parsesADR(t *testing.T) {
 	dir := t.TempDir()
 	writeADR(t, dir, "0001-use-postgres.md", `---
@@ -72,6 +73,7 @@ Use PostgreSQL.
 	}
 }
 
+// Verifies: SPEC-019
 func TestLoadDir_skipTemplateAndHidden(t *testing.T) {
 	dir := t.TempDir()
 	writeADR(t, dir, "template.md", "# template")
@@ -102,6 +104,7 @@ Accepted
 	}
 }
 
+// Verifies: SPEC-019
 func TestLoadDir_sorted(t *testing.T) {
 	dir := t.TempDir()
 	for _, name := range []string{"0003-c.md", "0001-a.md", "0002-b.md"} {
@@ -135,6 +138,7 @@ Accepted
 	}
 }
 
+// Verifies: SPEC-019
 func TestBuildGraph(t *testing.T) {
 	dir := t.TempDir()
 	writeADR(t, dir, "0001-base.md", `---
@@ -203,6 +207,7 @@ Superseded by ADR-0001
 	}
 }
 
+// Verifies: SPEC-019
 func TestLoadDir_emptyDir(t *testing.T) {
 	dir := t.TempDir()
 	adrs, err := LoadDir(dir)

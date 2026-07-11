@@ -6,15 +6,18 @@ import (
 	"testing"
 )
 
+// Verifies: SPEC-010
 func TestCollectTestLinksGo(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	content := `package foo
 
 // Verifies: SPEC-001
+// Verifies: SPEC-010
 func TestFoo(t *testing.T) {}
 
 // Verifies: SPEC-002, SPEC-003
+// Verifies: SPEC-010
 func TestBar(t *testing.T) {}
 `
 	if err := os.WriteFile(filepath.Join(dir, "foo_test.go"), []byte(content), 0o644); err != nil {
@@ -42,6 +45,7 @@ func TestBar(t *testing.T) {}
 	}
 }
 
+// Verifies: SPEC-010
 func TestCollectTestLinksPython(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -68,6 +72,7 @@ def test_something():
 	}
 }
 
+// Verifies: SPEC-010
 func TestCollectTestLinksTypeScript(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -95,6 +100,7 @@ test('handles edge case', () => {
 	}
 }
 
+// Verifies: SPEC-010
 func TestSkipsDotDirs(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -103,6 +109,7 @@ func TestSkipsDotDirs(t *testing.T) {
 		t.Fatal(err)
 	}
 	content := `// Verifies: SPEC-099
+// Verifies: SPEC-010
 func TestHidden(t *testing.T) {}
 `
 	if err := os.WriteFile(filepath.Join(hidden, "x_test.go"), []byte(content), 0o644); err != nil {

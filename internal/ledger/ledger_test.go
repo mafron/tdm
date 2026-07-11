@@ -29,6 +29,7 @@ specs:
     requirements: [REQ-F-001]
 `
 
+// Verifies: SPEC-018
 func TestLoad_success(t *testing.T) {
 	dir := t.TempDir()
 	writeYAML(t, dir, "requirements.yaml", validReqs)
@@ -49,6 +50,7 @@ func TestLoad_success(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-018
 func TestLoad_withReviewItems(t *testing.T) {
 	dir := t.TempDir()
 	writeYAML(t, dir, "requirements.yaml", validReqs)
@@ -70,6 +72,7 @@ review_items:
 	}
 }
 
+// Verifies: SPEC-018
 func TestLoad_missingReviewItems(t *testing.T) {
 	dir := t.TempDir()
 	writeYAML(t, dir, "requirements.yaml", validReqs)
@@ -84,6 +87,7 @@ func TestLoad_missingReviewItems(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-018
 func TestLoad_missingRequirements(t *testing.T) {
 	dir := t.TempDir()
 	writeYAML(t, dir, "specs.yaml", validSpecs)
@@ -94,6 +98,7 @@ func TestLoad_missingRequirements(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-018
 func TestLoad_invalidReqStatus(t *testing.T) {
 	dir := t.TempDir()
 	writeYAML(t, dir, "requirements.yaml", `
@@ -111,6 +116,7 @@ requirements:
 	}
 }
 
+// Verifies: SPEC-018
 func TestLoad_invalidVerify(t *testing.T) {
 	dir := t.TempDir()
 	writeYAML(t, dir, "requirements.yaml", validReqs)
@@ -129,6 +135,7 @@ specs:
 	}
 }
 
+// Verifies: SPEC-018
 func TestLoad_invalidSpecStatus(t *testing.T) {
 	dir := t.TempDir()
 	writeYAML(t, dir, "requirements.yaml", validReqs)
@@ -147,6 +154,7 @@ specs:
 	}
 }
 
+// Verifies: SPEC-018
 func TestLoad_invalidYAML(t *testing.T) {
 	dir := t.TempDir()
 	writeYAML(t, dir, "requirements.yaml", "{{invalid yaml")

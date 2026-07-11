@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Verifies: SPEC-017
 func TestLoadFromWorkDir_missingDir(t *testing.T) {
 	p, err := LoadFromWorkDir("/nonexistent/path")
 	if err != nil {
@@ -16,6 +17,7 @@ func TestLoadFromWorkDir_missingDir(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-017
 func TestLoadFromWorkDir_valid(t *testing.T) {
 	dir := t.TempDir()
 
@@ -76,6 +78,7 @@ completed: [T-1.0]
 	}
 }
 
+// Verifies: SPEC-017
 func TestLoadFromWorkDir_noStatusFile(t *testing.T) {
 	dir := t.TempDir()
 	w1 := filepath.Join(dir, "minimal")
@@ -99,6 +102,7 @@ func TestLoadFromWorkDir_noStatusFile(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-017
 func TestLoadFromWorkDir_noPlanFile(t *testing.T) {
 	dir := t.TempDir()
 	w1 := filepath.Join(dir, "statusonly")
@@ -123,6 +127,7 @@ completed: [T-1]
 	}
 }
 
+// Verifies: SPEC-017
 func TestLoadFromWorkDir_invalidStatusYAML(t *testing.T) {
 	dir := t.TempDir()
 	w1 := filepath.Join(dir, "bad")
@@ -135,6 +140,7 @@ func TestLoadFromWorkDir_invalidStatusYAML(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-017
 func TestLoadFromWorkDir_skipsDotDirs(t *testing.T) {
 	dir := t.TempDir()
 	os.MkdirAll(filepath.Join(dir, ".hidden"), 0o755)
@@ -150,6 +156,7 @@ func TestLoadFromWorkDir_skipsDotDirs(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-017
 func TestCompletedTasks_allPending(t *testing.T) {
 	w := WorkPackage{
 		Tasks: []Task{
@@ -162,6 +169,7 @@ func TestCompletedTasks_allPending(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-017
 func TestCompletedTasks_noTasks(t *testing.T) {
 	w := WorkPackage{}
 	if w.CompletedTasks() != 0 {
