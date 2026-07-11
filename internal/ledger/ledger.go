@@ -1,6 +1,6 @@
 package ledger
 
-// Implements: SPEC-018
+// Implements: SPEC-018, SPEC-033
 
 import (
 	"fmt"
@@ -11,7 +11,8 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Load は specDir 配下の3つの YAML 台帳を読み込む。
+// Load は specDir 配下の YAML 台帳を読み込む。designs.yaml と
+// review-items.yaml はオプショナル。
 func Load(specDir string) (*model.Ledger, error) {
 	var reqFile struct {
 		Requirements []model.Requirement `yaml:"requirements"`
@@ -29,6 +30,17 @@ func Load(specDir string) (*model.Ledger, error) {
 	l := &model.Ledger{
 		Requirements: reqFile.Requirements,
 		Specs:        specFile.Specs,
+	}
+
+	designPath := filepath.Join(specDir, "designs.yaml")
+	if _, err := os.Stat(designPath); err == nil {
+		var designFile struct {
+			Designs []model.Design `yaml:"designs"`
+		}
+		if err := loadYAML(designPath, &designFile); err != nil {
+			return nil, err
+		}
+		l.Designs = designFile.Designs
 	}
 
 	reviewPath := filepath.Join(specDir, "review-items.yaml")
@@ -63,6 +75,14 @@ func validateEnums(l *model.Ledger) error {
 		}
 		if !validSpecStatus[s.Status] {
 			return fmt.Errorf("spec %s: invalid status %q (want planned|implemented)", s.ID, s.Status)
+		}
+	}
+	for _, d := range l.Designs {
+		if !validVerify[d.Verify] {
+			return fmt.Errorf("design %s: invalid verify %q (want test|manual)", d.ID, d.Verify)
+		}
+		if !validSpecStatus[d.Status] {
+			return fmt.Errorf("design %s: invalid status %q (want planned|implemented)", d.ID, d.Status)
 		}
 	}
 	return nil
