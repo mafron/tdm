@@ -43,4 +43,7 @@ What does NOT belong in an ADR:
 - Runbook procedures (put in ops docs)
 - Experiment data (put in probe logs)
 - In-flight design proposals (use docs/work/<name>/design/)
+
+Pre-PR check:
+  tdm lint-adr
 -->
