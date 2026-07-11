@@ -53,6 +53,13 @@ const allTemplates = `
     <div class="card-value">{{.TestedSpecs}}/{{.TestableSpecs}}</div>
     <div class="card-sub">verified ({{printf "%.0f" (pct .TestedSpecs .TestableSpecs)}}%)</div>
   </div>
+  {{if .TotalDesigns}}
+  <div class="card">
+    <div class="card-label">Design Coverage</div>
+    <div class="card-value">{{.TestedDesigns}}/{{.TestableDesigns}}</div>
+    <div class="card-sub">designs tested ({{printf "%.0f" (pct .TestedDesigns .TestableDesigns)}}%)</div>
+  </div>
+  {{end}}
   <div class="card">
     <div class="card-label">Test Links</div>
     <div class="card-value">{{.LinkCount}}</div>
@@ -137,6 +144,23 @@ const allTemplates = `
 {{if .Spec.DesignRef}}
 <h2>Design References</h2>
 <ul>{{range .Spec.DesignRef}}<li>{{.}}</li>{{end}}</ul>
+{{end}}
+
+{{if .Designs}}
+<h2>Designs</h2>
+<table>
+  <thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Tested</th></tr></thead>
+  <tbody>
+  {{range .Designs}}
+  <tr>
+    <td><a href="/des?id={{.Design.ID}}">{{.Design.ID}}</a></td>
+    <td>{{.Design.Title}}</td>
+    <td><span class="badge badge-{{.Design.Status}}">{{.Design.Status}}</span></td>
+    <td>{{if .Tested}}&#10003;{{end}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
 {{end}}
 
 <h2>Tests</h2>

@@ -45,28 +45,49 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	implDesigns, testableDesigns, testedDesigns := 0, 0, 0
+	for _, des := range d.Ledger.Designs {
+		if des.Status == "implemented" {
+			implDesigns++
+		}
+		if des.Verify == "test" {
+			testableDesigns++
+			if d.TestedSet[des.ID] {
+				testedDesigns++
+			}
+		}
+	}
+
 	type dashData struct {
-		ActiveReqs    int
-		CoveredReqs   int
-		TotalSpecs    int
-		ImplSpecs     int
-		TestableSpecs int
-		TestedSpecs   int
-		LinkCount     int
-		ReviewCount   int
-		Violations    []model.Violation
+		ActiveReqs      int
+		CoveredReqs     int
+		TotalSpecs      int
+		ImplSpecs       int
+		TestableSpecs   int
+		TestedSpecs     int
+		TotalDesigns    int
+		ImplDesigns     int
+		TestableDesigns int
+		TestedDesigns   int
+		LinkCount       int
+		ReviewCount     int
+		Violations      []model.Violation
 	}
 
 	dd := dashData{
-		ActiveReqs:    activeReqs,
-		CoveredReqs:   coveredReqs,
-		TotalSpecs:    len(d.Ledger.Specs),
-		ImplSpecs:     implSpecs,
-		TestableSpecs: testableSpecs,
-		TestedSpecs:   testedSpecs,
-		LinkCount:     len(d.Links),
-		ReviewCount:   len(d.Ledger.ReviewItems),
-		Violations:    d.Violations,
+		ActiveReqs:      activeReqs,
+		CoveredReqs:     coveredReqs,
+		TotalSpecs:      len(d.Ledger.Specs),
+		ImplSpecs:       implSpecs,
+		TestableSpecs:   testableSpecs,
+		TestedSpecs:     testedSpecs,
+		TotalDesigns:    len(d.Ledger.Designs),
+		ImplDesigns:     implDesigns,
+		TestableDesigns: testableDesigns,
+		TestedDesigns:   testedDesigns,
+		LinkCount:       len(d.Links),
+		ReviewCount:     len(d.Ledger.ReviewItems),
+		Violations:      d.Violations,
 	}
 
 	if isJSON(r) {
@@ -149,12 +170,22 @@ func (s *Server) handleSpec(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		type specDetail struct {
-			Spec  model.Spec
-			Reqs  []model.Requirement
-			Tests []model.TestLink
+		type specDesignView struct {
+			Design model.Design
+			Tested bool
 		}
-		detail := specDetail{Spec: sp, Reqs: linkedReqs, Tests: testFuncs}
+		var designs []specDesignView
+		for _, des := range d.DesignsBySpec[specID] {
+			designs = append(designs, specDesignView{Design: des, Tested: d.TestedSet[des.ID]})
+		}
+
+		type specDetail struct {
+			Spec    model.Spec
+			Reqs    []model.Requirement
+			Tests   []model.TestLink
+			Designs []specDesignView
+		}
+		detail := specDetail{Spec: sp, Reqs: linkedReqs, Tests: testFuncs, Designs: designs}
 
 		if isJSON(r) {
 			s.respondJSON(w, detail)

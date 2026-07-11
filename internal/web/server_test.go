@@ -150,6 +150,9 @@ func TestDashboard_HTML(t *testing.T) {
 	if !strings.Contains(body, "Dashboard") {
 		t.Error("want Dashboard in body")
 	}
+	if !strings.Contains(body, "Design Coverage") {
+		t.Error("want Design Coverage card in body")
+	}
 	ct := w.Header().Get("Content-Type")
 	if !strings.Contains(ct, "text/html") {
 		t.Errorf("Content-Type = %q, want text/html", ct)
@@ -175,6 +178,9 @@ func TestDashboard_JSON(t *testing.T) {
 	}
 	if _, ok := data["ActiveReqs"]; !ok {
 		t.Error("want ActiveReqs key in JSON")
+	}
+	if v, ok := data["TotalDesigns"]; !ok || v.(float64) != 1 {
+		t.Errorf("want TotalDesigns = 1 in JSON, got %v", v)
 	}
 }
 
@@ -243,6 +249,9 @@ func TestSpec_Detail(t *testing.T) {
 	}
 	if !strings.Contains(body, "REQ-F-001") {
 		t.Error("want linked requirement in detail body")
+	}
+	if !strings.Contains(body, "DES-001") {
+		t.Error("want DES-001 in spec detail designs section")
 	}
 }
 
