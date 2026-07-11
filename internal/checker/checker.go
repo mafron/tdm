@@ -173,8 +173,9 @@ func checkGranularityGap(l *model.Ledger, opts Options) []model.Violation {
 }
 
 func checkDesignBypass(l *model.Ledger, opts Options) []model.Violation {
-	if !opts.Strict {
-		return nil
+	severity := model.SeverityWarning
+	if opts.Strict {
+		severity = "" // error
 	}
 	decomposed := specsWithDesigns(l)
 	var vs []model.Violation
@@ -182,9 +183,10 @@ func checkDesignBypass(l *model.Ledger, opts Options) []model.Violation {
 		for _, id := range link.SpecIDs {
 			if decomposed[id] {
 				vs = append(vs, model.Violation{
-					Type:   "design-bypass",
-					ID:     id,
-					Detail: fmt.Sprintf("%s bypasses the design layer with a direct Implements directive; use a DES id", link.File),
+					Type:     "design-bypass",
+					ID:       id,
+					Detail:   fmt.Sprintf("%s bypasses the design layer with a direct Implements directive; use a DES id", link.File),
+					Severity: severity,
 				})
 			}
 		}
