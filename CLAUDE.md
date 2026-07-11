@@ -12,6 +12,7 @@
 - `tdm lint-adr`  — Validate ADR format
 - `tdm lint-work` — Validate work package structure
 - `tdm serve`     — Start web dashboard
+- `make test && make coverage-gate` — Coverage ratchet gate (floors: ADR-0008)
 
 ## Docs
 - Architecture Decisions: See `docs/adr/`
