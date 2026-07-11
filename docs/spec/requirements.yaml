@@ -82,3 +82,12 @@ requirements:
       and link ADR decisions to the specs/designs enforcing them.
     status: active
     phase: 1
+
+  - id: REQ-N-003
+    title: Test quality gates
+    description: >
+      Enforce per-package statement-coverage ratchet floors as a CI gate,
+      complementing traceability checks. Floors are configured in .tdm.yaml
+      and may only be raised (ADR-0008).
+    status: active
+    phase: 1

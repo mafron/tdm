@@ -250,3 +250,11 @@ specs:
     requirements: [REQ-F-008]
     verify: test
     status: implemented
+
+  # --- Quality gates (REQ-N-003) ---
+
+  - id: SPEC-037
+    title: Coverage profile analysis and ratchet gate
+    requirements: [REQ-N-003]
+    verify: test
+    status: implemented
