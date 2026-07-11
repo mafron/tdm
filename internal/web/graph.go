@@ -12,7 +12,7 @@ import (
 	"github.com/mafron/tdm/internal/adr"
 )
 
-func (s *Server) handleADRGraph(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleADRGraph(w http.ResponseWriter, _ *http.Request) {
 	adrs, err := adr.LoadDir(filepath.Join(s.root, s.cfg.ADRDir))
 	if err != nil {
 		http.Error(w, err.Error(), 500)

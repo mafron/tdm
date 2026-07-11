@@ -59,7 +59,7 @@ func TestLoad_validFile(t *testing.T) {
 spec_dir: custom/spec
 adr_dir: custom/adr
 test_patterns: ["*.test.js"]
-`), 0o644)
+`), 0o600)
 
 	cfg, err := Load(dir)
 	if err != nil {
@@ -81,7 +81,7 @@ func TestLoad_partialOverride(t *testing.T) {
 	dir := t.TempDir()
 	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
 spec_dir: my-specs
-`), 0o644)
+`), 0o600)
 
 	cfg, err := Load(dir)
 	if err != nil {
@@ -102,7 +102,7 @@ spec_dir: my-specs
 // Verifies: SPEC-015
 func TestLoad_invalidYAML(t *testing.T) {
 	dir := t.TempDir()
-	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte("{{invalid"), 0o644)
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte("{{invalid"), 0o600)
 
 	_, err := Load(dir)
 	if err == nil {

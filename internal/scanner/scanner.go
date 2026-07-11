@@ -1,3 +1,4 @@
+// Package scanner は Verifies/Implements ディレクティブの収集を担う。
 package scanner
 
 // Implements: SPEC-010, SPEC-021, SPEC-022, SPEC-024, SPEC-028

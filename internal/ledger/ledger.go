@@ -1,3 +1,4 @@
+// Package ledger は spec_dir 配下の YAML 台帳の読み込みを担う。
 package ledger
 
 // Implements: SPEC-018, SPEC-033

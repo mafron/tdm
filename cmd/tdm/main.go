@@ -1,3 +1,4 @@
+// tdm は REQ/SPEC/DES と実装・テストのトレーサビリティを管理する CLI。
 package main
 
 // Implements: DES-001, SPEC-025

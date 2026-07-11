@@ -1,3 +1,4 @@
+// Package web はダッシュボードの HTTP サーバを担う。
 package web
 
 // Implements: DES-012, SPEC-026, SPEC-032
@@ -22,6 +23,7 @@ import (
 	"github.com/mafron/tdm/internal/scanner"
 )
 
+// Server はダッシュボードの HTTP ハンドラ一式を保持する。
 type Server struct {
 	root        string
 	cfg         config.Config
@@ -50,6 +52,7 @@ type projectData struct {
 	SpecMap    map[string]model.Spec
 }
 
+// NewServer はルーティングとテンプレートを初期化した Server を返す。
 func NewServer(root string, cfg config.Config) (*Server, error) {
 	funcMap := template.FuncMap{
 		"map": func(pairs ...any) map[string]any {

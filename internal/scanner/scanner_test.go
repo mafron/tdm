@@ -20,7 +20,7 @@ func TestFoo(t *testing.T) {}
 // Verifies: SPEC-010
 func TestBar(t *testing.T) {}
 `
-	if err := os.WriteFile(filepath.Join(dir, "foo_test.go"), []byte(content), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "foo_test.go"), []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -53,7 +53,7 @@ func TestCollectTestLinksPython(t *testing.T) {
 def test_something():
     pass
 `
-	if err := os.WriteFile(filepath.Join(dir, "test_example.py"), []byte(content), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "test_example.py"), []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -81,7 +81,7 @@ test('handles edge case', () => {
   expect(true).toBe(true);
 });
 `
-	if err := os.WriteFile(filepath.Join(dir, "example.test.ts"), []byte(content), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "example.test.ts"), []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -326,14 +326,14 @@ func TestSkipsDotDirs(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	hidden := filepath.Join(dir, ".hidden")
-	if err := os.MkdirAll(hidden, 0o755); err != nil {
+	if err := os.MkdirAll(hidden, 0o750); err != nil {
 		t.Fatal(err)
 	}
 	content := `// Verifies: SPEC-099
 // Verifies: SPEC-010
 func TestHidden(t *testing.T) {}
 `
-	if err := os.WriteFile(filepath.Join(hidden, "x_test.go"), []byte(content), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(hidden, "x_test.go"), []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
 

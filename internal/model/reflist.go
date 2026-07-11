@@ -13,6 +13,7 @@ import (
 // 単一キーのマップとして解釈されるため、"key: value" に復元して読み込む。
 type RefList []string
 
+// UnmarshalYAML は "path#heading" 参照の ": " を含む見出しをスカラーとして復元する。
 func (r *RefList) UnmarshalYAML(node *yaml.Node) error {
 	if node.Kind != yaml.SequenceNode {
 		return fmt.Errorf("line %d: ref list must be a sequence", node.Line)

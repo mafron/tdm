@@ -1,3 +1,4 @@
+// Package model は台帳エンティティと検査結果の型を定義する。
 package model
 
 // Implements: SPEC-001, SPEC-033, SPEC-035

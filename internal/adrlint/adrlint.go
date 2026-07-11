@@ -1,3 +1,4 @@
+// Package adrlint は ADR のフォーマット検証を担う。
 package adrlint
 
 // Implements: SPEC-016, SPEC-036
@@ -13,6 +14,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// Lint ルール識別子。
 const (
 	RuleFrontmatter = "frontmatter"
 	RuleTitle       = "title"

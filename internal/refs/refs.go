@@ -1,3 +1,4 @@
+// Package refs は path#heading 参照の解決を担う。
 package refs
 
 // Implements: SPEC-007

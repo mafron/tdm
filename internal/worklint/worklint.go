@@ -1,3 +1,4 @@
+// Package worklint は作業パッケージ構造の検証を担う。
 package worklint
 
 // Implements: SPEC-013
@@ -13,6 +14,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// Lint ルール識別子。
 const (
 	RuleExists  = "exists"
 	RuleSection = "section"
@@ -113,7 +115,7 @@ var taskLinePattern = regexp.MustCompile(`^-\s+(\S+?):\s*.+$`)
 func checkTaskIDConsistency(dir, name string) ([]Violation, error) {
 	planPath := filepath.Join(dir, "plan.md")
 	planIDs := map[string]bool{}
-	if f, err := os.Open(planPath); err == nil {
+	if f, err := os.Open(planPath); err == nil { // #nosec G304 -- path is derived from the configured work dir
 		defer func() { _ = f.Close() }()
 		inTasks := false
 		sc := bufio.NewScanner(f)
@@ -135,7 +137,7 @@ func checkTaskIDConsistency(dir, name string) ([]Violation, error) {
 	}
 
 	statusPath := filepath.Join(dir, "status.yaml")
-	data, err := os.ReadFile(statusPath)
+	data, err := os.ReadFile(statusPath) // #nosec G304 -- path is derived from the configured work dir
 	if err != nil {
 		return nil, fmt.Errorf("worklint: %w", err)
 	}

@@ -11,7 +11,7 @@ import (
 	"github.com/mafron/tdm/internal/snapshot"
 )
 
-func (s *Server) handleMetricsChart(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleMetricsChart(w http.ResponseWriter, _ *http.Request) {
 	snapshots, err := snapshot.LoadAll(s.metricsFile)
 	if err != nil {
 		http.Error(w, err.Error(), 500)

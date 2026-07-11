@@ -12,15 +12,15 @@ func setupProject(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 
-	_ = os.MkdirAll(filepath.Join(dir, "docs", "spec"), 0o755)
-	_ = os.MkdirAll(filepath.Join(dir, "docs", "adr"), 0o755)
-	_ = os.MkdirAll(filepath.Join(dir, ".git"), 0o755)
+	_ = os.MkdirAll(filepath.Join(dir, "docs", "spec"), 0o750)
+	_ = os.MkdirAll(filepath.Join(dir, "docs", "adr"), 0o750)
+	_ = os.MkdirAll(filepath.Join(dir, ".git"), 0o750)
 
 	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
 spec_dir: docs/spec
 adr_dir: docs/adr
 test_patterns: ["*_test.go"]
-`), 0o644)
+`), 0o600)
 
 	_ = os.WriteFile(filepath.Join(dir, "docs", "spec", "requirements.yaml"), []byte(`
 requirements:
@@ -28,7 +28,7 @@ requirements:
     title: Test requirement
     status: active
     phase: 1
-`), 0o644)
+`), 0o600)
 
 	_ = os.WriteFile(filepath.Join(dir, "docs", "adr", "0001-test.md"), []byte(`---
 last-validated: 2026-01-01
@@ -65,7 +65,7 @@ We decided.
 ## Enforcement
 - **Automated**: tests
 - **Review**: checklist
-`), 0o644)
+`), 0o600)
 
 	if err := os.MkdirAll(filepath.Join(dir, "internal"), 0o750); err != nil {
 		t.Fatal(err)
@@ -135,7 +135,7 @@ specs:
     verify: test
     status: implemented
     requirements: [REQ-F-999]
-`), 0o644)
+`), 0o600)
 
 	out, _, code := runInDir(t, dir, []string{"check"})
 	if code != 1 {
@@ -172,9 +172,9 @@ func TestCheck_warningOnlyExitsZero(t *testing.T) {
 func TestCheck_adrDanglingEnforces(t *testing.T) {
 	dir := setupProject(t)
 	adrPath := filepath.Join(dir, "docs", "adr", "0001-test.md")
-	data, _ := os.ReadFile(adrPath)
+	data, _ := os.ReadFile(adrPath) // #nosec G304 -- path inside t.TempDir
 	patched := strings.Replace(string(data), "see-also:\n", "see-also:\nenforces: SPEC-999\n", 1)
-	_ = os.WriteFile(adrPath, []byte(patched), 0o600)
+	_ = os.WriteFile(adrPath, []byte(patched), 0o600) // #nosec G703 -- path inside t.TempDir
 
 	out, _, code := runInDir(t, dir, []string{"check"})
 	if code != 1 {
@@ -185,7 +185,7 @@ func TestCheck_adrDanglingEnforces(t *testing.T) {
 	}
 
 	patched = strings.Replace(string(data), "see-also:\n", "see-also:\nenforces: SPEC-001\n", 1)
-	_ = os.WriteFile(adrPath, []byte(patched), 0o600)
+	_ = os.WriteFile(adrPath, []byte(patched), 0o600) // #nosec G703 -- path inside t.TempDir
 	out, _, code = runInDir(t, dir, []string{"check"})
 	if code != 0 {
 		t.Fatalf("valid enforces: want exit 0, got %d: %s", code, out)

@@ -1,3 +1,4 @@
+// Package snapshot はメトリクスの JSONL 記録を担う。
 package snapshot
 
 // Implements: SPEC-012
@@ -80,7 +81,7 @@ func Collect(ledger *model.Ledger, links []model.TestLink, violations []model.Vi
 
 // Append は snapshot を JSONL ファイルに追記する。
 func Append(path string, s Snapshot) error {
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644) // #nosec G304
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600) // #nosec G304
 	if err != nil {
 		return fmt.Errorf("snapshot: %w", err)
 	}

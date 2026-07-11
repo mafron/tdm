@@ -1,3 +1,4 @@
+// Package checker は台帳とスキャン結果に対するインバリアント検査を担う。
 package checker
 
 // Implements: SPEC-001, SPEC-002, SPEC-003, SPEC-004, SPEC-005, SPEC-006, SPEC-007, SPEC-008, SPEC-027, SPEC-029, SPEC-030, SPEC-031, SPEC-034, SPEC-035

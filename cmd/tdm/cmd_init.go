@@ -51,11 +51,11 @@ func cmdInit(args []string, out, errOut io.Writer) int {
 			_, _ = fmt.Fprintf(out, "  skip %s (already exists)\n", e.path)
 			continue
 		}
-		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil { // #nosec G301 -- scaffolded project dirs use conventional permissions
 			_, _ = fmt.Fprintf(errOut, "tdm init: %v\n", err)
 			return exitError
 		}
-		if err := os.WriteFile(dest, []byte(e.content), 0o644); err != nil {
+		if err := os.WriteFile(dest, []byte(e.content), 0o644); err != nil { // #nosec G306 -- scaffolded project files use conventional permissions
 			_, _ = fmt.Fprintf(errOut, "tdm init: %v\n", err)
 			return exitError
 		}
@@ -66,7 +66,7 @@ func cmdInit(args []string, out, errOut io.Writer) int {
 	if *level >= 3 {
 		for _, d := range []string{"docs/work"} {
 			dest := filepath.Join(dir, d)
-			if err := os.MkdirAll(dest, 0o755); err != nil {
+			if err := os.MkdirAll(dest, 0o755); err != nil { // #nosec G301 -- scaffolded project dirs use conventional permissions
 				_, _ = fmt.Fprintf(errOut, "tdm init: %v\n", err)
 				return exitError
 			}

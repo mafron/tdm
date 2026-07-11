@@ -9,7 +9,7 @@ import (
 
 func writeYAML(t *testing.T, dir, name, content string) {
 	t.Helper()
-	_ = os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644)
+	_ = os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600)
 }
 
 const validReqs = `

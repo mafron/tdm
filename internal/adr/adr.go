@@ -1,3 +1,4 @@
+// Package adr は ADR ファイルのパースと関係グラフ構築を担う。
 package adr
 
 // Implements: SPEC-019, SPEC-036

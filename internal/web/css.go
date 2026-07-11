@@ -4,7 +4,7 @@ package web
 
 import "net/http"
 
-func (s *Server) handleCSS(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleCSS(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/css")
 	_, _ = w.Write([]byte(cssContent))
 }

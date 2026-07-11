@@ -20,7 +20,7 @@ func TestFoo(t *testing.T) {}
 
 // Verifies: SPEC-002, SPEC-003
 func TestBar(t *testing.T) {}
-`), 0o644)
+`), 0o600)
 
 	links, err := scanGoFileAST(path)
 	if err != nil {
@@ -53,7 +53,7 @@ func helperNotATest() {}
 
 // Verifies: SPEC-003
 func setupProject(t *testing.T) string { return "" }
-`), 0o644)
+`), 0o600)
 
 	links, err := scanGoFileAST(path)
 	if err != nil {
@@ -80,7 +80,7 @@ func TestWithSubs(t *testing.T) {
 	t.Run("case_a", func(t *testing.T) {})
 	t.Run("case_b", func(t *testing.T) {})
 }
-`), 0o644)
+`), 0o600)
 
 	links, err := scanGoFileAST(path)
 	if err != nil {
@@ -105,7 +105,7 @@ func TestScanGoFileAST_noVerifies(t *testing.T) {
 import "testing"
 
 func TestNoDirective(t *testing.T) {}
-`), 0o644)
+`), 0o600)
 
 	links, err := scanGoFileAST(path)
 	if err != nil {
@@ -128,7 +128,7 @@ import "testing"
 
 // This comment is separated by a blank line from TestFoo
 func TestFoo(t *testing.T) {}
-`), 0o644)
+`), 0o600)
 
 	links, err := scanGoFileAST(path)
 	if err != nil {
@@ -187,7 +187,7 @@ func TestFoo(t *testing.T) {}
 
 // Verifies: SPEC-002
 func TestBar(t *testing.T) {}
-`), 0o644)
+`), 0o600)
 
 	astLinks, err := scanGoFileAST(path)
 	if err != nil {
