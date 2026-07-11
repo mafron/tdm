@@ -336,6 +336,96 @@ func TestDes_noLedger(t *testing.T) {
 	}
 }
 
+func writeCoverProfile(t *testing.T, dir, content string) string {
+	t.Helper()
+	path := filepath.Join(dir, "cover.out")
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// Verifies: DES-019
+func TestCoverage_report(t *testing.T) {
+	dir := setupProject(t)
+	profile := writeCoverProfile(t, dir, `mode: set
+example.com/mod/internal/foo/foo.go:1.1,3.2 4 1
+example.com/mod/internal/foo/foo.go:5.1,6.2 1 0
+`)
+
+	out, _, code := runInDir(t, dir, []string{"coverage", "--profile", profile})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "80.0%") || !strings.Contains(out, "internal/foo") {
+		t.Errorf("want 80.0%% for internal/foo, got: %s", out)
+	}
+}
+
+// Verifies: DES-019
+func TestCoverage_gate(t *testing.T) {
+	dir := setupProject(t)
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+spec_dir: docs/spec
+adr_dir: docs/adr
+test_patterns: ["*_test.go"]
+coverage_default_floor: 85
+coverage_floors:
+  internal/low: 60
+`), 0o600)
+	profile := writeCoverProfile(t, dir, `mode: set
+example.com/mod/internal/low/low.go:1.1,3.2 10 7
+example.com/mod/internal/high/high.go:1.1,3.2 10 9
+`)
+
+	out, _, code := runInDir(t, dir, []string{"coverage", "--profile", profile, "--gate"})
+	if code != 0 {
+		t.Fatalf("want exit 0 (70>=60, 90>=85), got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "OK") {
+		t.Errorf("want OK in gate output, got: %s", out)
+	}
+
+	failing := writeCoverProfile(t, dir, `mode: set
+example.com/mod/internal/high/high.go:1.1,3.2 5 1
+example.com/mod/internal/high/high.go:5.1,7.2 5 0
+`)
+	out, _, code = runInDir(t, dir, []string{"coverage", "--profile", failing, "--gate"})
+	if code != 1 {
+		t.Fatalf("want exit 1 (50 < floor 85), got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "FAILED") {
+		t.Errorf("want FAILED in gate output, got: %s", out)
+	}
+}
+
+// Verifies: DES-019
+func TestCoverage_gateWithoutFloors(t *testing.T) {
+	dir := setupProject(t)
+	profile := writeCoverProfile(t, dir, `mode: set
+example.com/mod/internal/foo/foo.go:1.1,3.2 4 1
+`)
+	_, errOut, code := runInDir(t, dir, []string{"coverage", "--profile", profile, "--gate"})
+	if code != 2 {
+		t.Fatalf("want exit 2 when no floors configured, got %d", code)
+	}
+	if !strings.Contains(errOut, "no coverage floors") {
+		t.Errorf("want floor config error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-019
+func TestCoverage_missingProfile(t *testing.T) {
+	dir := setupProject(t)
+	_, errOut, code := runInDir(t, dir, []string{"coverage"})
+	if code != 2 {
+		t.Fatalf("want exit 2 without --profile, got %d", code)
+	}
+	if !strings.Contains(errOut, "--profile") {
+		t.Errorf("want --profile usage error, got: %s", errOut)
+	}
+}
+
 // Verifies: DES-002
 func TestADR_list(t *testing.T) {
 	dir := setupProject(t)

@@ -74,6 +74,12 @@ designs:
     verify: test
     status: implemented
 
+  - id: DES-019
+    title: coverage command (coverage ratchet gate)
+    spec: SPEC-020
+    verify: test
+    status: implemented
+
   # --- SPEC-014: Web dashboard endpoints ---
 
   - id: DES-012

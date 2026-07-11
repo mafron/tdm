@@ -49,6 +49,8 @@ func run(args []string, out, errOut io.Writer) int {
 		return cmdSpec(args[1:], out, errOut)
 	case "des":
 		return cmdDes(args[1:], out, errOut)
+	case "coverage":
+		return cmdCoverage(args[1:], out, errOut)
 	case "adr":
 		return cmdADR(args[1:], out, errOut)
 	case "matrix":
@@ -93,6 +95,7 @@ Commands:
   work [NAME]    Work package list or detail
   impact FILE    Change impact analysis
   snapshot       Save metrics snapshot to JSONL
+  coverage       Report cover profile per package (--gate to enforce floors)
   lint-work      Validate work package structure
   init           Initialize TDM in current project
   serve          Start web server (--port PORT)
