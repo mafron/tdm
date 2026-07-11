@@ -33,6 +33,14 @@ func TestLintDirValid(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-036
+func TestFrontmatterEnforcesAllowed(t *testing.T) {
+	vs := mustLintDir(t, "testdata/valid", nil)
+	if fv := violationsFor(vs, "0003-enforces.md"); len(fv) != 0 {
+		t.Errorf("enforces key must be allowed, got %v", fv)
+	}
+}
+
 // Verifies: SPEC-016
 func TestRuleTitle(t *testing.T) {
 	vs := mustLintDir(t, "testdata/title", nil)

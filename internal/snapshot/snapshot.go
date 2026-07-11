@@ -1,4 +1,7 @@
+// Package snapshot はメトリクスの JSONL 記録を担う。
 package snapshot
+
+// Implements: SPEC-012
 
 import (
 	"bufio"
@@ -78,11 +81,11 @@ func Collect(ledger *model.Ledger, links []model.TestLink, violations []model.Vi
 
 // Append は snapshot を JSONL ファイルに追記する。
 func Append(path string, s Snapshot) error {
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644) // #nosec G304
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600) // #nosec G304
 	if err != nil {
 		return fmt.Errorf("snapshot: %w", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	return json.NewEncoder(f).Encode(s)
 }
 
@@ -95,7 +98,7 @@ func LoadAll(path string) ([]Snapshot, error) {
 		}
 		return nil, fmt.Errorf("snapshot: %w", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	var snapshots []Snapshot
 	sc := bufio.NewScanner(f)

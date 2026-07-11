@@ -142,3 +142,111 @@ specs:
     requirements: [REQ-N-001]
     verify: test
     status: implemented
+
+  # --- Scanner improvements (REQ-F-002) ---
+
+  - id: SPEC-021
+    title: Scanner respects source_dirs config
+    requirements: [REQ-F-002]
+    verify: test
+    status: implemented
+
+  - id: SPEC-022
+    title: Rust fn keyword in function detection
+    requirements: [REQ-F-002]
+    verify: test
+    status: implemented
+
+  - id: SPEC-023
+    title: Multi-line Verifies in Go AST scanner
+    requirements: [REQ-F-002]
+    verify: test
+    status: implemented
+
+  - id: SPEC-024
+    title: Extended lookahead for decorated functions
+    requirements: [REQ-F-002]
+    verify: test
+    status: implemented
+
+  # --- Build and release (REQ-N-001) ---
+
+  - id: SPEC-025
+    title: Build-time version injection
+    requirements: [REQ-N-001]
+    verify: test
+    status: implemented
+
+  # --- Web dashboard (REQ-F-004) ---
+
+  - id: SPEC-026
+    title: Web dashboard data caching
+    requirements: [REQ-F-004]
+    verify: test
+    status: implemented
+
+  # --- Performance (REQ-N-002) ---
+
+  - id: SPEC-027
+    title: Core package benchmark tests
+    requirements: [REQ-N-002]
+    verify: test
+    status: implemented
+
+  # --- Bidirectional traceability (REQ-F-007) ---
+
+  - id: SPEC-028
+    title: Implementation directive scanning
+    requirements: [REQ-F-007]
+    verify: test
+    status: implemented
+
+  - id: SPEC-029
+    title: Unlinked source file detection
+    requirements: [REQ-F-007]
+    verify: test
+    status: implemented
+
+  - id: SPEC-030
+    title: Unimplemented spec detection
+    requirements: [REQ-F-007]
+    verify: test
+    status: implemented
+
+  - id: SPEC-031
+    title: Dangling implementation reference detection
+    requirements: [REQ-F-007]
+    verify: test
+    status: implemented
+
+  - id: SPEC-032
+    title: Implementation link display in CLI and web
+    requirements: [REQ-F-007]
+    verify: test
+    status: implemented
+
+  # --- Design layer (REQ-F-008) ---
+
+  - id: SPEC-033
+    title: Design ledger loading and validation
+    requirements: [REQ-F-008]
+    verify: test
+    status: implemented
+
+  - id: SPEC-034
+    title: Design layer invariant checks
+    requirements: [REQ-F-008]
+    verify: test
+    status: implemented
+
+  - id: SPEC-035
+    title: Granularity gap detection and violation severity
+    requirements: [REQ-F-008]
+    verify: test
+    status: implemented
+
+  - id: SPEC-036
+    title: ADR enforces frontmatter linkage
+    requirements: [REQ-F-008]
+    verify: test
+    status: implemented

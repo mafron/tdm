@@ -1,17 +1,14 @@
 package main
 
+// Implements: DES-004
+
 import (
-	"embed"
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 )
-
-//go:embed all:init_templates
-var initTemplates embed.FS
 
 func cmdInit(args []string, out, errOut io.Writer) int {
 	fset := flag.NewFlagSet("init", flag.ContinueOnError)
@@ -22,12 +19,12 @@ func cmdInit(args []string, out, errOut io.Writer) int {
 
 	dir, err := os.Getwd()
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm init: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm init: %v\n", err)
 		return exitError
 	}
 
 	if *level < 0 || *level > 4 {
-		fmt.Fprintln(errOut, "tdm init: level must be 0-4")
+		_, _ = fmt.Fprintln(errOut, "tdm init: level must be 0-4")
 		return exitError
 	}
 
@@ -51,59 +48,51 @@ func cmdInit(args []string, out, errOut io.Writer) int {
 		}
 		dest := filepath.Join(dir, e.path)
 		if _, err := os.Stat(dest); err == nil {
-			fmt.Fprintf(out, "  skip %s (already exists)\n", e.path)
+			_, _ = fmt.Fprintf(out, "  skip %s (already exists)\n", e.path)
 			continue
 		}
-		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-			fmt.Fprintf(errOut, "tdm init: %v\n", err)
+		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil { // #nosec G301 -- scaffolded project dirs use conventional permissions
+			_, _ = fmt.Fprintf(errOut, "tdm init: %v\n", err)
 			return exitError
 		}
-		if err := os.WriteFile(dest, []byte(e.content), 0o644); err != nil {
-			fmt.Fprintf(errOut, "tdm init: %v\n", err)
+		if err := os.WriteFile(dest, []byte(e.content), 0o644); err != nil { // #nosec G306 -- scaffolded project files use conventional permissions
+			_, _ = fmt.Fprintf(errOut, "tdm init: %v\n", err)
 			return exitError
 		}
-		fmt.Fprintf(out, "  create %s\n", e.path)
+		_, _ = fmt.Fprintf(out, "  create %s\n", e.path)
 		created++
 	}
 
 	if *level >= 3 {
 		for _, d := range []string{"docs/work"} {
 			dest := filepath.Join(dir, d)
-			if err := os.MkdirAll(dest, 0o755); err != nil {
-				fmt.Fprintf(errOut, "tdm init: %v\n", err)
+			if err := os.MkdirAll(dest, 0o755); err != nil { // #nosec G301 -- scaffolded project dirs use conventional permissions
+				_, _ = fmt.Fprintf(errOut, "tdm init: %v\n", err)
 				return exitError
 			}
-			fmt.Fprintf(out, "  create %s/\n", d)
+			_, _ = fmt.Fprintf(out, "  create %s/\n", d)
 		}
 	}
 
-	fmt.Fprintf(out, "\nInitialized TDM at level %d (%s). %d files created.\n",
+	_, _ = fmt.Fprintf(out, "\nInitialized TDM at level %d (%s). %d files created.\n",
 		*level, levelName(*level), created)
 
-	fmt.Fprintln(out, "\nNext steps:")
+	_, _ = fmt.Fprintln(out, "\nNext steps:")
 	switch {
 	case *level <= 1:
-		fmt.Fprintln(out, "  1. Add your first ADR: docs/adr/0001-<decision>.md")
-		fmt.Fprintln(out, "  2. Run: tdm lint-adr")
+		_, _ = fmt.Fprintln(out, "  1. Add your first ADR: docs/adr/0001-<decision>.md")
+		_, _ = fmt.Fprintln(out, "  2. Run: tdm lint-adr")
 	case *level == 2:
-		fmt.Fprintln(out, "  1. Add requirements to docs/spec/requirements.yaml")
-		fmt.Fprintln(out, "  2. Add specs to docs/spec/specs.yaml")
-		fmt.Fprintln(out, "  3. Add '// Verifies: SPEC-NNN' to test functions")
-		fmt.Fprintln(out, "  4. Run: tdm check")
+		_, _ = fmt.Fprintln(out, "  1. Add requirements to docs/spec/requirements.yaml")
+		_, _ = fmt.Fprintln(out, "  2. Add specs to docs/spec/specs.yaml")
+		_, _ = fmt.Fprintln(out, "  3. Add '// Verifies: SPEC-NNN' to test functions")
+		_, _ = fmt.Fprintln(out, "  4. Run: tdm check")
 	default:
-		fmt.Fprintln(out, "  1. Create a work package: docs/work/<name>/spec.md")
-		fmt.Fprintln(out, "  2. Run: tdm check && tdm lint-adr")
+		_, _ = fmt.Fprintln(out, "  1. Create a work package: docs/work/<name>/spec.md")
+		_, _ = fmt.Fprintln(out, "  2. Run: tdm check && tdm lint-adr")
 	}
 
 	return exitOK
-}
-
-// ensureInitTemplates copies embedded templates if needed.
-// For now we use inline strings since embed requires the directory to exist at compile time.
-func ensureInitTemplates() error {
-	return fs.WalkDir(initTemplates, ".", func(_ string, _ fs.DirEntry, err error) error {
-		return err
-	})
 }
 
 func levelName(l int) string {

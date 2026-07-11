@@ -1,5 +1,7 @@
 package main
 
+// Implements: DES-002
+
 import (
 	"flag"
 	"fmt"
@@ -21,13 +23,13 @@ func cmdADR(args []string, out, errOut io.Writer) int {
 
 	rootDir, cfg, err := resolveConfig(*root)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm adr: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm adr: %v\n", err)
 		return exitError
 	}
 
 	adrs, err := adr.LoadDir(filepath.Join(rootDir, cfg.ADRDir))
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm adr: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm adr: %v\n", err)
 		return exitError
 	}
 
@@ -39,7 +41,7 @@ func cmdADR(args []string, out, errOut io.Writer) int {
 	if arg != "" {
 		num, err := strconv.Atoi(arg)
 		if err != nil {
-			fmt.Fprintf(errOut, "tdm adr: invalid ADR number %q\n", arg)
+			_, _ = fmt.Fprintf(errOut, "tdm adr: invalid ADR number %q\n", arg)
 			return exitError
 		}
 		return cmdADRDetail(adrs, num, out, errOut)
@@ -61,7 +63,7 @@ func cmdADRList(adrs []adr.ADR, out io.Writer) int {
 		case a.Status == "Proposed":
 			statusMark = "?"
 		}
-		fmt.Fprintf(out, "[%s] ADR-%04d  %s\n", statusMark, a.Number, a.Title)
+		_, _ = fmt.Fprintf(out, "[%s] ADR-%04d  %s\n", statusMark, a.Number, a.Title)
 	}
 	return exitOK
 }
@@ -75,32 +77,32 @@ func cmdADRDetail(adrs []adr.ADR, num int, out, errOut io.Writer) int {
 		}
 	}
 	if found == nil {
-		fmt.Fprintf(errOut, "tdm adr: ADR-%04d not found\n", num)
+		_, _ = fmt.Fprintf(errOut, "tdm adr: ADR-%04d not found\n", num)
 		return exitError
 	}
 
-	fmt.Fprintf(out, "=== ADR-%04d: %s ===\n", found.Number, found.Title)
-	fmt.Fprintf(out, "Status:         %s\n", found.Status)
-	fmt.Fprintf(out, "Phase:          %s\n", found.Phase)
-	fmt.Fprintf(out, "Last validated: %s\n", found.LastValid)
+	_, _ = fmt.Fprintf(out, "=== ADR-%04d: %s ===\n", found.Number, found.Title)
+	_, _ = fmt.Fprintf(out, "Status:         %s\n", found.Status)
+	_, _ = fmt.Fprintf(out, "Phase:          %s\n", found.Phase)
+	_, _ = fmt.Fprintf(out, "Last validated: %s\n", found.LastValid)
 
 	if len(found.DependsOn) > 0 {
-		fmt.Fprintf(out, "Depends on:     %s\n", strings.Join(found.DependsOn, ", "))
+		_, _ = fmt.Fprintf(out, "Depends on:     %s\n", strings.Join(found.DependsOn, ", "))
 	}
 	if len(found.Supersedes) > 0 {
-		fmt.Fprintf(out, "Supersedes:     %s\n", strings.Join(found.Supersedes, ", "))
+		_, _ = fmt.Fprintf(out, "Supersedes:     %s\n", strings.Join(found.Supersedes, ", "))
 	}
 	if len(found.SeeAlso) > 0 {
-		fmt.Fprintf(out, "See also:       %s\n", strings.Join(found.SeeAlso, ", "))
+		_, _ = fmt.Fprintf(out, "See also:       %s\n", strings.Join(found.SeeAlso, ", "))
 	}
-	fmt.Fprintln(out)
+	_, _ = fmt.Fprintln(out)
 
 	for _, sec := range found.BodySections {
-		fmt.Fprintln(out, sec.Heading)
+		_, _ = fmt.Fprintln(out, sec.Heading)
 		if sec.Content != "" {
-			fmt.Fprintln(out, sec.Content)
+			_, _ = fmt.Fprintln(out, sec.Content)
 		}
-		fmt.Fprintln(out)
+		_, _ = fmt.Fprintln(out)
 	}
 
 	return exitOK
@@ -113,8 +115,8 @@ func cmdADRGraph(adrs []adr.ADR, out io.Writer) int {
 		titleMap[a.Number] = a.Title
 	}
 
-	fmt.Fprintln(out, "ADR Dependency Graph:")
-	fmt.Fprintln(out)
+	_, _ = fmt.Fprintln(out, "ADR Dependency Graph:")
+	_, _ = fmt.Fprintln(out)
 
 	childrenOf := map[int][]adr.Edge{}
 	for _, e := range edges {
@@ -122,11 +124,11 @@ func cmdADRGraph(adrs []adr.ADR, out io.Writer) int {
 	}
 
 	for _, a := range adrs {
-		fmt.Fprintf(out, "ADR-%04d  %s\n", a.Number, a.Title)
+		_, _ = fmt.Fprintf(out, "ADR-%04d  %s\n", a.Number, a.Title)
 		for _, e := range edges {
 			if e.From == a.Number {
 				rel := e.Relation
-				fmt.Fprintf(out, "  --%s--> ADR-%04d  %s\n", rel, e.To, titleMap[e.To])
+				_, _ = fmt.Fprintf(out, "  --%s--> ADR-%04d  %s\n", rel, e.To, titleMap[e.To])
 			}
 		}
 	}

@@ -1,10 +1,12 @@
 package web
 
+// Implements: DES-016
+
 import "net/http"
 
-func (s *Server) handleCSS(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleCSS(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/css")
-	w.Write([]byte(cssContent))
+	_, _ = w.Write([]byte(cssContent))
 }
 
 const cssContent = `

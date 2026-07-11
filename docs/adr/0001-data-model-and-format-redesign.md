@@ -3,7 +3,7 @@ last-validated: 2026-07-11
 phase: current
 depends-on:
 supersedes:
-see-also:
+see-also: ADR-0005, ADR-0006
 ---
 
 # ADR-0001: Data Model and Format Redesign

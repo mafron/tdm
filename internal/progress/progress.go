@@ -1,4 +1,7 @@
+// Package progress は作業パッケージの進捗読み込みを担う。
 package progress
+
+// Implements: SPEC-017
 
 import (
 	"bufio"
@@ -62,7 +65,7 @@ func loadWorkPackage(workDir, name string) (WorkPackage, error) {
 	w := WorkPackage{Name: name}
 
 	statusPath := filepath.Join(dir, "status.yaml")
-	if data, err := os.ReadFile(statusPath); err == nil {
+	if data, err := os.ReadFile(statusPath); err == nil { // #nosec G304 -- path is derived from the configured work dir
 		if err := yaml.Unmarshal(data, &w); err != nil {
 			return w, fmt.Errorf("parse %s: %w", statusPath, err)
 		}
@@ -92,11 +95,11 @@ func loadWorkPackage(workDir, name string) (WorkPackage, error) {
 var taskLinePattern = regexp.MustCompile(`^-\s+(\S+?):\s*(.+)$`)
 
 func parseTasksFromPlan(path string) ([]Task, error) {
-	f, err := os.Open(path)
+	f, err := os.Open(path) // #nosec G304 -- path is derived from the configured work dir
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	var tasks []Task
 	inTasks := false

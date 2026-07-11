@@ -1,5 +1,7 @@
 package web
 
+// Implements: DES-014
+
 const allTemplates = `
 {{define "head"}}
 <!DOCTYPE html>

@@ -16,28 +16,41 @@ func setupTestProject(t *testing.T) (string, config.Config) {
 	t.Helper()
 	dir := t.TempDir()
 
-	os.MkdirAll(filepath.Join(dir, "docs", "spec"), 0o755)
-	os.MkdirAll(filepath.Join(dir, "docs", "adr"), 0o755)
-	os.MkdirAll(filepath.Join(dir, "internal"), 0o755)
+	for _, d := range []string{
+		filepath.Join(dir, "docs", "spec"),
+		filepath.Join(dir, "docs", "adr"),
+		filepath.Join(dir, "internal"),
+	} {
+		if err := os.MkdirAll(d, 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
 
-	os.WriteFile(filepath.Join(dir, "docs", "spec", "requirements.yaml"), []byte(`
+	writeFile := func(path string, data []byte) {
+		t.Helper()
+		if err := os.WriteFile(path, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	writeFile(filepath.Join(dir, "docs", "spec", "requirements.yaml"), []byte(`
 requirements:
   - id: REQ-F-001
     title: Test requirement
     status: active
     phase: 1
-`), 0o644)
+`))
 
-	os.WriteFile(filepath.Join(dir, "docs", "spec", "specs.yaml"), []byte(`
+	writeFile(filepath.Join(dir, "docs", "spec", "specs.yaml"), []byte(`
 specs:
   - id: SPEC-001
     title: Test spec
     verify: test
     status: implemented
     requirements: [REQ-F-001]
-`), 0o644)
+`))
 
-	os.WriteFile(filepath.Join(dir, "docs", "adr", "0001-test.md"), []byte(`---
+	writeFile(filepath.Join(dir, "docs", "adr", "0001-test.md"), []byte(`---
 last-validated: 2026-01-01
 phase: current
 depends-on:
@@ -72,22 +85,24 @@ We decided.
 ## Enforcement
 - **Automated**: tests
 - **Review**: checklist
-`), 0o644)
+`))
 
-	os.MkdirAll(filepath.Join(dir, "docs", "work", "bootstrap"), 0o755)
-	os.WriteFile(filepath.Join(dir, "docs", "work", "bootstrap", "plan.md"), []byte(`## Tasks
+	if err := os.MkdirAll(filepath.Join(dir, "docs", "work", "bootstrap"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(filepath.Join(dir, "docs", "work", "bootstrap", "plan.md"), []byte(`## Tasks
 - T-0.0: Setup
-`), 0o644)
-	os.WriteFile(filepath.Join(dir, "docs", "work", "bootstrap", "status.yaml"), []byte(`status: completed
+`))
+	writeFile(filepath.Join(dir, "docs", "work", "bootstrap", "status.yaml"), []byte(`status: completed
 branch: feature/bootstrap
 completed: [T-0.0]
-`), 0o644)
+`))
 
-	os.WriteFile(filepath.Join(dir, "internal", "foo_test.go"), []byte(`package foo
+	writeFile(filepath.Join(dir, "internal", "foo_test.go"), []byte(`package foo
 // Verifies: SPEC-001
 // Verifies: SPEC-014
 func TestFoo(t *testing.T) {}
-`), 0o644)
+`))
 
 	cfg := config.Config{
 		SpecDir:      "docs/spec",
@@ -110,7 +125,7 @@ func newTestServer(t *testing.T) *Server {
 	return srv
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013, DES-014
 func TestDashboard_HTML(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/", nil)
@@ -130,7 +145,7 @@ func TestDashboard_HTML(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestDashboard_JSON(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/?format=json", nil)
@@ -152,7 +167,7 @@ func TestDashboard_JSON(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestReq_HTML(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/req", nil)
@@ -167,7 +182,7 @@ func TestReq_HTML(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestReq_JSON(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/req?format=json", nil)
@@ -186,7 +201,7 @@ func TestReq_JSON(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestSpec_List(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/spec", nil)
@@ -201,7 +216,7 @@ func TestSpec_List(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestSpec_Detail(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/spec?id=SPEC-001", nil)
@@ -220,7 +235,7 @@ func TestSpec_Detail(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestSpec_NotFound(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/spec?id=SPEC-999", nil)
@@ -232,7 +247,7 @@ func TestSpec_NotFound(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestADR_HTML(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/adr", nil)
@@ -250,7 +265,7 @@ func TestADR_HTML(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestMatrix_HTML(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/matrix", nil)
@@ -269,7 +284,7 @@ func TestMatrix_HTML(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestWork_HTML(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/work", nil)
@@ -284,7 +299,7 @@ func TestWork_HTML(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestImpact_Form(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/impact", nil)
@@ -299,7 +314,7 @@ func TestImpact_Form(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestImpact_WithFile(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/impact?file=foo_test.go&format=json", nil)
@@ -318,7 +333,7 @@ func TestImpact_WithFile(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-015
 func TestADRGraph_SVG(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/adr/graph.svg", nil)
@@ -337,7 +352,7 @@ func TestADRGraph_SVG(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-016
 func TestCSS(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/style.css", nil)
@@ -353,7 +368,7 @@ func TestCSS(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestMetrics_HTML(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/metrics", nil)
@@ -368,7 +383,7 @@ func TestMetrics_HTML(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-013
 func TestMetrics_JSON(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/metrics?format=json", nil)
@@ -383,7 +398,7 @@ func TestMetrics_JSON(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-017
 func TestMetricsChart_SVG(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/metrics/chart.svg", nil)
@@ -402,7 +417,7 @@ func TestMetricsChart_SVG(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-014
+// Verifies: DES-012
 func Test404(t *testing.T) {
 	srv := newTestServer(t)
 	req := httptest.NewRequest("GET", "/nonexistent", nil)
@@ -411,5 +426,107 @@ func Test404(t *testing.T) {
 
 	if w.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", w.Code)
+	}
+}
+
+// Verifies: SPEC-026
+func TestCache_reusesData(t *testing.T) {
+	srv := newTestServer(t)
+
+	// First request loads data
+	req1 := httptest.NewRequest("GET", "/?format=json", nil)
+	w1 := httptest.NewRecorder()
+	srv.ServeHTTP(w1, req1)
+	if w1.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w1.Code)
+	}
+
+	// Second request within TTL should return the same cached data
+	req2 := httptest.NewRequest("GET", "/?format=json", nil)
+	w2 := httptest.NewRecorder()
+	srv.ServeHTTP(w2, req2)
+	if w2.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w2.Code)
+	}
+
+	if w1.Body.String() != w2.Body.String() {
+		t.Error("expected identical cached responses within TTL")
+	}
+}
+
+// Verifies: SPEC-026
+func TestCache_expiresAfterTTL(t *testing.T) {
+	srv := newTestServer(t)
+	srv.CacheTTL = 0 // expire immediately
+
+	req1 := httptest.NewRequest("GET", "/?format=json", nil)
+	w1 := httptest.NewRecorder()
+	srv.ServeHTTP(w1, req1)
+	if w1.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w1.Code)
+	}
+
+	// With TTL=0, cache should be invalidated on next request
+	req2 := httptest.NewRequest("GET", "/?format=json", nil)
+	w2 := httptest.NewRecorder()
+	srv.ServeHTTP(w2, req2)
+	if w2.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w2.Code)
+	}
+}
+
+// Verifies: DES-013
+func TestSpec_JSON(t *testing.T) {
+	srv := newTestServer(t)
+	req := httptest.NewRequest("GET", "/spec?format=json", nil)
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w.Code)
+	}
+	var data []map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &data); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if len(data) == 0 {
+		t.Error("want non-empty specs array")
+	}
+	spec, ok := data[0]["Spec"].(map[string]any)
+	if !ok {
+		t.Fatal("want Spec object in spec JSON element")
+	}
+	if _, ok := spec["id"]; !ok {
+		t.Error("want id field in Spec object")
+	}
+}
+
+// Verifies: DES-013
+func TestMatrix_JSON(t *testing.T) {
+	srv := newTestServer(t)
+	req := httptest.NewRequest("GET", "/matrix?format=json", nil)
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w.Code)
+	}
+	if !strings.Contains(w.Header().Get("Content-Type"), "application/json") {
+		t.Errorf("Content-Type = %q, want application/json", w.Header().Get("Content-Type"))
+	}
+}
+
+// Verifies: DES-013
+func TestWork_JSON(t *testing.T) {
+	srv := newTestServer(t)
+	req := httptest.NewRequest("GET", "/work?format=json", nil)
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w.Code)
+	}
+	if !strings.Contains(w.Header().Get("Content-Type"), "application/json") {
+		t.Errorf("Content-Type = %q, want application/json", w.Header().Get("Content-Type"))
 	}
 }

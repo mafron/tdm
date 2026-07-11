@@ -1,12 +1,18 @@
+// Package web はダッシュボードの HTTP サーバを担う。
 package web
+
+// Implements: DES-012, SPEC-026, SPEC-032
 
 import (
 	"encoding/json"
 	"fmt"
 	"html/template"
+	"log"
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/mafron/tdm/internal/adr"
 	"github.com/mafron/tdm/internal/checker"
@@ -17,27 +23,36 @@ import (
 	"github.com/mafron/tdm/internal/scanner"
 )
 
+// Server はダッシュボードの HTTP ハンドラ一式を保持する。
 type Server struct {
 	root        string
 	cfg         config.Config
 	metricsFile string
 	mux         *http.ServeMux
 	tmpl        *template.Template
+
+	cacheMu   sync.Mutex
+	cacheData *projectData
+	cacheTime time.Time
+	CacheTTL  time.Duration
 }
 
 type projectData struct {
 	Ledger     *model.Ledger
 	Links      []model.TestLink
+	ImplLinks  []model.ImplLink
 	Violations []model.Violation
 	ADRs       []adr.ADR
 	ADREdges   []adr.Edge
 	Progress   *progress.Progress
 	TestedSet  map[string]bool
+	ImplSet    map[string][]string
 	SpecsByReq map[string][]model.Spec
 	ReqMap     map[string]model.Requirement
 	SpecMap    map[string]model.Spec
 }
 
+// NewServer はルーティングとテンプレートを初期化した Server を返す。
 func NewServer(root string, cfg config.Config) (*Server, error) {
 	funcMap := template.FuncMap{
 		"map": func(pairs ...any) map[string]any {
@@ -113,6 +128,7 @@ func NewServer(root string, cfg config.Config) (*Server, error) {
 		metricsFile: filepath.Join(root, "docs", "tdm-metrics.jsonl"),
 		mux:         http.NewServeMux(),
 		tmpl:        tmpl,
+		CacheTTL:    2 * time.Second,
 	}
 
 	s.mux.HandleFunc("/", s.handleDashboard)
@@ -135,18 +151,39 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) loadData() (*projectData, error) {
+	s.cacheMu.Lock()
+	defer s.cacheMu.Unlock()
+	if s.cacheData != nil && time.Since(s.cacheTime) < s.CacheTTL {
+		return s.cacheData, nil
+	}
+	data, err := s.loadDataUncached()
+	if err != nil {
+		return nil, err
+	}
+	s.cacheData = data
+	s.cacheTime = time.Now()
+	return data, nil
+}
+
+func (s *Server) loadDataUncached() (*projectData, error) {
 	l, err := ledger.Load(filepath.Join(s.root, s.cfg.SpecDir))
 	if err != nil {
 		return nil, err
 	}
 
-	scanCfg := scanner.Config{TestPatterns: s.cfg.TestPatterns}
+	scanCfg := scanner.Config{TestPatterns: s.cfg.TestPatterns, SourceDirs: s.cfg.SourceDirs}
 	links, err := scanner.CollectTestLinks(s.root, scanCfg)
 	if err != nil {
 		return nil, err
 	}
+	implLinks, sourceFiles, err := scanner.CollectImplLinks(s.root, scanCfg)
+	if err != nil {
+		return nil, err
+	}
 
-	violations := checker.Check(l, checker.Options{Root: s.root, Links: links})
+	violations := checker.Check(l, checker.Options{
+		Root: s.root, Links: links, ImplLinks: implLinks, SourceFiles: sourceFiles,
+	})
 
 	adrs, _ := adr.LoadDir(filepath.Join(s.root, s.cfg.ADRDir))
 	edges := adr.BuildGraph(adrs)
@@ -176,14 +213,23 @@ func (s *Server) loadData() (*projectData, error) {
 		specMap[sp.ID] = sp
 	}
 
+	implSet := map[string][]string{}
+	for _, link := range implLinks {
+		for _, id := range link.SpecIDs {
+			implSet[id] = append(implSet[id], link.File)
+		}
+	}
+
 	return &projectData{
 		Ledger:     l,
 		Links:      links,
+		ImplLinks:  implLinks,
 		Violations: violations,
 		ADRs:       adrs,
 		ADREdges:   edges,
 		Progress:   prog,
 		TestedSet:  testedSet,
+		ImplSet:    implSet,
 		SpecsByReq: specsByReq,
 		ReqMap:     reqMap,
 		SpecMap:    specMap,
@@ -194,7 +240,9 @@ func (s *Server) respondJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
-	enc.Encode(v)
+	if err := enc.Encode(v); err != nil {
+		log.Printf("respondJSON: %v", err)
+	}
 }
 
 func (s *Server) renderTemplate(w http.ResponseWriter, name string, data any) {

@@ -74,9 +74,11 @@ func TestAnalyze_designRef(t *testing.T) {
 			{ID: "REQ-F-001", Title: "Req 1", Status: "active"},
 		},
 		Specs: []model.Spec{
-			{ID: "SPEC-001", Title: "Spec 1", Verify: "test", Status: "implemented",
+			{
+				ID: "SPEC-001", Title: "Spec 1", Verify: "test", Status: "implemented",
 				Requirements: []string{"REQ-F-001"},
-				DesignRef:    model.RefList{"docs/design/arch.md#Overview"}},
+				DesignRef:    model.RefList{"docs/design/arch.md#Overview"},
+			},
 		},
 	}
 
@@ -90,14 +92,20 @@ func TestAnalyze_designRef(t *testing.T) {
 func TestAnalyze_reqSourceReverse(t *testing.T) {
 	ledger := &model.Ledger{
 		Requirements: []model.Requirement{
-			{ID: "REQ-F-001", Title: "Req 1", Status: "active",
-				Source: model.RefList{"docs/design/plan.md#Phase 1"}},
+			{
+				ID: "REQ-F-001", Title: "Req 1", Status: "active",
+				Source: model.RefList{"docs/design/plan.md#Phase 1"},
+			},
 		},
 		Specs: []model.Spec{
-			{ID: "SPEC-001", Title: "Spec 1", Verify: "test", Status: "implemented",
-				Requirements: []string{"REQ-F-001"}},
-			{ID: "SPEC-002", Title: "Spec 2", Verify: "test", Status: "implemented",
-				Requirements: []string{"REQ-F-001"}},
+			{
+				ID: "SPEC-001", Title: "Spec 1", Verify: "test", Status: "implemented",
+				Requirements: []string{"REQ-F-001"},
+			},
+			{
+				ID: "SPEC-002", Title: "Spec 2", Verify: "test", Status: "implemented",
+				Requirements: []string{"REQ-F-001"},
+			},
 		},
 	}
 
@@ -119,9 +127,11 @@ func TestAnalyze_dedup(t *testing.T) {
 			{ID: "REQ-F-001", Title: "Req 1", Status: "active"},
 		},
 		Specs: []model.Spec{
-			{ID: "SPEC-001", Title: "Spec 1", Verify: "test", Status: "implemented",
+			{
+				ID: "SPEC-001", Title: "Spec 1", Verify: "test", Status: "implemented",
 				Requirements: []string{"REQ-F-001"},
-				DesignRef:    model.RefList{"internal/foo.go"}},
+				DesignRef:    model.RefList{"internal/foo.go"},
+			},
 		},
 	}
 	links := []model.TestLink{

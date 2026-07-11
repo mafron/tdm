@@ -1,4 +1,7 @@
+// Package config は .tdm.yaml の読み込みと既定値を担う。
 package config
+
+// Implements: SPEC-015
 
 import (
 	"os"

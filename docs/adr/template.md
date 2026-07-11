@@ -4,6 +4,7 @@ phase: current
 depends-on:
 supersedes:
 see-also:
+enforces:
 ---
 
 # ADR-NNNN: <title>

@@ -1,4 +1,7 @@
+// tdm は REQ/SPEC/DES と実装・テストのトレーサビリティを管理する CLI。
 package main
+
+// Implements: DES-001, SPEC-025
 
 import (
 	"encoding/json"
@@ -8,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/mafron/tdm/internal/adr"
 	"github.com/mafron/tdm/internal/adrlint"
 	"github.com/mafron/tdm/internal/checker"
 	"github.com/mafron/tdm/internal/config"
@@ -15,6 +19,8 @@ import (
 	"github.com/mafron/tdm/internal/model"
 	"github.com/mafron/tdm/internal/scanner"
 )
+
+var version = "dev"
 
 const (
 	exitOK         = 0
@@ -58,20 +64,20 @@ func run(args []string, out, errOut io.Writer) int {
 	case "serve":
 		return cmdServe(args[1:], out, errOut)
 	case "version":
-		fmt.Fprintln(out, "tdm 0.1.0")
+		_, _ = fmt.Fprintf(out, "tdm %s\n", version)
 		return exitOK
 	case "help", "-h", "--help":
 		printUsage(out)
 		return exitOK
 	default:
-		fmt.Fprintf(errOut, "tdm: unknown command %q\n", args[0])
+		_, _ = fmt.Fprintf(errOut, "tdm: unknown command %q\n", args[0])
 		printUsage(errOut)
 		return exitError
 	}
 }
 
 func printUsage(w io.Writer) {
-	fmt.Fprintln(w, `Usage: tdm <command> [options]
+	_, _ = fmt.Fprintln(w, `Usage: tdm <command> [options]
 
 Commands:
   (no command)   Dashboard (project health summary)
@@ -125,7 +131,7 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 
 	rootDir, cfg, err := resolveConfig(*root)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm check: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm check: %v\n", err)
 		return exitError
 	}
 	sd := cfg.SpecDir
@@ -135,32 +141,58 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 
 	l, err := ledger.Load(filepath.Join(rootDir, sd))
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm check: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm check: %v\n", err)
 		return exitError
 	}
 
-	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns}
+	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns, SourceDirs: cfg.SourceDirs}
 	links, err := scanner.CollectTestLinks(rootDir, scanCfg)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm check: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm check: %v\n", err)
+		return exitError
+	}
+	implLinks, sourceFiles, err := scanner.CollectImplLinks(rootDir, scanCfg)
+	if err != nil {
+		_, _ = fmt.Fprintf(errOut, "tdm check: %v\n", err)
 		return exitError
 	}
 
 	violations := checker.Check(l, checker.Options{
-		Strict: *strict,
-		Root:   rootDir,
-		Links:  links,
+		Strict:      *strict,
+		Root:        rootDir,
+		Links:       links,
+		ImplLinks:   implLinks,
+		SourceFiles: sourceFiles,
+		ADRs:        loadADRs(rootDir, cfg),
 	})
-	if len(violations) == 0 {
-		fmt.Fprintf(out, "tdm check OK (%d requirements, %d specs, %d test links)\n",
-			len(l.Requirements), len(l.Specs), len(links))
+	errors := 0
+	for _, v := range violations {
+		if v.Severity == model.SeverityWarning {
+			_, _ = fmt.Fprintf(out, "warning: %s: %s: %s\n", v.Type, v.ID, v.Detail)
+		} else {
+			errors++
+			_, _ = fmt.Fprintf(out, "%s: %s: %s\n", v.Type, v.ID, v.Detail)
+		}
+	}
+	if errors == 0 {
+		_, _ = fmt.Fprintf(out, "tdm check OK (%d requirements, %d specs, %d designs, %d test links, %d impl links)\n",
+			len(l.Requirements), len(l.Specs), len(l.Designs), len(links), len(implLinks))
+		if warnings := len(violations) - errors; warnings > 0 {
+			_, _ = fmt.Fprintf(out, "%d warning(s)\n", warnings)
+		}
 		return exitOK
 	}
-	for _, v := range violations {
-		fmt.Fprintf(out, "%s: %s: %s\n", v.Type, v.ID, v.Detail)
-	}
-	fmt.Fprintf(out, "tdm check FAILED: %d violation(s)\n", len(violations))
+	_, _ = fmt.Fprintf(out, "tdm check FAILED: %d violation(s)\n", errors)
 	return exitViolations
+}
+
+// loadADRs は enforces 検証用に ADR を読み込む。ディレクトリ不在などは空扱い。
+func loadADRs(rootDir string, cfg config.Config) []adr.ADR {
+	adrs, err := adr.LoadDir(filepath.Join(rootDir, cfg.ADRDir))
+	if err != nil {
+		return nil
+	}
+	return adrs
 }
 
 func cmdLintADR(args []string, out, errOut io.Writer) int {
@@ -173,7 +205,7 @@ func cmdLintADR(args []string, out, errOut io.Writer) int {
 
 	rootDir, cfg, err := resolveConfig(*root)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm lint-adr: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm lint-adr: %v\n", err)
 		return exitError
 	}
 	ad := cfg.ADRDir
@@ -184,28 +216,28 @@ func cmdLintADR(args []string, out, errOut io.Writer) int {
 
 	allowlist, err := adrlint.LoadAllowlist(filepath.Join(dir, ".lint-allowlist"))
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm lint-adr: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm lint-adr: %v\n", err)
 		return exitError
 	}
 
 	violations, err := adrlint.LintDir(dir, allowlist)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm lint-adr: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm lint-adr: %v\n", err)
 		return exitError
 	}
 
 	errors := 0
 	for _, v := range violations {
-		fmt.Fprintln(out, v)
+		_, _ = fmt.Fprintln(out, v)
 		if !v.Warning {
 			errors++
 		}
 	}
 	if errors == 0 {
-		fmt.Fprintf(out, "tdm lint-adr OK (%d files checked)\n", countADRFiles(dir))
+		_, _ = fmt.Fprintf(out, "tdm lint-adr OK (%d files checked)\n", countADRFiles(dir))
 		return exitOK
 	}
-	fmt.Fprintf(out, "tdm lint-adr FAILED: %d error(s)\n", errors)
+	_, _ = fmt.Fprintf(out, "tdm lint-adr FAILED: %d error(s)\n", errors)
 	return exitViolations
 }
 
@@ -218,43 +250,55 @@ func cmdJSON(args []string, out, errOut io.Writer) int {
 
 	rootDir, cfg, err := resolveConfig(*root)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm json: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm json: %v\n", err)
 		return exitError
 	}
 
 	l, err := ledger.Load(filepath.Join(rootDir, cfg.SpecDir))
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm json: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm json: %v\n", err)
 		return exitError
 	}
 
-	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns}
+	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns, SourceDirs: cfg.SourceDirs}
 	links, err := scanner.CollectTestLinks(rootDir, scanCfg)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm json: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm json: %v\n", err)
+		return exitError
+	}
+	implLinks, sourceFiles, err := scanner.CollectImplLinks(rootDir, scanCfg)
+	if err != nil {
+		_, _ = fmt.Fprintf(errOut, "tdm json: %v\n", err)
 		return exitError
 	}
 
-	violations := checker.Check(l, checker.Options{Root: rootDir, Links: links})
+	violations := checker.Check(l, checker.Options{
+		Root: rootDir, Links: links, ImplLinks: implLinks, SourceFiles: sourceFiles,
+		ADRs: loadADRs(rootDir, cfg),
+	})
 
 	data := struct {
 		Requirements []model.Requirement `json:"requirements"`
 		Specs        []model.Spec        `json:"specs"`
+		Designs      []model.Design      `json:"designs"`
 		ReviewItems  []model.ReviewItem  `json:"review_items"`
 		TestLinks    []model.TestLink    `json:"test_links"`
+		ImplLinks    []model.ImplLink    `json:"impl_links"`
 		Violations   []model.Violation   `json:"violations"`
 	}{
 		Requirements: l.Requirements,
 		Specs:        l.Specs,
+		Designs:      l.Designs,
 		ReviewItems:  l.ReviewItems,
 		TestLinks:    links,
+		ImplLinks:    implLinks,
 		Violations:   violations,
 	}
 
 	enc := json.NewEncoder(out)
 	enc.SetIndent("", "  ")
 	if err := enc.Encode(data); err != nil {
-		fmt.Fprintf(errOut, "tdm json: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm json: %v\n", err)
 		return exitError
 	}
 	return exitOK
@@ -263,24 +307,32 @@ func cmdJSON(args []string, out, errOut io.Writer) int {
 func cmdDashboard(out, errOut io.Writer) int {
 	rootDir, cfg, err := resolveConfig("")
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm: %v\n", err)
 		return exitError
 	}
 
 	l, err := ledger.Load(filepath.Join(rootDir, cfg.SpecDir))
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm: %v\n", err)
 		return exitError
 	}
 
-	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns}
+	scanCfg := scanner.Config{TestPatterns: cfg.TestPatterns, SourceDirs: cfg.SourceDirs}
 	links, err := scanner.CollectTestLinks(rootDir, scanCfg)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm: %v\n", err)
+		return exitError
+	}
+	implLinks, sourceFiles, err := scanner.CollectImplLinks(rootDir, scanCfg)
+	if err != nil {
+		_, _ = fmt.Fprintf(errOut, "tdm: %v\n", err)
 		return exitError
 	}
 
-	violations := checker.Check(l, checker.Options{Root: rootDir, Links: links})
+	violations := checker.Check(l, checker.Options{
+		Root: rootDir, Links: links, ImplLinks: implLinks, SourceFiles: sourceFiles,
+		ADRs: loadADRs(rootDir, cfg),
+	})
 
 	activeReqs := 0
 	coveredReqs := 0
@@ -320,24 +372,28 @@ func cmdDashboard(out, errOut io.Writer) int {
 		}
 	}
 
-	fmt.Fprintln(out, "=== TDM Project Dashboard ===")
-	fmt.Fprintln(out)
-	fmt.Fprintf(out, "Requirements:  %d active, %d/%d covered (%.0f%%)\n",
+	_, _ = fmt.Fprintln(out, "=== TDM Project Dashboard ===")
+	_, _ = fmt.Fprintln(out)
+	_, _ = fmt.Fprintf(out, "Requirements:  %d active, %d/%d covered (%.0f%%)\n",
 		activeReqs, coveredReqs, activeReqs, pct(coveredReqs, activeReqs))
-	fmt.Fprintf(out, "Specs:         %d total, %d implemented, %d planned\n",
+	_, _ = fmt.Fprintf(out, "Specs:         %d total, %d implemented, %d planned\n",
 		len(l.Specs), implementedSpecs, len(l.Specs)-implementedSpecs)
-	fmt.Fprintf(out, "Test coverage: %d/%d testable specs verified (%.0f%%)\n",
+	_, _ = fmt.Fprintf(out, "Test coverage: %d/%d testable specs verified (%.0f%%)\n",
 		testedSpecs, testableSpecs, pct(testedSpecs, testableSpecs))
-	fmt.Fprintf(out, "Test links:    %d\n", len(links))
-	fmt.Fprintf(out, "Review items:  %d\n", len(l.ReviewItems))
+	_, _ = fmt.Fprintf(out, "Test links:    %d\n", len(links))
+	_, _ = fmt.Fprintf(out, "Review items:  %d\n", len(l.ReviewItems))
 
 	if len(violations) > 0 {
-		fmt.Fprintf(out, "\nViolations:    %d\n", len(violations))
+		_, _ = fmt.Fprintf(out, "\nViolations:    %d\n", len(violations))
 		for _, v := range violations {
-			fmt.Fprintf(out, "  %s: %s: %s\n", v.Type, v.ID, v.Detail)
+			if v.Severity == model.SeverityWarning {
+				_, _ = fmt.Fprintf(out, "  warning: %s: %s: %s\n", v.Type, v.ID, v.Detail)
+			} else {
+				_, _ = fmt.Fprintf(out, "  %s: %s: %s\n", v.Type, v.ID, v.Detail)
+			}
 		}
 	} else {
-		fmt.Fprintln(out, "\nHealth:        OK (no violations)")
+		_, _ = fmt.Fprintln(out, "\nHealth:        OK (no violations)")
 	}
 
 	return exitOK

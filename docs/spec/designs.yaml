@@ -1,0 +1,107 @@
+# Design ledger: decomposes coarse specs into per-file design units (ADR-0007).
+designs:
+  # --- SPEC-020: CLI command dispatch ---
+
+  - id: DES-001
+    title: Command dispatch, check, lint-adr, json, dashboard
+    spec: SPEC-020
+    verify: test
+    status: implemented
+
+  - id: DES-002
+    title: adr command (list, detail, graph)
+    spec: SPEC-020
+    verify: test
+    status: implemented
+
+  - id: DES-003
+    title: impact command (change impact analysis)
+    spec: SPEC-020
+    verify: test
+    status: implemented
+
+  - id: DES-004
+    title: init command (project bootstrap)
+    spec: SPEC-020
+    verify: test
+    status: implemented
+
+  - id: DES-005
+    title: lint-work command (work package validation)
+    spec: SPEC-020
+    verify: test
+    status: implemented
+
+  - id: DES-006
+    title: matrix command (traceability matrix)
+    spec: SPEC-020
+    verify: test
+    status: implemented
+
+  - id: DES-007
+    title: req command (requirement browsing)
+    spec: SPEC-020
+    verify: test
+    status: implemented
+
+  - id: DES-008
+    title: serve command (web server startup)
+    spec: SPEC-020
+    verify: test
+    status: implemented
+
+  - id: DES-009
+    title: snapshot command (metrics JSONL)
+    spec: SPEC-020
+    verify: test
+    status: implemented
+
+  - id: DES-010
+    title: spec command (spec browsing)
+    spec: SPEC-020
+    verify: test
+    status: implemented
+
+  - id: DES-011
+    title: work command (work package browsing)
+    spec: SPEC-020
+    verify: test
+    status: implemented
+
+  # --- SPEC-014: Web dashboard endpoints ---
+
+  - id: DES-012
+    title: Web server, routing, and data loading
+    spec: SPEC-014
+    verify: test
+    status: implemented
+
+  - id: DES-013
+    title: HTTP handlers (HTML and JSON endpoints)
+    spec: SPEC-014
+    verify: test
+    status: implemented
+
+  - id: DES-014
+    title: HTML templates
+    spec: SPEC-014
+    verify: test
+    status: implemented
+
+  - id: DES-015
+    title: ADR relation graph SVG rendering
+    spec: SPEC-014
+    verify: test
+    status: implemented
+
+  - id: DES-016
+    title: Dashboard stylesheet
+    spec: SPEC-014
+    verify: test
+    status: implemented
+
+  - id: DES-017
+    title: Metrics history chart SVG rendering
+    spec: SPEC-014
+    verify: test
+    status: implemented

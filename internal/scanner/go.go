@@ -1,5 +1,7 @@
 package scanner
 
+// Implements: SPEC-009, SPEC-022, SPEC-023, SPEC-024
+
 import (
 	"go/ast"
 	"go/parser"
@@ -82,23 +84,20 @@ func extractVerifiesFromDoc(doc *ast.CommentGroup) []string {
 	if doc == nil {
 		return nil
 	}
+	var ids []string
 	for _, c := range doc.List {
 		text := strings.TrimSpace(strings.TrimPrefix(c.Text, "//"))
 		m := astVerifiesPattern.FindStringSubmatch(text)
 		if m == nil {
 			continue
 		}
-		var ids []string
 		for _, id := range strings.Split(m[1], ",") {
 			if id = strings.TrimSpace(id); id != "" {
 				ids = append(ids, id)
 			}
 		}
-		if len(ids) > 0 {
-			return ids
-		}
 	}
-	return nil
+	return ids
 }
 
 func extractSubtests(fn *ast.FuncDecl) []string {

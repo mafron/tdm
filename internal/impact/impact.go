@@ -1,4 +1,7 @@
+// Package impact は変更ファイルからの影響範囲分析を担う。
 package impact
+
+// Implements: SPEC-011
 
 import (
 	"path/filepath"

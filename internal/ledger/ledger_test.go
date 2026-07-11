@@ -9,7 +9,7 @@ import (
 
 func writeYAML(t *testing.T, dir, name, content string) {
 	t.Helper()
-	os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644)
+	_ = os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600)
 }
 
 const validReqs = `
@@ -84,6 +84,88 @@ func TestLoad_missingReviewItems(t *testing.T) {
 	}
 	if len(l.ReviewItems) != 0 {
 		t.Errorf("want 0 review items, got %d", len(l.ReviewItems))
+	}
+}
+
+// Verifies: SPEC-033
+func TestLoad_withDesigns(t *testing.T) {
+	dir := t.TempDir()
+	writeYAML(t, dir, "requirements.yaml", validReqs)
+	writeYAML(t, dir, "specs.yaml", validSpecs)
+	writeYAML(t, dir, "designs.yaml", `
+designs:
+  - id: DES-001
+    title: Test design
+    spec: SPEC-001
+    verify: test
+    status: implemented
+`)
+
+	l, err := Load(dir)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if len(l.Designs) != 1 {
+		t.Fatalf("want 1 design, got %d", len(l.Designs))
+	}
+	d := l.Designs[0]
+	if d.ID != "DES-001" || d.Spec != "SPEC-001" || d.Verify != "test" || d.Status != "implemented" {
+		t.Errorf("unexpected design: %+v", d)
+	}
+}
+
+// Verifies: SPEC-033
+func TestLoad_missingDesigns(t *testing.T) {
+	dir := t.TempDir()
+	writeYAML(t, dir, "requirements.yaml", validReqs)
+	writeYAML(t, dir, "specs.yaml", validSpecs)
+
+	l, err := Load(dir)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if len(l.Designs) != 0 {
+		t.Errorf("want 0 designs, got %d", len(l.Designs))
+	}
+}
+
+// Verifies: SPEC-033
+func TestLoad_invalidDesignVerify(t *testing.T) {
+	dir := t.TempDir()
+	writeYAML(t, dir, "requirements.yaml", validReqs)
+	writeYAML(t, dir, "specs.yaml", validSpecs)
+	writeYAML(t, dir, "designs.yaml", `
+designs:
+  - id: DES-001
+    title: Test design
+    spec: SPEC-001
+    verify: none
+    status: implemented
+`)
+
+	_, err := Load(dir)
+	if err == nil || !strings.Contains(err.Error(), "invalid verify") {
+		t.Fatalf("want invalid verify error, got %v", err)
+	}
+}
+
+// Verifies: SPEC-033
+func TestLoad_invalidDesignStatus(t *testing.T) {
+	dir := t.TempDir()
+	writeYAML(t, dir, "requirements.yaml", validReqs)
+	writeYAML(t, dir, "specs.yaml", validSpecs)
+	writeYAML(t, dir, "designs.yaml", `
+designs:
+  - id: DES-001
+    title: Test design
+    spec: SPEC-001
+    verify: test
+    status: done
+`)
+
+	_, err := Load(dir)
+	if err == nil || !strings.Contains(err.Error(), "invalid status") {
+		t.Fatalf("want invalid status error, got %v", err)
 	}
 }
 

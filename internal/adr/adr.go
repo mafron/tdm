@@ -1,4 +1,7 @@
+// Package adr は ADR ファイルのパースと関係グラフ構築を担う。
 package adr
+
+// Implements: SPEC-019, SPEC-036
 
 import (
 	"fmt"
@@ -22,6 +25,7 @@ type ADR struct {
 	DependsOn    []string
 	Supersedes   []string
 	SeeAlso      []string
+	Enforces     []string
 	BodySections []Section
 }
 
@@ -37,12 +41,12 @@ type frontmatter struct {
 	DependsOn     interface{} `yaml:"depends-on"`
 	Supersedes    interface{} `yaml:"supersedes"`
 	SeeAlso       interface{} `yaml:"see-also"`
+	Enforces      interface{} `yaml:"enforces"`
 }
 
 var (
 	fileNumRe = regexp.MustCompile(`^(\d{4})-.+\.md$`)
 	titleRe   = regexp.MustCompile(`^# ADR-\d{4}: (.+)$`)
-	statusRe  = regexp.MustCompile(`^(Proposed|Accepted|Deprecated|Superseded by ADR-\d{4})$`)
 )
 
 // LoadDir は dir 直下の ADR ファイルを読み込む。
@@ -76,7 +80,7 @@ func parseADR(dir, name string) (ADR, error) {
 
 	a := ADR{Slug: name}
 	if m := fileNumRe.FindStringSubmatch(name); m != nil {
-		fmt.Sscanf(m[1], "%d", &a.Number)
+		_, _ = fmt.Sscanf(m[1], "%d", &a.Number)
 	}
 
 	content := string(data)
@@ -100,6 +104,7 @@ func parseADR(dir, name string) (ADR, error) {
 			a.DependsOn = toStringSlice(fm.DependsOn)
 			a.Supersedes = toStringSlice(fm.Supersedes)
 			a.SeeAlso = toStringSlice(fm.SeeAlso)
+			a.Enforces = toIDList(fm.Enforces)
 		}
 		lines = lines[fmEnd+1:]
 	}
@@ -169,6 +174,20 @@ func toStringSlice(v interface{}) []string {
 	return nil
 }
 
+// toIDList はスカラー/リストの frontmatter 値を個々の ID に分解する。
+// スカラーは "SPEC-001, DES-002" のようなカンマ区切りを許容する。
+func toIDList(v interface{}) []string {
+	var out []string
+	for _, s := range toStringSlice(v) {
+		for _, id := range strings.Split(s, ",") {
+			if id = strings.TrimSpace(id); id != "" {
+				out = append(out, id)
+			}
+		}
+	}
+	return out
+}
+
 // Edge は ADR 間の関係。
 type Edge struct {
 	From     int
@@ -185,7 +204,7 @@ func BuildGraph(adrs []ADR) []Edge {
 			for _, ref := range refs {
 				if m := numRe.FindStringSubmatch(ref); m != nil {
 					var to int
-					fmt.Sscanf(m[1], "%d", &to)
+					_, _ = fmt.Sscanf(m[1], "%d", &to)
 					edges = append(edges, Edge{From: a.Number, To: to, Relation: rel})
 				}
 			}

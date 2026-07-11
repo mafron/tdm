@@ -1,5 +1,7 @@
 package main
 
+// Implements: DES-011
+
 import (
 	"flag"
 	"fmt"
@@ -18,13 +20,13 @@ func cmdWork(args []string, out, errOut io.Writer) int {
 
 	rootDir, cfg, err := resolveConfig(*root)
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm work: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm work: %v\n", err)
 		return exitError
 	}
 
 	prog, err := progress.LoadFromWorkDir(filepath.Join(rootDir, cfg.WorkDir))
 	if err != nil {
-		fmt.Fprintf(errOut, "tdm work: %v\n", err)
+		_, _ = fmt.Fprintf(errOut, "tdm work: %v\n", err)
 		return exitError
 	}
 
@@ -38,12 +40,12 @@ func cmdWork(args []string, out, errOut io.Writer) int {
 
 func cmdWorkList(prog *progress.Progress, out io.Writer) int {
 	if len(prog.Works) == 0 {
-		fmt.Fprintln(out, "No work packages found.")
+		_, _ = fmt.Fprintln(out, "No work packages found.")
 		return exitOK
 	}
 
-	fmt.Fprintln(out, "=== Work Packages ===")
-	fmt.Fprintln(out)
+	_, _ = fmt.Fprintln(out, "=== Work Packages ===")
+	_, _ = fmt.Fprintln(out)
 	for _, w := range prog.Works {
 		completed := w.CompletedTasks()
 		total := len(w.Tasks)
@@ -52,7 +54,7 @@ func cmdWorkList(prog *progress.Progress, out io.Writer) int {
 		if w.Status != "" && w.Status != "in-progress" {
 			statusMark = "+"
 		}
-		fmt.Fprintf(out, "[%s] %-30s %s %d/%d  %s\n",
+		_, _ = fmt.Fprintf(out, "[%s] %-30s %s %d/%d  %s\n",
 			statusMark, w.Name, bar, completed, total, w.Status)
 	}
 	return exitOK
@@ -67,24 +69,24 @@ func cmdWorkDetail(prog *progress.Progress, name string, out, errOut io.Writer) 
 		}
 	}
 	if found == nil {
-		fmt.Fprintf(errOut, "tdm work: work package %q not found\n", name)
+		_, _ = fmt.Fprintf(errOut, "tdm work: work package %q not found\n", name)
 		return exitError
 	}
 
-	fmt.Fprintf(out, "=== %s ===\n", found.Name)
-	fmt.Fprintf(out, "Branch: %s\n", found.Branch)
-	fmt.Fprintf(out, "Status: %s\n", found.Status)
-	fmt.Fprintf(out, "Tasks:  %d/%d completed\n", found.CompletedTasks(), len(found.Tasks))
-	fmt.Fprintln(out)
+	_, _ = fmt.Fprintf(out, "=== %s ===\n", found.Name)
+	_, _ = fmt.Fprintf(out, "Branch: %s\n", found.Branch)
+	_, _ = fmt.Fprintf(out, "Status: %s\n", found.Status)
+	_, _ = fmt.Fprintf(out, "Tasks:  %d/%d completed\n", found.CompletedTasks(), len(found.Tasks))
+	_, _ = fmt.Fprintln(out)
 
 	for _, t := range found.Tasks {
 		mark := "[ ]"
 		if t.Status != "" && t.Status != "pending" {
 			mark = "[x]"
 		}
-		fmt.Fprintf(out, "  %s %s  %s\n", mark, t.ID, t.Title)
+		_, _ = fmt.Fprintf(out, "  %s %s  %s\n", mark, t.ID, t.Title)
 		if t.Status != "" && t.Status != "pending" && t.Status != "completed" {
-			fmt.Fprintf(out, "      %s\n", truncate(t.Status, 70))
+			_, _ = fmt.Fprintf(out, "      %s\n", truncate(t.Status, 70))
 		}
 	}
 	return exitOK

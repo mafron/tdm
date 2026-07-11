@@ -1,5 +1,7 @@
 package web
 
+// Implements: DES-017
+
 import (
 	"fmt"
 	"math"
@@ -9,7 +11,7 @@ import (
 	"github.com/mafron/tdm/internal/snapshot"
 )
 
-func (s *Server) handleMetricsChart(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleMetricsChart(w http.ResponseWriter, _ *http.Request) {
 	snapshots, err := snapshot.LoadAll(s.metricsFile)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
@@ -17,7 +19,7 @@ func (s *Server) handleMetricsChart(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "image/svg+xml")
-	w.Write([]byte(renderMetricsChartSVG(snapshots)))
+	_, _ = w.Write([]byte(renderMetricsChartSVG(snapshots)))
 }
 
 func renderMetricsChartSVG(snapshots []snapshot.Snapshot) string {
@@ -95,7 +97,7 @@ func renderMetricsChartSVG(snapshots []snapshot.Snapshot) string {
 	sb.WriteString(`.dot { r: 3; }`)
 	sb.WriteString(`</style>`)
 
-	sb.WriteString(fmt.Sprintf(`<text class="title" x="%d" y="18" text-anchor="middle">Project Health Trend</text>`, chartW/2))
+	fmt.Fprintf(&sb, `<text class="title" x="%d" y="18" text-anchor="middle">Project Health Trend</text>`, chartW/2)
 
 	// Y-axis gridlines and labels (0%, 25%, 50%, 75%, 100%)
 	for _, pct := range []int{0, 25, 50, 75, 100} {

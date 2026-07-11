@@ -1,5 +1,7 @@
 package web
 
+// Implements: DES-015
+
 import (
 	"fmt"
 	"math"
@@ -10,7 +12,7 @@ import (
 	"github.com/mafron/tdm/internal/adr"
 )
 
-func (s *Server) handleADRGraph(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleADRGraph(w http.ResponseWriter, _ *http.Request) {
 	adrs, err := adr.LoadDir(filepath.Join(s.root, s.cfg.ADRDir))
 	if err != nil {
 		http.Error(w, err.Error(), 500)
@@ -19,7 +21,7 @@ func (s *Server) handleADRGraph(w http.ResponseWriter, r *http.Request) {
 	edges := adr.BuildGraph(adrs)
 
 	w.Header().Set("Content-Type", "image/svg+xml")
-	w.Write([]byte(renderADRGraphSVG(adrs, edges)))
+	_, _ = w.Write([]byte(renderADRGraphSVG(adrs, edges)))
 }
 
 func renderADRGraphSVG(adrs []adr.ADR, edges []adr.Edge) string {
@@ -28,13 +30,13 @@ func renderADRGraphSVG(adrs []adr.ADR, edges []adr.Edge) string {
 	}
 
 	const (
-		nodeW    = 180
-		nodeH    = 40
-		colGap   = 60
-		rowGap   = 30
-		padX     = 40
-		padY     = 40
-		perRow   = 5
+		nodeW  = 180
+		nodeH  = 40
+		colGap = 60
+		rowGap = 30
+		padX   = 40
+		padY   = 40
+		perRow = 5
 	)
 
 	numMap := map[int]int{}

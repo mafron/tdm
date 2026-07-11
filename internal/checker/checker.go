@@ -1,19 +1,26 @@
+// Package checker は台帳とスキャン結果に対するインバリアント検査を担う。
 package checker
+
+// Implements: SPEC-001, SPEC-002, SPEC-003, SPEC-004, SPEC-005, SPEC-006, SPEC-007, SPEC-008, SPEC-027, SPEC-029, SPEC-030, SPEC-031, SPEC-034, SPEC-035
 
 import (
 	"fmt"
 	"regexp"
 	"strings"
 
+	"github.com/mafron/tdm/internal/adr"
 	"github.com/mafron/tdm/internal/model"
 	"github.com/mafron/tdm/internal/refs"
 )
 
 // Options は Check の動作オプション。
 type Options struct {
-	Strict bool              // untested-spec を status=planned にも適用
-	Root   string            // 参照解決の基準となるリポジトリルート
-	Links  []model.TestLink  // 収集済みのテスト紐づけ
+	Strict      bool             // untested-spec/-design を planned にも適用し design-bypass を検出
+	Root        string           // 参照解決の基準となるリポジトリルート
+	Links       []model.TestLink // 収集済みのテスト紐づけ
+	ImplLinks   []model.ImplLink // 収集済みの実装紐づけ
+	SourceFiles []string         // スキャンされた全ソースファイル（相対パス）
+	ADRs        []adr.ADR        // enforces 検証用の ADR 一覧
 }
 
 // Check は台帳とテスト紐づけに対して全違反検査を実行する。
@@ -26,8 +33,181 @@ func Check(l *model.Ledger, opts Options) []model.Violation {
 	vs = append(vs, checkManualWithoutProcedure(l)...)
 	vs = append(vs, checkUntestedSpec(l, opts)...)
 	vs = append(vs, checkDanglingTestRef(l, opts.Links)...)
+	vs = append(vs, checkDanglingImplRef(l, opts.ImplLinks)...)
+	vs = append(vs, checkUnimplementedSpec(l, opts)...)
+	vs = append(vs, checkUnlinkedSource(opts)...)
+	vs = append(vs, checkOrphanDesign(l)...)
+	vs = append(vs, checkUntestedDesign(l, opts)...)
+	vs = append(vs, checkUnimplementedDesign(l, opts)...)
+	vs = append(vs, checkGranularityGap(l, opts)...)
+	vs = append(vs, checkDesignBypass(l, opts)...)
+	vs = append(vs, checkADRDanglingEnforces(l, opts.ADRs)...)
 	if opts.Root != "" {
 		vs = append(vs, checkBrokenDesignRef(l, opts.Root)...)
+	}
+	return vs
+}
+
+// specsWithDesigns は DES を1件以上持つ SPEC の ID 集合を返す。
+func specsWithDesigns(l *model.Ledger) map[string]bool {
+	out := map[string]bool{}
+	for _, d := range l.Designs {
+		if d.Spec != "" {
+			out[d.Spec] = true
+		}
+	}
+	return out
+}
+
+// ledgerIDs は specs と designs を合わせた有効 ID 集合を返す。
+func ledgerIDs(l *model.Ledger) map[string]bool {
+	ids := map[string]bool{}
+	for _, s := range l.Specs {
+		ids[s.ID] = true
+	}
+	for _, d := range l.Designs {
+		ids[d.ID] = true
+	}
+	return ids
+}
+
+func checkOrphanDesign(l *model.Ledger) []model.Violation {
+	specIDs := map[string]bool{}
+	for _, s := range l.Specs {
+		specIDs[s.ID] = true
+	}
+	var vs []model.Violation
+	for _, d := range l.Designs {
+		switch {
+		case d.Spec == "":
+			vs = append(vs, model.Violation{
+				Type:   "orphan-design",
+				ID:     d.ID,
+				Detail: "spec is empty",
+			})
+		case !specIDs[d.Spec]:
+			vs = append(vs, model.Violation{
+				Type:   "orphan-design",
+				ID:     d.ID,
+				Detail: fmt.Sprintf("references unknown spec %s", d.Spec),
+			})
+		}
+	}
+	return vs
+}
+
+func checkUntestedDesign(l *model.Ledger, opts Options) []model.Violation {
+	tested := map[string]bool{}
+	for _, link := range opts.Links {
+		for _, id := range link.SpecIDs {
+			tested[id] = true
+		}
+	}
+	var vs []model.Violation
+	for _, d := range l.Designs {
+		if d.Verify != "test" || tested[d.ID] {
+			continue
+		}
+		if d.Status == "implemented" || (opts.Strict && d.Status == "planned") {
+			vs = append(vs, model.Violation{
+				Type:   "untested-design",
+				ID:     d.ID,
+				Detail: fmt.Sprintf("verify=test status=%s but no test function has a Verifies directive for it", d.Status),
+			})
+		}
+	}
+	return vs
+}
+
+func checkUnimplementedDesign(l *model.Ledger, opts Options) []model.Violation {
+	if len(opts.ImplLinks) == 0 && len(opts.SourceFiles) == 0 {
+		return nil
+	}
+	implemented := map[string]bool{}
+	for _, link := range opts.ImplLinks {
+		for _, id := range link.SpecIDs {
+			implemented[id] = true
+		}
+	}
+	var vs []model.Violation
+	for _, d := range l.Designs {
+		if d.Status != "implemented" || implemented[d.ID] {
+			continue
+		}
+		vs = append(vs, model.Violation{
+			Type:   "unimplemented-design",
+			ID:     d.ID,
+			Detail: "status=implemented but no source file has an Implements directive for it",
+		})
+	}
+	return vs
+}
+
+// granularityGapThreshold は DES 分解を促す SPEC 直接実装ファイル数の下限。
+const granularityGapThreshold = 3
+
+func checkGranularityGap(l *model.Ledger, opts Options) []model.Violation {
+	decomposed := specsWithDesigns(l)
+	files := map[string]map[string]bool{}
+	for _, link := range opts.ImplLinks {
+		for _, id := range link.SpecIDs {
+			if files[id] == nil {
+				files[id] = map[string]bool{}
+			}
+			files[id][link.File] = true
+		}
+	}
+	var vs []model.Violation
+	for _, s := range l.Specs {
+		if decomposed[s.ID] || len(files[s.ID]) < granularityGapThreshold {
+			continue
+		}
+		vs = append(vs, model.Violation{
+			Type:     "granularity-gap",
+			ID:       s.ID,
+			Detail:   fmt.Sprintf("%d implementation files but no designs; consider decomposing into DES entries", len(files[s.ID])),
+			Severity: model.SeverityWarning,
+		})
+	}
+	return vs
+}
+
+func checkDesignBypass(l *model.Ledger, opts Options) []model.Violation {
+	if !opts.Strict {
+		return nil
+	}
+	decomposed := specsWithDesigns(l)
+	var vs []model.Violation
+	for _, link := range opts.ImplLinks {
+		for _, id := range link.SpecIDs {
+			if decomposed[id] {
+				vs = append(vs, model.Violation{
+					Type:   "design-bypass",
+					ID:     id,
+					Detail: fmt.Sprintf("%s bypasses the design layer with a direct Implements directive; use a DES id", link.File),
+				})
+			}
+		}
+	}
+	return vs
+}
+
+func checkADRDanglingEnforces(l *model.Ledger, adrs []adr.ADR) []model.Violation {
+	if len(adrs) == 0 {
+		return nil
+	}
+	ids := ledgerIDs(l)
+	var vs []model.Violation
+	for _, a := range adrs {
+		for _, ref := range a.Enforces {
+			if !ids[ref] {
+				vs = append(vs, model.Violation{
+					Type:   "adr-dangling-enforces",
+					ID:     fmt.Sprintf("ADR-%04d", a.Number),
+					Detail: fmt.Sprintf("enforces %s but it is not in specs.yaml or designs.yaml", ref),
+				})
+			}
+		}
 	}
 	return vs
 }
@@ -52,6 +232,9 @@ func checkBrokenDesignRef(l *model.Ledger, root string) []model.Violation {
 	for _, s := range l.Specs {
 		appendBroken(s.ID, "design_ref", s.DesignRef)
 	}
+	for _, d := range l.Designs {
+		appendBroken(d.ID, "design_ref", d.DesignRef)
+	}
 	for _, r := range l.ReviewItems {
 		appendBroken(r.ID, "evidence", r.Evidence)
 	}
@@ -59,18 +242,15 @@ func checkBrokenDesignRef(l *model.Ledger, root string) []model.Violation {
 }
 
 func checkDanglingTestRef(l *model.Ledger, links []model.TestLink) []model.Violation {
-	specIDs := map[string]bool{}
-	for _, s := range l.Specs {
-		specIDs[s.ID] = true
-	}
+	ids := ledgerIDs(l)
 	var vs []model.Violation
 	for _, link := range links {
 		for _, id := range link.SpecIDs {
-			if !specIDs[id] {
+			if !ids[id] {
 				vs = append(vs, model.Violation{
 					Type:   "dangling-test-ref",
 					ID:     id,
-					Detail: fmt.Sprintf("referenced by %s (%s) but not in specs.yaml", link.Func, link.File),
+					Detail: fmt.Sprintf("referenced by %s (%s) but not in specs.yaml or designs.yaml", link.Func, link.File),
 				})
 			}
 		}
@@ -85,9 +265,10 @@ func checkUntestedSpec(l *model.Ledger, opts Options) []model.Violation {
 			tested[id] = true
 		}
 	}
+	decomposed := specsWithDesigns(l)
 	var vs []model.Violation
 	for _, s := range l.Specs {
-		if s.Verify != "test" || tested[s.ID] {
+		if s.Verify != "test" || tested[s.ID] || decomposed[s.ID] {
 			continue
 		}
 		if s.Status == "implemented" || (opts.Strict && s.Status == "planned") {
@@ -166,6 +347,7 @@ func checkOrphanSpec(l *model.Ledger) []model.Violation {
 var (
 	reqIDPattern    = regexp.MustCompile(`^REQ-[FN]-\d{3}$`)
 	specIDPattern   = regexp.MustCompile(`^SPEC-\d{3}$`)
+	desIDPattern    = regexp.MustCompile(`^DES-\d{3}$`)
 	reviewIDPattern = regexp.MustCompile(`^V-\d{2}$`)
 )
 
@@ -185,6 +367,9 @@ func checkBadIDFormat(l *model.Ledger) []model.Violation {
 	}
 	for _, s := range l.Specs {
 		appendBad(s.ID, specIDPattern)
+	}
+	for _, d := range l.Designs {
+		appendBad(d.ID, desIDPattern)
 	}
 	for _, r := range l.ReviewItems {
 		appendBad(r.ID, reviewIDPattern)
@@ -213,6 +398,7 @@ func checkDuplicateID(l *model.Ledger) []model.Violation {
 	}
 	appendDups(idsOf(l.Requirements, func(r model.Requirement) string { return r.ID }), "requirements.yaml")
 	appendDups(idsOf(l.Specs, func(s model.Spec) string { return s.ID }), "specs.yaml")
+	appendDups(idsOf(l.Designs, func(d model.Design) string { return d.ID }), "designs.yaml")
 	appendDups(idsOf(l.ReviewItems, func(r model.ReviewItem) string { return r.ID }), "review-items.yaml")
 	return vs
 }
@@ -223,4 +409,67 @@ func idsOf[T any](items []T, id func(T) string) []string {
 		out = append(out, id(item))
 	}
 	return out
+}
+
+func checkDanglingImplRef(l *model.Ledger, links []model.ImplLink) []model.Violation {
+	ids := ledgerIDs(l)
+	var vs []model.Violation
+	for _, link := range links {
+		for _, id := range link.SpecIDs {
+			if !ids[id] {
+				vs = append(vs, model.Violation{
+					Type:   "dangling-impl-ref",
+					ID:     id,
+					Detail: fmt.Sprintf("referenced by %s but not in specs.yaml or designs.yaml", link.File),
+				})
+			}
+		}
+	}
+	return vs
+}
+
+func checkUnimplementedSpec(l *model.Ledger, opts Options) []model.Violation {
+	if len(opts.ImplLinks) == 0 && len(opts.SourceFiles) == 0 {
+		return nil
+	}
+	implemented := map[string]bool{}
+	for _, link := range opts.ImplLinks {
+		for _, id := range link.SpecIDs {
+			implemented[id] = true
+		}
+	}
+	decomposed := specsWithDesigns(l)
+	var vs []model.Violation
+	for _, s := range l.Specs {
+		if s.Status != "implemented" || implemented[s.ID] || decomposed[s.ID] {
+			continue
+		}
+		vs = append(vs, model.Violation{
+			Type:   "unimplemented-spec",
+			ID:     s.ID,
+			Detail: "status=implemented but no source file has an Implements directive for it",
+		})
+	}
+	return vs
+}
+
+func checkUnlinkedSource(opts Options) []model.Violation {
+	if len(opts.SourceFiles) == 0 {
+		return nil
+	}
+	linked := map[string]bool{}
+	for _, link := range opts.ImplLinks {
+		linked[link.File] = true
+	}
+	var vs []model.Violation
+	for _, f := range opts.SourceFiles {
+		if !linked[f] {
+			vs = append(vs, model.Violation{
+				Type:   "unlinked-source",
+				ID:     f,
+				Detail: "source file has no Implements directive",
+			})
+		}
+	}
+	return vs
 }

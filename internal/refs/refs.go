@@ -1,4 +1,7 @@
+// Package refs は path#heading 参照の解決を担う。
 package refs
+
+// Implements: SPEC-007
 
 import (
 	"bufio"
@@ -48,7 +51,7 @@ func (r *Resolver) headingsOf(path string) (map[string]bool, error) {
 		r.headings[path] = nil
 		return nil, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	hs := map[string]bool{}
 	inFence := false
 	scanner := bufio.NewScanner(f)

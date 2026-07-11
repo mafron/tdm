@@ -1,4 +1,7 @@
+// Package model は台帳エンティティと検査結果の型を定義する。
 package model
+
+// Implements: SPEC-001, SPEC-033, SPEC-035
 
 // Requirement は要求台帳の1エントリ。
 type Requirement struct {
@@ -21,6 +24,16 @@ type Spec struct {
 	ManualProcedure string   `yaml:"manual_procedure" json:"manual_procedure,omitempty"`
 }
 
+// Design は設計台帳の1エントリ。SPEC を実装単位に分解する。
+type Design struct {
+	ID        string  `yaml:"id"         json:"id"`
+	Title     string  `yaml:"title"      json:"title"`
+	Spec      string  `yaml:"spec"       json:"spec"`
+	DesignRef RefList `yaml:"design_ref" json:"design_ref,omitempty"`
+	Verify    string  `yaml:"verify"     json:"verify"`
+	Status    string  `yaml:"status"     json:"status"`
+}
+
 // ReviewItem はレビュー指摘台帳の1エントリ。
 type ReviewItem struct {
 	ID              string  `yaml:"id"               json:"id"`
@@ -30,10 +43,11 @@ type ReviewItem struct {
 	Evidence        RefList `yaml:"evidence"         json:"evidence"`
 }
 
-// Ledger は3台帳をまとめたもの。
+// Ledger は全台帳をまとめたもの。
 type Ledger struct {
 	Requirements []Requirement
 	Specs        []Spec
+	Designs      []Design
 	ReviewItems  []ReviewItem
 }
 
@@ -44,9 +58,19 @@ type TestLink struct {
 	SpecIDs []string `json:"spec_ids"`
 }
 
+// ImplLink は1ソースファイルの Implements ディレクティブによる SPEC への紐づけ。
+type ImplLink struct {
+	File    string   `json:"file"`
+	SpecIDs []string `json:"spec_ids"`
+}
+
+// SeverityWarning は報告のみで exit code に影響しない違反の重大度。空文字は error 扱い。
+const SeverityWarning = "warning"
+
 // Violation は検出された違反1件を表す。
 type Violation struct {
-	Type   string `json:"type"`
-	ID     string `json:"id"`
-	Detail string `json:"detail"`
+	Type     string `json:"type"`
+	ID       string `json:"id"`
+	Detail   string `json:"detail"`
+	Severity string `json:"severity,omitempty"`
 }
