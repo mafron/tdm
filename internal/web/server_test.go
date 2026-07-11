@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/mafron/tdm/internal/config"
+	"github.com/mafron/tdm/internal/model"
 )
 
 func setupTestProject(t *testing.T) (string, config.Config) {
@@ -98,9 +99,19 @@ branch: feature/bootstrap
 completed: [T-0.0]
 `))
 
+	writeFile(filepath.Join(dir, "docs", "spec", "designs.yaml"), []byte(`
+designs:
+  - id: DES-001
+    title: Test design
+    spec: SPEC-001
+    verify: test
+    status: implemented
+`))
+
 	writeFile(filepath.Join(dir, "internal", "foo_test.go"), []byte(`package foo
 // Verifies: SPEC-001
 // Verifies: SPEC-014
+// Verifies: DES-001
 func TestFoo(t *testing.T) {}
 `))
 
@@ -244,6 +255,73 @@ func TestSpec_NotFound(t *testing.T) {
 
 	if w.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", w.Code)
+	}
+}
+
+// Verifies: DES-012, DES-013, DES-014
+func TestDes_List(t *testing.T) {
+	srv := newTestServer(t)
+	req := httptest.NewRequest("GET", "/des", nil)
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w.Code)
+	}
+	if !strings.Contains(w.Body.String(), "DES-001") {
+		t.Error("want DES-001 in body")
+	}
+}
+
+// Verifies: DES-013, DES-014
+func TestDes_Detail(t *testing.T) {
+	srv := newTestServer(t)
+	req := httptest.NewRequest("GET", "/des?id=DES-001", nil)
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w.Code)
+	}
+	body := w.Body.String()
+	for _, want := range []string{"DES-001", "Test design", "SPEC-001", "TestFoo"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("want %q in detail body", want)
+		}
+	}
+}
+
+// Verifies: DES-013
+func TestDes_NotFound(t *testing.T) {
+	srv := newTestServer(t)
+	req := httptest.NewRequest("GET", "/des?id=DES-999", nil)
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, req)
+
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", w.Code)
+	}
+}
+
+// Verifies: DES-013
+func TestDes_JSON(t *testing.T) {
+	srv := newTestServer(t)
+	req := httptest.NewRequest("GET", "/des?format=json", nil)
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w.Code)
+	}
+	var views []struct {
+		Design model.Design `json:"Design"`
+		Tested bool         `json:"Tested"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &views); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if len(views) != 1 || views[0].Design.ID != "DES-001" || !views[0].Tested {
+		t.Errorf("want one tested DES-001 view, got %+v", views)
 	}
 }
 

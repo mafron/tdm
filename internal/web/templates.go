@@ -17,6 +17,7 @@ const allTemplates = `
   <a href="/" class="brand">TDM</a>
   <a href="/req">Requirements</a>
   <a href="/spec">Specs</a>
+  <a href="/des">Designs</a>
   <a href="/adr">ADRs</a>
   <a href="/matrix">Matrix</a>
   <a href="/work">Work</a>
@@ -137,6 +138,59 @@ const allTemplates = `
 <h2>Design References</h2>
 <ul>{{range .Spec.DesignRef}}<li>{{.}}</li>{{end}}</ul>
 {{end}}
+
+<h2>Tests</h2>
+{{if .Tests}}
+<table>
+  <thead><tr><th>File</th><th>Function</th></tr></thead>
+  <tbody>
+  {{range .Tests}}<tr><td>{{.File}}</td><td>{{.Func}}</td></tr>{{end}}
+  </tbody>
+</table>
+{{else}}<p>No test links found.</p>{{end}}
+{{template "foot"}}
+{{end}}
+
+{{define "des-list"}}
+{{template "head" map "Title" "Designs"}}
+<h1>Designs</h1>
+<table>
+  <thead><tr><th>ID</th><th>Title</th><th>Spec</th><th>Status</th><th>Verify</th><th>Impl</th><th>Tested</th></tr></thead>
+  <tbody>
+  {{range .}}
+  <tr>
+    <td><a href="/des?id={{.Design.ID}}">{{.Design.ID}}</a></td>
+    <td>{{.Design.Title}}</td>
+    <td><a href="/spec?id={{.Design.Spec}}">{{.Design.Spec}}</a></td>
+    <td><span class="badge badge-{{.Design.Status}}">{{.Design.Status}}</span></td>
+    <td>{{.Design.Verify}}</td>
+    <td>{{if .Implemented}}&#10003;{{end}}</td>
+    <td>{{if .Tested}}&#10003;{{end}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{template "foot"}}
+{{end}}
+
+{{define "des-detail"}}
+{{template "head" map "Title" .Design.ID}}
+<h1>{{.Design.ID}}: {{.Design.Title}}</h1>
+<dl>
+  <dt>Spec</dt><dd><a href="/spec?id={{.Design.Spec}}">{{.Design.Spec}}</a>{{if .Spec.Title}} — {{.Spec.Title}}{{end}}</dd>
+  <dt>Status</dt><dd><span class="badge badge-{{.Design.Status}}">{{.Design.Status}}</span></dd>
+  <dt>Verify</dt><dd>{{.Design.Verify}}</dd>
+</dl>
+
+{{if .Design.DesignRef}}
+<h2>Design References</h2>
+<ul>{{range .Design.DesignRef}}<li>{{.}}</li>{{end}}</ul>
+{{end}}
+
+<h2>Implementing Files</h2>
+{{if .ImplFiles}}
+<ul>{{range .ImplFiles}}<li>{{.}}</li>{{end}}</ul>
+{{else}}<p>No implementation links found.</p>{{end}}
 
 <h2>Tests</h2>
 {{if .Tests}}
