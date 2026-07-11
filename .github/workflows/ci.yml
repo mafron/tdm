@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+
+      - name: Build
+        run: go build ./...
+
+      - name: Lint
+        uses: golangci/golangci-lint-action@v6
+        with:
+          args: --enable staticcheck,gosec,errcheck,revive,govet ./...
+
+      - name: Test
+        run: make test
+
+      - name: Traceability check
+        run: go run ./cmd/tdm check
+
+      - name: ADR lint
+        run: go run ./cmd/tdm lint-adr

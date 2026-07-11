@@ -1,6 +1,8 @@
 bin/
 *.exe
 .env
+.envrc
+.direnv/
 coverage.out
 flake.lock
 .claude/settings.local.json
