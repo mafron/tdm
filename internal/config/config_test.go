@@ -109,3 +109,31 @@ func TestLoad_invalidYAML(t *testing.T) {
 		t.Fatal("want error for invalid YAML")
 	}
 }
+
+// Verifies: SPEC-015, SPEC-037
+func TestLoad_coverageFloors(t *testing.T) {
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+coverage_default_floor: 85
+coverage_floors:
+  cmd/tdm: 60
+`), 0o600)
+
+	cfg, err := Load(dir)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.CoverageDefaultFloor != 85 {
+		t.Errorf("CoverageDefaultFloor = %v, want 85", cfg.CoverageDefaultFloor)
+	}
+	if cfg.CoverageFloors["cmd/tdm"] != 60 {
+		t.Errorf("CoverageFloors[cmd/tdm] = %v, want 60", cfg.CoverageFloors["cmd/tdm"])
+	}
+
+	// Absent fields keep zero values (gate disabled).
+	def := DefaultConfig()
+	if def.CoverageDefaultFloor != 0 || def.CoverageFloors != nil {
+		t.Errorf("default coverage floors must be zero, got %v / %v",
+			def.CoverageDefaultFloor, def.CoverageFloors)
+	}
+}

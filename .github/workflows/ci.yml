@@ -28,6 +28,9 @@ jobs:
       - name: Test
         run: make test
 
+      - name: Coverage gate
+        run: make coverage-gate
+
       - name: Traceability check
         run: go run ./cmd/tdm check
 

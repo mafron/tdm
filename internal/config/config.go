@@ -24,6 +24,11 @@ type Config struct {
 	WorkDir              string `yaml:"work_dir"`
 	CommitTrailerPattern string `yaml:"commit_trailer_pattern,omitempty"`
 
+	// Quality gates (ADR-0008): statement-coverage ratchet floors in percent.
+	// Zero values disable the coverage gate.
+	CoverageDefaultFloor float64            `yaml:"coverage_default_floor,omitempty"`
+	CoverageFloors       map[string]float64 `yaml:"coverage_floors,omitempty"`
+
 	// Deprecated: accepted if present, ignored otherwise
 	DesignDir       string   `yaml:"design_dir,omitempty"`
 	ProgressFile    string   `yaml:"progress_file,omitempty"`
