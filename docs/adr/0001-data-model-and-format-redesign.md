@@ -4,6 +4,7 @@ phase: current
 depends-on:
 supersedes:
 see-also: ADR-0005, ADR-0006
+enforces: SPEC-013, SPEC-015, SPEC-017, SPEC-018
 ---
 
 # ADR-0001: Data Model and Format Redesign

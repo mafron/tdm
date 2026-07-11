@@ -4,6 +4,7 @@ phase: current
 depends-on: ADR-0002
 supersedes:
 see-also:
+enforces: SPEC-009, SPEC-010
 ---
 
 # ADR-0003: Hybrid Scanner Architecture

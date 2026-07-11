@@ -4,6 +4,7 @@ phase: current
 depends-on: ADR-0002
 supersedes:
 see-also: ADR-0001
+enforces: SPEC-016, SPEC-019
 ---
 
 # ADR-0004: Documentation Strategy (docs-in-agent-era)
