@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/mafron/tdm/internal/adr"
 	"github.com/mafron/tdm/internal/adrlint"
 	"github.com/mafron/tdm/internal/checker"
 	"github.com/mafron/tdm/internal/config"
@@ -161,17 +162,36 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 		Links:       links,
 		ImplLinks:   implLinks,
 		SourceFiles: sourceFiles,
+		ADRs:        loadADRs(rootDir, cfg),
 	})
-	if len(violations) == 0 {
-		_, _ = fmt.Fprintf(out, "tdm check OK (%d requirements, %d specs, %d test links, %d impl links)\n",
-			len(l.Requirements), len(l.Specs), len(links), len(implLinks))
+	errors := 0
+	for _, v := range violations {
+		if v.Severity == model.SeverityWarning {
+			_, _ = fmt.Fprintf(out, "warning: %s: %s: %s\n", v.Type, v.ID, v.Detail)
+		} else {
+			errors++
+			_, _ = fmt.Fprintf(out, "%s: %s: %s\n", v.Type, v.ID, v.Detail)
+		}
+	}
+	if errors == 0 {
+		_, _ = fmt.Fprintf(out, "tdm check OK (%d requirements, %d specs, %d designs, %d test links, %d impl links)\n",
+			len(l.Requirements), len(l.Specs), len(l.Designs), len(links), len(implLinks))
+		if warnings := len(violations) - errors; warnings > 0 {
+			_, _ = fmt.Fprintf(out, "%d warning(s)\n", warnings)
+		}
 		return exitOK
 	}
-	for _, v := range violations {
-		_, _ = fmt.Fprintf(out, "%s: %s: %s\n", v.Type, v.ID, v.Detail)
-	}
-	_, _ = fmt.Fprintf(out, "tdm check FAILED: %d violation(s)\n", len(violations))
+	_, _ = fmt.Fprintf(out, "tdm check FAILED: %d violation(s)\n", errors)
 	return exitViolations
+}
+
+// loadADRs は enforces 検証用に ADR を読み込む。ディレクトリ不在などは空扱い。
+func loadADRs(rootDir string, cfg config.Config) []adr.ADR {
+	adrs, err := adr.LoadDir(filepath.Join(rootDir, cfg.ADRDir))
+	if err != nil {
+		return nil
+	}
+	return adrs
 }
 
 func cmdLintADR(args []string, out, errOut io.Writer) int {
@@ -253,11 +273,13 @@ func cmdJSON(args []string, out, errOut io.Writer) int {
 
 	violations := checker.Check(l, checker.Options{
 		Root: rootDir, Links: links, ImplLinks: implLinks, SourceFiles: sourceFiles,
+		ADRs: loadADRs(rootDir, cfg),
 	})
 
 	data := struct {
 		Requirements []model.Requirement `json:"requirements"`
 		Specs        []model.Spec        `json:"specs"`
+		Designs      []model.Design      `json:"designs"`
 		ReviewItems  []model.ReviewItem  `json:"review_items"`
 		TestLinks    []model.TestLink    `json:"test_links"`
 		ImplLinks    []model.ImplLink    `json:"impl_links"`
@@ -265,6 +287,7 @@ func cmdJSON(args []string, out, errOut io.Writer) int {
 	}{
 		Requirements: l.Requirements,
 		Specs:        l.Specs,
+		Designs:      l.Designs,
 		ReviewItems:  l.ReviewItems,
 		TestLinks:    links,
 		ImplLinks:    implLinks,
@@ -307,6 +330,7 @@ func cmdDashboard(out, errOut io.Writer) int {
 
 	violations := checker.Check(l, checker.Options{
 		Root: rootDir, Links: links, ImplLinks: implLinks, SourceFiles: sourceFiles,
+		ADRs: loadADRs(rootDir, cfg),
 	})
 
 	activeReqs := 0
@@ -361,7 +385,11 @@ func cmdDashboard(out, errOut io.Writer) int {
 	if len(violations) > 0 {
 		_, _ = fmt.Fprintf(out, "\nViolations:    %d\n", len(violations))
 		for _, v := range violations {
-			_, _ = fmt.Fprintf(out, "  %s: %s: %s\n", v.Type, v.ID, v.Detail)
+			if v.Severity == model.SeverityWarning {
+				_, _ = fmt.Fprintf(out, "  warning: %s: %s: %s\n", v.Type, v.ID, v.Detail)
+			} else {
+				_, _ = fmt.Fprintf(out, "  %s: %s: %s\n", v.Type, v.ID, v.Detail)
+			}
 		}
 	} else {
 		_, _ = fmt.Fprintln(out, "\nHealth:        OK (no violations)")

@@ -146,6 +146,52 @@ specs:
 	}
 }
 
+// Verifies: SPEC-035
+func TestCheck_warningOnlyExitsZero(t *testing.T) {
+	dir := setupProject(t)
+	for _, f := range []struct{ name, spec string }{
+		{"a.go", "SPEC-001"}, {"b.go", "SPEC-001"}, {"c.go", "SPEC-001"}, {"d.go", "SPEC-020"},
+	} {
+		_ = os.WriteFile(filepath.Join(dir, "internal", f.name),
+			[]byte("package foo\n// Implements: "+f.spec+"\n"), 0o600)
+	}
+
+	out, _, code := runInDir(t, dir, []string{"check"})
+	if code != 0 {
+		t.Fatalf("warnings only: want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "warning: granularity-gap: SPEC-001") {
+		t.Errorf("want granularity-gap warning for SPEC-001, got: %s", out)
+	}
+	if !strings.Contains(out, "OK") {
+		t.Errorf("want OK in output, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-036
+func TestCheck_adrDanglingEnforces(t *testing.T) {
+	dir := setupProject(t)
+	adrPath := filepath.Join(dir, "docs", "adr", "0001-test.md")
+	data, _ := os.ReadFile(adrPath)
+	patched := strings.Replace(string(data), "see-also:\n", "see-also:\nenforces: SPEC-999\n", 1)
+	_ = os.WriteFile(adrPath, []byte(patched), 0o600)
+
+	out, _, code := runInDir(t, dir, []string{"check"})
+	if code != 1 {
+		t.Fatalf("want exit 1, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "adr-dangling-enforces: ADR-0001") {
+		t.Errorf("want adr-dangling-enforces for ADR-0001, got: %s", out)
+	}
+
+	patched = strings.Replace(string(data), "see-also:\n", "see-also:\nenforces: SPEC-001\n", 1)
+	_ = os.WriteFile(adrPath, []byte(patched), 0o600)
+	out, _, code = runInDir(t, dir, []string{"check"})
+	if code != 0 {
+		t.Fatalf("valid enforces: want exit 0, got %d: %s", code, out)
+	}
+}
+
 // Verifies: SPEC-020
 func TestLintADR_clean(t *testing.T) {
 	dir := setupProject(t)
