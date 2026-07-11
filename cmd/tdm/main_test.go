@@ -86,9 +86,21 @@ specs:
 		t.Fatal(err)
 	}
 
+	if err := os.WriteFile(filepath.Join(dir, "docs", "spec", "designs.yaml"), []byte(`
+designs:
+  - id: DES-001
+    title: Test design
+    spec: SPEC-020
+    verify: test
+    status: implemented
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
 	if err := os.WriteFile(filepath.Join(dir, "internal", "foo_test.go"), []byte(`package foo
 // Verifies: SPEC-001
 // Verifies: SPEC-020
+// Verifies: DES-001
 func TestFoo(t *testing.T) {}
 `), 0o600); err != nil {
 		t.Fatal(err)
@@ -150,7 +162,11 @@ specs:
 func TestCheck_warningOnlyExitsZero(t *testing.T) {
 	dir := setupProject(t)
 	for _, f := range []struct{ name, spec string }{
-		{"a.go", "SPEC-001"}, {"b.go", "SPEC-001"}, {"c.go", "SPEC-001"}, {"d.go", "SPEC-020"},
+		{"a.go", "SPEC-001"},
+		{"b.go", "SPEC-001"},
+		{"c.go", "SPEC-001"},
+		{"d.go", "SPEC-020"},
+		{"e.go", "DES-001"}, // keeps fixture DES-001 implemented so only warnings remain
 	} {
 		_ = os.WriteFile(filepath.Join(dir, "internal", f.name),
 			[]byte("package foo\n// Implements: "+f.spec+"\n"), 0o600)
@@ -240,6 +256,63 @@ func TestSpec_detail(t *testing.T) {
 	}
 	if !strings.Contains(out, "REQ-F-001") {
 		t.Errorf("want linked requirement in output, got: %s", out)
+	}
+}
+
+// Verifies: DES-018
+func TestDes_list(t *testing.T) {
+	dir := setupProject(t)
+	out, _, code := runInDir(t, dir, []string{"des"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "DES-001") {
+		t.Errorf("want DES-001 in output, got: %s", out)
+	}
+	if !strings.Contains(out, "[+T]") {
+		t.Errorf("want [+T] mark for implemented+tested design, got: %s", out)
+	}
+}
+
+// Verifies: DES-018
+func TestDes_detail(t *testing.T) {
+	dir := setupProject(t)
+	_ = os.WriteFile(filepath.Join(dir, "internal", "des_impl.go"),
+		[]byte("package foo\n// Implements: DES-001\n"), 0o600)
+
+	out, _, code := runInDir(t, dir, []string{"des", "DES-001"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	for _, want := range []string{"DES-001", "Test design", "SPEC-020", "CLI dispatch", "TestFoo", "des_impl.go"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("want %q in detail output, got: %s", want, out)
+		}
+	}
+}
+
+// Verifies: DES-018
+func TestDes_notFound(t *testing.T) {
+	dir := setupProject(t)
+	_, errOut, code := runInDir(t, dir, []string{"des", "DES-999"})
+	if code != 2 {
+		t.Fatalf("want exit 2, got %d", code)
+	}
+	if !strings.Contains(errOut, "not found") {
+		t.Errorf("want 'not found' in stderr, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-018
+func TestDes_noLedger(t *testing.T) {
+	dir := setupProject(t)
+	_ = os.Remove(filepath.Join(dir, "docs", "spec", "designs.yaml"))
+	out, _, code := runInDir(t, dir, []string{"des"})
+	if code != 0 {
+		t.Fatalf("want exit 0 without designs.yaml, got %d: %s", code, out)
+	}
+	if strings.Contains(out, "DES-") {
+		t.Errorf("want empty list without designs.yaml, got: %s", out)
 	}
 }
 

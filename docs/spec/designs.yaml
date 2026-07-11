@@ -68,6 +68,12 @@ designs:
     verify: test
     status: implemented
 
+  - id: DES-018
+    title: des command (design browsing)
+    spec: SPEC-020
+    verify: test
+    status: implemented
+
   # --- SPEC-014: Web dashboard endpoints ---
 
   - id: DES-012

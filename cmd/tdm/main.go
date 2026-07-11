@@ -47,6 +47,8 @@ func run(args []string, out, errOut io.Writer) int {
 		return cmdReq(args[1:], out, errOut)
 	case "spec":
 		return cmdSpec(args[1:], out, errOut)
+	case "des":
+		return cmdDes(args[1:], out, errOut)
 	case "adr":
 		return cmdADR(args[1:], out, errOut)
 	case "matrix":
@@ -85,6 +87,7 @@ Commands:
   lint-adr       Validate ADR format
   req            Browse/filter requirements
   spec [ID]      List specs or show detail
+  des [ID]       List designs or show detail
   adr [N]        List ADRs, show detail, or --graph
   matrix         Traceability matrix (REQ x SPEC x Test)
   work [NAME]    Work package list or detail
