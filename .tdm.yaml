@@ -1,0 +1,16 @@
+# Core: where traceability data lives
+spec_dir: docs/spec
+adr_dir: docs/adr
+
+# Scanner: where and how to find test links
+source_dirs: [internal, cmd, src, lib]
+test_patterns:
+  - "*_test.go"
+  - "test_*.py"
+  - "*_test.py"
+  - "*.test.ts"
+  - "*.spec.ts"
+
+# Extensions (omit to disable)
+work_dir: docs/work
+# commit_trailer_pattern: "\\[spec:(\\S+)\\s+task:(\\S+)\\]"

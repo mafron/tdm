@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Verifies: SPEC-015
 func TestDefaultConfig(t *testing.T) {
 	cfg := DefaultConfig()
 	if cfg.SpecDir != "docs/spec" {
@@ -35,6 +36,7 @@ func TestDefaultConfig(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-015
 func TestLoad_missingFile(t *testing.T) {
 	dir := t.TempDir()
 	cfg, err := Load(dir)
@@ -50,6 +52,7 @@ func TestLoad_missingFile(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-015
 func TestLoad_validFile(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
@@ -73,6 +76,7 @@ test_patterns: ["*.test.js"]
 	}
 }
 
+// Verifies: SPEC-015
 func TestLoad_partialOverride(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
@@ -95,6 +99,7 @@ spec_dir: my-specs
 	}
 }
 
+// Verifies: SPEC-015
 func TestLoad_invalidYAML(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte("{{invalid"), 0o644)

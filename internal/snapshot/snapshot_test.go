@@ -7,6 +7,7 @@ import (
 	"github.com/mafron/tdm/internal/model"
 )
 
+// Verifies: SPEC-012
 func TestCollect(t *testing.T) {
 	ledger := &model.Ledger{
 		Requirements: []model.Requirement{
@@ -58,6 +59,7 @@ func TestCollect(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-012
 func TestAppendAndLoadAll(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "metrics.jsonl")
 
@@ -86,6 +88,7 @@ func TestAppendAndLoadAll(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-012
 func TestLoadAll_missingFile(t *testing.T) {
 	loaded, err := LoadAll(filepath.Join(t.TempDir(), "nonexistent.jsonl"))
 	if err != nil {

@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Verifies: SPEC-013
 func TestLintWorkDir_valid(t *testing.T) {
 	dir := t.TempDir()
 	work := filepath.Join(dir, "bootstrap")
@@ -31,6 +32,7 @@ Bootstrap the project.
 	}
 }
 
+// Verifies: SPEC-013
 func TestLintWorkDir_missingSpec(t *testing.T) {
 	dir := t.TempDir()
 	os.MkdirAll(filepath.Join(dir, "empty-work"), 0o755)
@@ -44,6 +46,7 @@ func TestLintWorkDir_missingSpec(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-013
 func TestLintWorkDir_missingSections(t *testing.T) {
 	dir := t.TempDir()
 	work := filepath.Join(dir, "incomplete")
@@ -68,6 +71,7 @@ Something.
 	}
 }
 
+// Verifies: SPEC-013
 func TestLintWorkDir_planSections(t *testing.T) {
 	dir := t.TempDir()
 	work := filepath.Join(dir, "with-plan")
@@ -90,6 +94,7 @@ func TestLintWorkDir_planSections(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-013
 func TestLintWork_single(t *testing.T) {
 	dir := t.TempDir()
 	work := filepath.Join(dir, "target")
@@ -105,6 +110,7 @@ func TestLintWork_single(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-013
 func TestLintWorkDir_taskIDConsistency(t *testing.T) {
 	dir := t.TempDir()
 	work := filepath.Join(dir, "feature")
@@ -128,6 +134,7 @@ func TestLintWorkDir_taskIDConsistency(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-013
 func TestLintWorkDir_taskIDConsistency_allValid(t *testing.T) {
 	dir := t.TempDir()
 	work := filepath.Join(dir, "clean")
@@ -147,6 +154,7 @@ func TestLintWorkDir_taskIDConsistency_allValid(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-013
 func TestLintWorkDir_skipsDotDirs(t *testing.T) {
 	dir := t.TempDir()
 	os.MkdirAll(filepath.Join(dir, ".hidden"), 0o755)

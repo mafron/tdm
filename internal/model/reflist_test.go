@@ -6,6 +6,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// Verifies: SPEC-018
 func TestRefList_scalarRefs(t *testing.T) {
 	input := `
 refs:
@@ -29,6 +30,7 @@ refs:
 	}
 }
 
+// Verifies: SPEC-018
 func TestRefList_mappingRefs(t *testing.T) {
 	// YAML interprets "doc.md#Phase 1: MVP" (unquoted) as a mapping {doc.md#Phase 1: MVP}
 	input := `
@@ -49,6 +51,7 @@ refs:
 	}
 }
 
+// Verifies: SPEC-018
 func TestRefList_nonSequenceError(t *testing.T) {
 	input := `
 refs: not-a-list
@@ -61,6 +64,7 @@ refs: not-a-list
 	}
 }
 
+// Verifies: SPEC-018
 func TestRefList_invalidMappingError(t *testing.T) {
 	// A mapping with more than one key-value pair is invalid
 	input := `

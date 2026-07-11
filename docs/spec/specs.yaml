@@ -1,0 +1,144 @@
+specs:
+  # --- Invariant checks (REQ-F-001) ---
+
+  - id: SPEC-001
+    title: Orphan spec detection
+    requirements: [REQ-F-001]
+    verify: test
+    status: implemented
+
+  - id: SPEC-002
+    title: Uncovered requirement detection
+    requirements: [REQ-F-001]
+    verify: test
+    status: implemented
+
+  - id: SPEC-003
+    title: Untested spec detection
+    requirements: [REQ-F-001]
+    verify: test
+    status: implemented
+
+  - id: SPEC-004
+    title: Dangling test reference detection
+    requirements: [REQ-F-001]
+    verify: test
+    status: implemented
+
+  - id: SPEC-005
+    title: Duplicate ID detection
+    requirements: [REQ-F-001]
+    verify: test
+    status: implemented
+
+  - id: SPEC-006
+    title: Bad ID format detection
+    requirements: [REQ-F-001]
+    verify: test
+    status: implemented
+
+  - id: SPEC-007
+    title: Broken design reference detection
+    requirements: [REQ-F-001]
+    verify: test
+    status: implemented
+
+  - id: SPEC-008
+    title: Manual spec without procedure detection
+    requirements: [REQ-F-001]
+    verify: test
+    status: implemented
+
+  # --- Scanner (REQ-F-002) ---
+
+  - id: SPEC-009
+    title: Go AST-based test scanner
+    requirements: [REQ-F-002]
+    verify: test
+    status: implemented
+
+  - id: SPEC-010
+    title: Regex-based multi-language test scanner
+    requirements: [REQ-F-002]
+    verify: test
+    status: implemented
+
+  # --- Impact analysis (REQ-F-005) ---
+
+  - id: SPEC-011
+    title: Change impact analysis
+    requirements: [REQ-F-005]
+    verify: test
+    status: implemented
+
+  # --- Metrics (REQ-F-004) ---
+
+  - id: SPEC-012
+    title: Snapshot metrics collection
+    requirements: [REQ-F-004]
+    verify: test
+    status: implemented
+
+  # --- Work package (REQ-F-006) ---
+
+  - id: SPEC-013
+    title: Work package lint
+    requirements: [REQ-F-006]
+    verify: test
+    status: implemented
+
+  # --- Web dashboard (REQ-F-004) ---
+
+  - id: SPEC-014
+    title: Web dashboard endpoints
+    requirements: [REQ-F-004]
+    verify: test
+    status: implemented
+
+  # --- Config (REQ-N-001) ---
+
+  - id: SPEC-015
+    title: Config loading with defaults
+    requirements: [REQ-N-001]
+    verify: test
+    status: implemented
+
+  # --- ADR lint (REQ-F-003) ---
+
+  - id: SPEC-016
+    title: ADR format validation
+    requirements: [REQ-F-003]
+    verify: test
+    status: implemented
+
+  # --- Progress (REQ-F-006) ---
+
+  - id: SPEC-017
+    title: Progress loading from work packages
+    requirements: [REQ-F-006]
+    verify: test
+    status: implemented
+
+  # --- Ledger (REQ-F-001) ---
+
+  - id: SPEC-018
+    title: Ledger loading and validation
+    requirements: [REQ-F-001]
+    verify: test
+    status: implemented
+
+  # --- ADR parsing (REQ-F-003) ---
+
+  - id: SPEC-019
+    title: ADR file parsing and graph
+    requirements: [REQ-F-003]
+    verify: test
+    status: implemented
+
+  # --- CLI (REQ-N-001) ---
+
+  - id: SPEC-020
+    title: CLI command dispatch
+    requirements: [REQ-N-001]
+    verify: test
+    status: implemented
