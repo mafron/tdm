@@ -1,6 +1,6 @@
 # Bidirectional Traceability
 
-## Goal
+## Scope
 Implement `// Implements: SPEC-NNN` directives and checker invariants to enforce bidirectional traceability between specs and implementation code.
 
 ## Requirements
@@ -15,3 +15,6 @@ Implement `// Implements: SPEC-NNN` directives and checker invariants to enforce
 
 ## Design
 - ADR-0006: Bidirectional Traceability via Implements Directive
+
+## Tasks
+See plan.md (T-1 through T-21).

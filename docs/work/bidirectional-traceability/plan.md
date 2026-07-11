@@ -1,3 +1,17 @@
+## Background
+
+Traceability was one-directional: tests point at specs via Verifies, but
+nothing links implementation code back to specs, so unimplemented specs and
+orphaned source files were undetectable.
+
+## Approach
+
+1. Add an Implements directive mirroring the Verifies scanner pattern
+2. Add ImplLink to the model and collect links in the scanner
+3. Add checker invariants: unlinked-source, unimplemented-spec, dangling-impl-ref
+4. Surface implementation links in the CLI and web dashboard
+5. Tag all TDM source files with Implements directives
+
 ## Tasks
 
 - T-1: Add REQ-F-007 to requirements.yaml
