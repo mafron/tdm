@@ -4,6 +4,7 @@ phase: current
 depends-on: ADR-0001, ADR-0003
 supersedes:
 see-also: ADR-0005
+enforces: SPEC-028, SPEC-029, SPEC-030, SPEC-031, SPEC-032
 ---
 
 # ADR-0006: Bidirectional Traceability via Implements Directive

@@ -585,17 +585,29 @@ func TestCheckDesignBypass(t *testing.T) {
 		},
 		SourceFiles: []string{"direct.go", "via.go"},
 	}
-	if vs := Check(l, opts); hasViolation(vs, "design-bypass", "SPEC-001") {
-		t.Error("design-bypass must not fire without strict")
-	}
-	opts.Strict = true
-	vs := Check(l, opts)
 	found := false
-	for _, v := range vs {
+	for _, v := range Check(l, opts) {
 		if v.Type == "design-bypass" && v.ID == "SPEC-001" {
 			found = true
+			if v.Severity != model.SeverityWarning {
+				t.Errorf("design-bypass without strict must be a warning, got severity %q", v.Severity)
+			}
 			if !strings.Contains(v.Detail, "direct.go") {
 				t.Errorf("design-bypass detail should name the bypassing file, got %q", v.Detail)
+			}
+		}
+	}
+	if !found {
+		t.Error("expected design-bypass warning for SPEC-001 without strict")
+	}
+
+	opts.Strict = true
+	found = false
+	for _, v := range Check(l, opts) {
+		if v.Type == "design-bypass" && v.ID == "SPEC-001" {
+			found = true
+			if v.Severity != "" {
+				t.Errorf("design-bypass under strict must be an error, got severity %q", v.Severity)
 			}
 		}
 	}

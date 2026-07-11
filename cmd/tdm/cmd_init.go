@@ -39,6 +39,7 @@ func cmdInit(args []string, out, errOut io.Writer) int {
 		{"docs/adr/template.md", adrTemplate, 1},
 		{"docs/spec/requirements.yaml", "requirements: []\n", 2},
 		{"docs/spec/specs.yaml", "specs: []\n", 2},
+		{"docs/spec/designs.yaml", "designs: []\n", 2},
 	}
 
 	created := 0
@@ -85,8 +86,9 @@ func cmdInit(args []string, out, errOut io.Writer) int {
 	case *level == 2:
 		_, _ = fmt.Fprintln(out, "  1. Add requirements to docs/spec/requirements.yaml")
 		_, _ = fmt.Fprintln(out, "  2. Add specs to docs/spec/specs.yaml")
-		_, _ = fmt.Fprintln(out, "  3. Add '// Verifies: SPEC-NNN' to test functions")
-		_, _ = fmt.Fprintln(out, "  4. Run: tdm check")
+		_, _ = fmt.Fprintln(out, "  3. Decompose coarse specs into DES entries in docs/spec/designs.yaml")
+		_, _ = fmt.Fprintln(out, "  4. Add '// Verifies: SPEC-NNN' (or DES-NNN) to test functions")
+		_, _ = fmt.Fprintln(out, "  5. Run: tdm check")
 	default:
 		_, _ = fmt.Fprintln(out, "  1. Create a work package: docs/work/<name>/spec.md")
 		_, _ = fmt.Fprintln(out, "  2. Run: tdm check && tdm lint-adr")

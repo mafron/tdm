@@ -50,6 +50,9 @@ type projectData struct {
 	SpecsByReq map[string][]model.Spec
 	ReqMap     map[string]model.Requirement
 	SpecMap    map[string]model.Spec
+	DesignMap  map[string]model.Design
+	// DesignsBySpec は親 SPEC ID ごとの DES 一覧。
+	DesignsBySpec map[string][]model.Design
 }
 
 // NewServer はルーティングとテンプレートを初期化した Server を返す。
@@ -134,6 +137,7 @@ func NewServer(root string, cfg config.Config) (*Server, error) {
 	s.mux.HandleFunc("/", s.handleDashboard)
 	s.mux.HandleFunc("/req", s.handleReq)
 	s.mux.HandleFunc("/spec", s.handleSpec)
+	s.mux.HandleFunc("/des", s.handleDes)
 	s.mux.HandleFunc("/adr", s.handleADR)
 	s.mux.HandleFunc("/matrix", s.handleMatrix)
 	s.mux.HandleFunc("/work", s.handleWork)
@@ -213,6 +217,13 @@ func (s *Server) loadDataUncached() (*projectData, error) {
 		specMap[sp.ID] = sp
 	}
 
+	designMap := map[string]model.Design{}
+	designsBySpec := map[string][]model.Design{}
+	for _, d := range l.Designs {
+		designMap[d.ID] = d
+		designsBySpec[d.Spec] = append(designsBySpec[d.Spec], d)
+	}
+
 	implSet := map[string][]string{}
 	for _, link := range implLinks {
 		for _, id := range link.SpecIDs {
@@ -221,18 +232,20 @@ func (s *Server) loadDataUncached() (*projectData, error) {
 	}
 
 	return &projectData{
-		Ledger:     l,
-		Links:      links,
-		ImplLinks:  implLinks,
-		Violations: violations,
-		ADRs:       adrs,
-		ADREdges:   edges,
-		Progress:   prog,
-		TestedSet:  testedSet,
-		ImplSet:    implSet,
-		SpecsByReq: specsByReq,
-		ReqMap:     reqMap,
-		SpecMap:    specMap,
+		Ledger:        l,
+		Links:         links,
+		ImplLinks:     implLinks,
+		Violations:    violations,
+		ADRs:          adrs,
+		ADREdges:      edges,
+		Progress:      prog,
+		TestedSet:     testedSet,
+		ImplSet:       implSet,
+		SpecsByReq:    specsByReq,
+		ReqMap:        reqMap,
+		SpecMap:       specMap,
+		DesignMap:     designMap,
+		DesignsBySpec: designsBySpec,
 	}, nil
 }
 

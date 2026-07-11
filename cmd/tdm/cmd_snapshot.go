@@ -60,6 +60,10 @@ func cmdSnapshot(args []string, out, errOut io.Writer) int {
 	_, _ = fmt.Fprintf(out, "Snapshot saved to %s\n", outPath)
 	_, _ = fmt.Fprintf(out, "  Requirements: %d active, %d covered\n", s.ActiveReqCount, s.CoveredReqs)
 	_, _ = fmt.Fprintf(out, "  Specs: %d total, %d implemented\n", s.SpecCount, s.ImplSpecs)
+	if s.DesignCount > 0 {
+		_, _ = fmt.Fprintf(out, "  Designs: %d total, %d implemented, %d/%d tested\n",
+			s.DesignCount, s.ImplDesigns, s.TestedDesigns, s.TestableDesigns)
+	}
 	_, _ = fmt.Fprintf(out, "  Test coverage: %d/%d testable specs\n", s.TestedSpecs, s.TestableSpecs)
 	_, _ = fmt.Fprintf(out, "  Violations: %d\n", s.ViolationCount)
 

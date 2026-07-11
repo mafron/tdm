@@ -4,6 +4,7 @@ phase: current
 depends-on:
 supersedes:
 see-also: ADR-0001
+enforces: SPEC-020, SPEC-025
 ---
 
 # ADR-0002: TDM Extraction as Standalone Tool

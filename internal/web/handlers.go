@@ -45,28 +45,49 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	implDesigns, testableDesigns, testedDesigns := 0, 0, 0
+	for _, des := range d.Ledger.Designs {
+		if des.Status == "implemented" {
+			implDesigns++
+		}
+		if des.Verify == "test" {
+			testableDesigns++
+			if d.TestedSet[des.ID] {
+				testedDesigns++
+			}
+		}
+	}
+
 	type dashData struct {
-		ActiveReqs    int
-		CoveredReqs   int
-		TotalSpecs    int
-		ImplSpecs     int
-		TestableSpecs int
-		TestedSpecs   int
-		LinkCount     int
-		ReviewCount   int
-		Violations    []model.Violation
+		ActiveReqs      int
+		CoveredReqs     int
+		TotalSpecs      int
+		ImplSpecs       int
+		TestableSpecs   int
+		TestedSpecs     int
+		TotalDesigns    int
+		ImplDesigns     int
+		TestableDesigns int
+		TestedDesigns   int
+		LinkCount       int
+		ReviewCount     int
+		Violations      []model.Violation
 	}
 
 	dd := dashData{
-		ActiveReqs:    activeReqs,
-		CoveredReqs:   coveredReqs,
-		TotalSpecs:    len(d.Ledger.Specs),
-		ImplSpecs:     implSpecs,
-		TestableSpecs: testableSpecs,
-		TestedSpecs:   testedSpecs,
-		LinkCount:     len(d.Links),
-		ReviewCount:   len(d.Ledger.ReviewItems),
-		Violations:    d.Violations,
+		ActiveReqs:      activeReqs,
+		CoveredReqs:     coveredReqs,
+		TotalSpecs:      len(d.Ledger.Specs),
+		ImplSpecs:       implSpecs,
+		TestableSpecs:   testableSpecs,
+		TestedSpecs:     testedSpecs,
+		TotalDesigns:    len(d.Ledger.Designs),
+		ImplDesigns:     implDesigns,
+		TestableDesigns: testableDesigns,
+		TestedDesigns:   testedDesigns,
+		LinkCount:       len(d.Links),
+		ReviewCount:     len(d.Ledger.ReviewItems),
+		Violations:      d.Violations,
 	}
 
 	if isJSON(r) {
@@ -149,12 +170,22 @@ func (s *Server) handleSpec(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		type specDetail struct {
-			Spec  model.Spec
-			Reqs  []model.Requirement
-			Tests []model.TestLink
+		type specDesignView struct {
+			Design model.Design
+			Tested bool
 		}
-		detail := specDetail{Spec: sp, Reqs: linkedReqs, Tests: testFuncs}
+		var designs []specDesignView
+		for _, des := range d.DesignsBySpec[specID] {
+			designs = append(designs, specDesignView{Design: des, Tested: d.TestedSet[des.ID]})
+		}
+
+		type specDetail struct {
+			Spec    model.Spec
+			Reqs    []model.Requirement
+			Tests   []model.TestLink
+			Designs []specDesignView
+		}
+		detail := specDetail{Spec: sp, Reqs: linkedReqs, Tests: testFuncs, Designs: designs}
 
 		if isJSON(r) {
 			s.respondJSON(w, detail)
@@ -178,6 +209,73 @@ func (s *Server) handleSpec(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.renderTemplate(w, "spec-list", specs)
+}
+
+func (s *Server) handleDes(w http.ResponseWriter, r *http.Request) {
+	d, err := s.loadData()
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+
+	desID := r.URL.Query().Get("id")
+	if desID != "" {
+		des, ok := d.DesignMap[desID]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+
+		var testFuncs []model.TestLink
+		for _, link := range d.Links {
+			for _, id := range link.SpecIDs {
+				if id == desID {
+					testFuncs = append(testFuncs, link)
+					break
+				}
+			}
+		}
+
+		type desDetail struct {
+			Design    model.Design
+			Spec      model.Spec
+			Tests     []model.TestLink
+			ImplFiles []string
+		}
+		detail := desDetail{
+			Design:    des,
+			Spec:      d.SpecMap[des.Spec],
+			Tests:     testFuncs,
+			ImplFiles: d.ImplSet[desID],
+		}
+
+		if isJSON(r) {
+			s.respondJSON(w, detail)
+			return
+		}
+		s.renderTemplate(w, "des-detail", detail)
+		return
+	}
+
+	type desView struct {
+		Design      model.Design
+		Tested      bool
+		Implemented bool
+	}
+	var designs []desView
+	for _, des := range d.Ledger.Designs {
+		designs = append(designs, desView{
+			Design:      des,
+			Tested:      d.TestedSet[des.ID],
+			Implemented: len(d.ImplSet[des.ID]) > 0,
+		})
+	}
+
+	if isJSON(r) {
+		s.respondJSON(w, designs)
+		return
+	}
+	s.renderTemplate(w, "des-list", designs)
 }
 
 func (s *Server) handleADR(w http.ResponseWriter, r *http.Request) {

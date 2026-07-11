@@ -4,6 +4,7 @@ phase: current
 depends-on: ADR-0001, ADR-0003
 supersedes:
 see-also: ADR-0002
+enforces: SPEC-021, SPEC-022, SPEC-023, SPEC-024
 ---
 
 # ADR-0005: Design-Implementation Gap Resolution

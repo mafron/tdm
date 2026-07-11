@@ -47,6 +47,8 @@ func run(args []string, out, errOut io.Writer) int {
 		return cmdReq(args[1:], out, errOut)
 	case "spec":
 		return cmdSpec(args[1:], out, errOut)
+	case "des":
+		return cmdDes(args[1:], out, errOut)
 	case "adr":
 		return cmdADR(args[1:], out, errOut)
 	case "matrix":
@@ -85,6 +87,7 @@ Commands:
   lint-adr       Validate ADR format
   req            Browse/filter requirements
   spec [ID]      List specs or show detail
+  des [ID]       List designs or show detail
   adr [N]        List ADRs, show detail, or --graph
   matrix         Traceability matrix (REQ x SPEC x Test)
   work [NAME]    Work package list or detail
@@ -378,6 +381,24 @@ func cmdDashboard(out, errOut io.Writer) int {
 		activeReqs, coveredReqs, activeReqs, pct(coveredReqs, activeReqs))
 	_, _ = fmt.Fprintf(out, "Specs:         %d total, %d implemented, %d planned\n",
 		len(l.Specs), implementedSpecs, len(l.Specs)-implementedSpecs)
+	if len(l.Designs) > 0 {
+		implementedDesigns := 0
+		testedDesigns := 0
+		testableDesigns := 0
+		for _, d := range l.Designs {
+			if d.Status == "implemented" {
+				implementedDesigns++
+			}
+			if d.Verify == "test" {
+				testableDesigns++
+				if testedSet[d.ID] {
+					testedDesigns++
+				}
+			}
+		}
+		_, _ = fmt.Fprintf(out, "Designs:       %d total, %d implemented, %d/%d tested (%.0f%%)\n",
+			len(l.Designs), implementedDesigns, testedDesigns, testableDesigns, pct(testedDesigns, testableDesigns))
+	}
 	_, _ = fmt.Fprintf(out, "Test coverage: %d/%d testable specs verified (%.0f%%)\n",
 		testedSpecs, testableSpecs, pct(testedSpecs, testableSpecs))
 	_, _ = fmt.Fprintf(out, "Test links:    %d\n", len(links))
