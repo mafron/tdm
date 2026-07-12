@@ -130,7 +130,8 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	strict := fs.Bool("strict", false, "apply untested-spec to planned specs too")
 	root := fs.String("root", "", "repository root (auto-detected if omitted)")
-	specDir := fs.String("spec-dir", "", "spec directory (default: from .tdm.yaml or docs/spec)")
+	ledgerDir := fs.String("ledger-dir", "", "ledger directory (default: from .tdm.yaml or docs/ledger)")
+	specDir := fs.String("spec-dir", "", "deprecated alias for --ledger-dir")
 	if err := fs.Parse(args); err != nil {
 		return exitError
 	}
@@ -140,9 +141,12 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 		_, _ = fmt.Fprintf(errOut, "tdm check: %v\n", err)
 		return exitError
 	}
-	sd := cfg.SpecDir
+	sd := cfg.LedgerDir
 	if *specDir != "" {
 		sd = *specDir
+	}
+	if *ledgerDir != "" {
+		sd = *ledgerDir
 	}
 
 	l, err := ledger.Load(filepath.Join(rootDir, sd))
@@ -260,7 +264,7 @@ func cmdJSON(args []string, out, errOut io.Writer) int {
 		return exitError
 	}
 
-	l, err := ledger.Load(filepath.Join(rootDir, cfg.SpecDir))
+	l, err := ledger.Load(filepath.Join(rootDir, cfg.LedgerDir))
 	if err != nil {
 		_, _ = fmt.Fprintf(errOut, "tdm json: %v\n", err)
 		return exitError
@@ -317,7 +321,7 @@ func cmdDashboard(out, errOut io.Writer) int {
 		return exitError
 	}
 
-	l, err := ledger.Load(filepath.Join(rootDir, cfg.SpecDir))
+	l, err := ledger.Load(filepath.Join(rootDir, cfg.LedgerDir))
 	if err != nil {
 		_, _ = fmt.Fprintf(errOut, "tdm: %v\n", err)
 		return exitError

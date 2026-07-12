@@ -37,9 +37,9 @@ func cmdInit(args []string, out, errOut io.Writer) int {
 	entries := []fileEntry{
 		{".tdm.yaml", tdmYAML, 0},
 		{"docs/adr/template.md", adrTemplate, 1},
-		{"docs/spec/requirements.yaml", "requirements: []\n", 2},
-		{"docs/spec/specs.yaml", "specs: []\n", 2},
-		{"docs/spec/designs.yaml", "designs: []\n", 2},
+		{"docs/ledger/requirements.yaml", "requirements: []\n", 2},
+		{"docs/ledger/specs.yaml", "specs: []\n", 2},
+		{"docs/ledger/designs.yaml", "designs: []\n", 2},
 	}
 
 	created := 0
@@ -84,9 +84,9 @@ func cmdInit(args []string, out, errOut io.Writer) int {
 		_, _ = fmt.Fprintln(out, "  1. Add your first ADR: docs/adr/0001-<decision>.md")
 		_, _ = fmt.Fprintln(out, "  2. Run: tdm lint-adr")
 	case *level == 2:
-		_, _ = fmt.Fprintln(out, "  1. Add requirements to docs/spec/requirements.yaml")
-		_, _ = fmt.Fprintln(out, "  2. Add specs to docs/spec/specs.yaml")
-		_, _ = fmt.Fprintln(out, "  3. Decompose coarse specs into DES entries in docs/spec/designs.yaml")
+		_, _ = fmt.Fprintln(out, "  1. Add requirements to docs/ledger/requirements.yaml")
+		_, _ = fmt.Fprintln(out, "  2. Add specs to docs/ledger/specs.yaml")
+		_, _ = fmt.Fprintln(out, "  3. Decompose coarse specs into DES entries in docs/ledger/designs.yaml")
 		_, _ = fmt.Fprintln(out, "  4. Add '// Verifies: SPEC-NNN' (or DES-NNN) to test functions")
 		_, _ = fmt.Fprintln(out, "  5. Run: tdm check")
 	default:
@@ -115,7 +115,7 @@ func levelName(l int) string {
 }
 
 const tdmYAML = `# Core: where traceability data lives
-spec_dir: docs/spec
+ledger_dir: docs/ledger
 adr_dir: docs/adr
 
 # Scanner: where and how to find test links

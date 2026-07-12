@@ -116,7 +116,7 @@ func TestFoo(t *testing.T) {}
 `))
 
 	cfg := config.Config{
-		SpecDir:      "docs/spec",
+		LedgerDir:    "docs/spec",
 		ADRDir:       "docs/adr",
 		WorkDir:      "docs/work",
 		SourceDirs:   []string{"internal"},

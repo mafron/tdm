@@ -1,5 +1,5 @@
 # Core: where traceability data lives
-spec_dir: docs/spec
+ledger_dir: docs/ledger
 adr_dir: docs/adr
 
 # Scanner: where and how to find test links

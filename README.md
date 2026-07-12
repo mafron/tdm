@@ -143,7 +143,7 @@ Task IDs in `status.yaml` must match those defined in `plan.md`'s `## Tasks` sec
 
 ```yaml
 # Core: where traceability data lives
-spec_dir: docs/spec
+ledger_dir: docs/ledger
 adr_dir: docs/adr
 
 # Scanner: where and how to find test links

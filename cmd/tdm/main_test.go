@@ -12,17 +12,17 @@ func setupProject(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 
-	_ = os.MkdirAll(filepath.Join(dir, "docs", "spec"), 0o750)
+	_ = os.MkdirAll(filepath.Join(dir, "docs", "ledger"), 0o750)
 	_ = os.MkdirAll(filepath.Join(dir, "docs", "adr"), 0o750)
 	_ = os.MkdirAll(filepath.Join(dir, ".git"), 0o750)
 
 	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
-spec_dir: docs/spec
+ledger_dir: docs/ledger
 adr_dir: docs/adr
 test_patterns: ["*_test.go"]
 `), 0o600)
 
-	_ = os.WriteFile(filepath.Join(dir, "docs", "spec", "requirements.yaml"), []byte(`
+	_ = os.WriteFile(filepath.Join(dir, "docs", "ledger", "requirements.yaml"), []byte(`
 requirements:
   - id: REQ-F-001
     title: Test requirement
@@ -70,7 +70,7 @@ We decided.
 	if err := os.MkdirAll(filepath.Join(dir, "internal"), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "docs", "spec", "specs.yaml"), []byte(`
+	if err := os.WriteFile(filepath.Join(dir, "docs", "ledger", "specs.yaml"), []byte(`
 specs:
   - id: SPEC-001
     title: Test spec
@@ -86,7 +86,7 @@ specs:
 		t.Fatal(err)
 	}
 
-	if err := os.WriteFile(filepath.Join(dir, "docs", "spec", "designs.yaml"), []byte(`
+	if err := os.WriteFile(filepath.Join(dir, "docs", "ledger", "designs.yaml"), []byte(`
 designs:
   - id: DES-001
     title: Test design
@@ -135,7 +135,7 @@ func TestCheck_clean(t *testing.T) {
 // Verifies: DES-001
 func TestCheck_violation(t *testing.T) {
 	dir := setupProject(t)
-	_ = os.WriteFile(filepath.Join(dir, "docs", "spec", "specs.yaml"), []byte(`
+	_ = os.WriteFile(filepath.Join(dir, "docs", "ledger", "specs.yaml"), []byte(`
 specs:
   - id: SPEC-001
     title: Test spec
@@ -326,7 +326,7 @@ func TestDes_notFound(t *testing.T) {
 // Verifies: DES-018
 func TestDes_noLedger(t *testing.T) {
 	dir := setupProject(t)
-	_ = os.Remove(filepath.Join(dir, "docs", "spec", "designs.yaml"))
+	_ = os.Remove(filepath.Join(dir, "docs", "ledger", "designs.yaml"))
 	out, _, code := runInDir(t, dir, []string{"des"})
 	if code != 0 {
 		t.Fatalf("want exit 0 without designs.yaml, got %d: %s", code, out)
@@ -366,7 +366,7 @@ example.com/mod/internal/foo/foo.go:5.1,6.2 1 0
 func TestCoverage_gate(t *testing.T) {
 	dir := setupProject(t)
 	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
-spec_dir: docs/spec
+ledger_dir: docs/ledger
 adr_dir: docs/adr
 test_patterns: ["*_test.go"]
 coverage_default_floor: 85
@@ -584,6 +584,24 @@ func TestCheck_strict(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-038
+func TestCheck_legacySpecDirLayout(t *testing.T) {
+	// Legacy project: ledger under docs/spec and no .tdm.yaml at all.
+	dir := setupProject(t)
+	_ = os.Remove(filepath.Join(dir, ".tdm.yaml"))
+	if err := os.Rename(filepath.Join(dir, "docs", "ledger"), filepath.Join(dir, "docs", "spec")); err != nil {
+		t.Fatal(err)
+	}
+
+	out, _, code := runInDir(t, dir, []string{"check"})
+	if code != 0 {
+		t.Fatalf("legacy layout: want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "OK") {
+		t.Errorf("want OK for legacy docs/spec fallback, got: %s", out)
+	}
+}
+
 // Verifies: DES-003
 func TestImpact(t *testing.T) {
 	dir := setupProject(t)
@@ -643,7 +661,7 @@ func TestInit_createsFiles(t *testing.T) {
 	if !strings.Contains(out, "Initialized TDM at level 2") {
 		t.Errorf("want level 2 init message, got: %s", out)
 	}
-	for _, f := range []string{".tdm.yaml", "docs/adr/template.md", "docs/spec/requirements.yaml", "docs/spec/specs.yaml", "docs/spec/designs.yaml"} {
+	for _, f := range []string{".tdm.yaml", "docs/adr/template.md", "docs/ledger/requirements.yaml", "docs/ledger/specs.yaml", "docs/ledger/designs.yaml"} {
 		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
 			t.Errorf("want %s to exist: %v", f, err)
 		}

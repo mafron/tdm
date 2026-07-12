@@ -170,7 +170,7 @@ func (s *Server) loadData() (*projectData, error) {
 }
 
 func (s *Server) loadDataUncached() (*projectData, error) {
-	l, err := ledger.Load(filepath.Join(s.root, s.cfg.SpecDir))
+	l, err := ledger.Load(filepath.Join(s.root, s.cfg.LedgerDir))
 	if err != nil {
 		return nil, err
 	}

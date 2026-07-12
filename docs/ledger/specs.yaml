@@ -258,3 +258,11 @@ specs:
     requirements: [REQ-N-003]
     verify: test
     status: implemented
+
+  # --- Config (REQ-N-001) ---
+
+  - id: SPEC-038
+    title: Ledger directory configuration with legacy alias
+    requirements: [REQ-N-001]
+    verify: test
+    status: implemented
