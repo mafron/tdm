@@ -5,7 +5,7 @@ specs: [SPEC-047]
 adrs: [ADR-0014]
 tasks:
   - {id: T-1, title: Register mutation-wave-b work package, status: done}
-  - {id: T-2, title: Kill the 13 real Wave B mutants with targeted tests, status: todo}
+  - {id: T-2, title: Kill the 13 real Wave B mutants with targeted tests, status: done}
   - {id: T-3, title: Baseline the 6 equivalents and expand MUTATION_PKGS, status: todo}
 notes: |
   Second wave of the mutation expansion (SPEC-047, ADR-0008/0014): adds the
