@@ -1,0 +1,13 @@
+id: init-level4
+branch: feature/init-level4
+status: completed
+specs: [SPEC-045]
+adrs: [ADR-0011]
+tasks:
+  - {id: T-1, title: "Register planned spec, ADR-0011 draft, manifest", status: done}
+  - {id: T-2, title: Embed template tree as single scaffold source, status: done}
+  - {id: T-3, title: Level 4 scaffolds skills and CLAUDE.md, status: done}
+  - {id: T-4, title: Completion batch and gates, status: done}
+notes: |
+  Defines the long-deferred init Level 4 now that tdm-work has real use
+  (work-v2-rollout), and kills scaffold/template drift via go:embed.
