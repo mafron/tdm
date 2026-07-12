@@ -304,3 +304,9 @@ specs:
     requirements: [REQ-F-006]
     verify: test
     status: implemented
+
+  - id: SPEC-045
+    title: Init Full Process scaffolding from embedded templates
+    requirements: [REQ-F-006, REQ-N-001]
+    verify: test
+    status: planned
