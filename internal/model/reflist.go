@@ -1,6 +1,6 @@
 package model
 
-// Implements: SPEC-001
+// Implements: SPEC-001, SPEC-051
 
 import (
 	"fmt"

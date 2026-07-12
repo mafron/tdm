@@ -55,7 +55,8 @@ requirements:
     title: Single binary with minimal dependencies
     description: >
       Distribute as a single Go binary with CGO_ENABLED=0.
-      Only external dependency is gopkg.in/yaml.v3.
+      The single runtime dependency is gopkg.in/yaml.v3; test-only
+      dependencies are allowed per ADR-0016.
     status: active
     phase: 1
 

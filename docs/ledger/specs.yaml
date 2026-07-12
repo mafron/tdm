@@ -346,3 +346,9 @@ specs:
     requirements: [REQ-N-003]
     verify: test
     status: implemented
+
+  - id: SPEC-051
+    title: Property-based tests for core invariants
+    requirements: [REQ-N-003]
+    verify: test
+    status: implemented
