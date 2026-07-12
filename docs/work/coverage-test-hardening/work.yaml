@@ -1,0 +1,20 @@
+id: coverage-test-hardening
+branch: feature/coverage-test-hardening
+status: in-progress
+specs: [SPEC-037, SPEC-046, SPEC-047]
+tasks:
+  - {id: T-1, title: Open package and classify lived mutants, status: done}
+  - {id: T-2, title: Kill live mutants with exact-value tests, status: todo}
+  - {id: T-3, title: "Re-run mutation, record outcomes, close", status: todo}
+notes: |
+  First SPEC-047 gap review: internal/coverage scored 72.09% efficacy
+  (12 lived). Classification:
+  - missing test: IDCoverage.Percent arithmetic (byid.go:35), parser
+    error line counters (byid.go:58, coverage.go:51), file-sort order
+    (byid.go:106 negation), Gate floor boundary >= (coverage.go:136),
+    leading-colon profile lines (byid.go:65, coverage.go:59 boundary).
+  - accepted (equivalent mutants): sort comparator boundary < vs <= over
+    distinct keys (byid.go:106/137, coverage.go:100 boundary), FloorFor
+    tie-break > vs >= for equal-length override keys (coverage.go:112,
+    map iteration order makes ties unspecified).
+  No production code changes; strengthens tests for SPEC-037/046.
