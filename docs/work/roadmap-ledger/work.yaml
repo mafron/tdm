@@ -1,0 +1,16 @@
+id: roadmap-ledger
+branch: feature/roadmap-ledger
+status: in-progress
+adrs: [ADR-0015]
+tasks:
+  - {id: T-1, title: Draft ADR-0015 roadmap-in-ledger convention, status: done}
+  - {id: T-2, title: Register Phase 2 deferred requirements, status: todo}
+  - {id: T-3, title: Incorporate the 2026-07-11 evaluation report under docs/, status: todo}
+notes: |
+  Decision-and-data package: no SPEC/DES, no code. ADR-0015 records the
+  convention (deferred REQs carrying a future phase are the roadmap; no
+  speculative specs), T-2 seeds Phase 2 with the requirements it names,
+  and T-3 lands the evaluation report those requirements were drawn from.
+  Modeled on the docs-sync package (ADRs only). REQ-N-004 is registered
+  deferred here and activated by the release-automation package, which is
+  the reference exercise of the ADR-0015 activation flow.
