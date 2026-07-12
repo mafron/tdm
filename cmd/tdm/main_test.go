@@ -630,6 +630,54 @@ specs:
 	}
 }
 
+// Verifies: SPEC-041
+func TestCheck_plannedWithoutWork(t *testing.T) {
+	dir := setupProject(t)
+	if err := os.MkdirAll(filepath.Join(dir, "docs", "work"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	// Planned but tested spec: only planned-without-work applies.
+	if err := os.WriteFile(filepath.Join(dir, "docs", "ledger", "specs.yaml"), []byte(`
+specs:
+  - id: SPEC-001
+    title: Test spec
+    verify: test
+    status: implemented
+    requirements: [REQ-F-001]
+  - id: SPEC-020
+    title: CLI dispatch
+    verify: test
+    status: implemented
+    requirements: [REQ-F-001]
+  - id: SPEC-002
+    title: Unclaimed planned spec
+    verify: test
+    status: planned
+    requirements: [REQ-F-001]
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "internal", "bar_test.go"), []byte(`package foo
+// Verifies: SPEC-002
+func TestBar(t *testing.T) {}
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out, _, code := runInDir(t, dir, []string{"check"})
+	if code != 0 {
+		t.Fatalf("non-strict: want exit 0 (warning only), got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "warning: planned-without-work: SPEC-002") {
+		t.Errorf("want planned-without-work warning, got: %s", out)
+	}
+
+	out, _, code = runInDir(t, dir, []string{"check", "--strict"})
+	if code != exitViolations {
+		t.Fatalf("strict: want exit %d, got %d: %s", exitViolations, code, out)
+	}
+}
+
 // Verifies: SPEC-038
 func TestCheck_legacySpecDirLayout(t *testing.T) {
 	// Legacy project: ledger under docs/spec and no .tdm.yaml at all.

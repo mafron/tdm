@@ -723,3 +723,112 @@ func TestCheckStrictExemption_nonStrictUnchanged(t *testing.T) {
 		t.Errorf("non-strict mode must not flag planned entries: %v", vs)
 	}
 }
+
+// Verifies: SPEC-041
+func TestCheckPlannedWithoutWork_unclaimed(t *testing.T) {
+	t.Parallel()
+	l := plannedEntryLedger()
+	vs := Check(l, Options{
+		HasWorkDir: true,
+		Links:      []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001"}}},
+	})
+	if !hasViolation(vs, "planned-without-work", "SPEC-002") {
+		t.Error("expected planned-without-work for unclaimed planned SPEC-002")
+	}
+	if !hasViolation(vs, "planned-without-work", "DES-001") {
+		t.Error("expected planned-without-work for unclaimed planned DES-001")
+	}
+	for _, v := range vs {
+		if v.Type == "planned-without-work" && v.Severity != model.SeverityWarning {
+			t.Errorf("non-strict severity = %q, want warning", v.Severity)
+		}
+	}
+}
+
+// Verifies: SPEC-041
+func TestCheckPlannedWithoutWork_strictSeverity(t *testing.T) {
+	t.Parallel()
+	l := plannedEntryLedger()
+	works := []work.Package{{ID: "w", Status: work.StatusInProgress, Designs: []string{"DES-001"}}}
+	vs := Check(l, Options{
+		Strict: true, HasWorkDir: true, Works: works,
+		Links: []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001"}}},
+	})
+	found := false
+	for _, v := range vs {
+		if v.Type == "planned-without-work" && v.ID == "SPEC-002" {
+			found = true
+			if v.Severity != "" {
+				t.Errorf("strict severity = %q, want error (empty)", v.Severity)
+			}
+		}
+	}
+	if !found {
+		t.Error("expected planned-without-work for SPEC-002 under strict")
+	}
+}
+
+// Verifies: SPEC-041
+func TestCheckPlannedWithoutWork_claimedByPlannedOrInProgress(t *testing.T) {
+	t.Parallel()
+	l := plannedEntryLedger()
+	works := []work.Package{
+		{ID: "queued", Status: work.StatusPlanned, Specs: []string{"SPEC-002"}},
+		{ID: "active", Status: work.StatusInProgress, Designs: []string{"DES-001"}},
+	}
+	vs := Check(l, Options{
+		HasWorkDir: true, Works: works,
+		Links: []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001"}}},
+	})
+	if hasViolation(vs, "planned-without-work", "SPEC-002") {
+		t.Error("planned work package must claim SPEC-002 (queued work is not noise)")
+	}
+	if hasViolation(vs, "planned-without-work", "DES-001") {
+		t.Error("in-progress work package must claim DES-001")
+	}
+}
+
+// Verifies: SPEC-041
+func TestCheckPlannedWithoutWork_completedWorkDoesNotClaim(t *testing.T) {
+	t.Parallel()
+	l := plannedEntryLedger()
+	works := []work.Package{{ID: "done", Status: work.StatusCompleted, Specs: []string{"SPEC-002"}, Designs: []string{"DES-001"}}}
+	vs := Check(l, Options{
+		HasWorkDir: true, Works: works,
+		Links: []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001"}}},
+	})
+	if !hasViolation(vs, "planned-without-work", "SPEC-002") {
+		t.Error("completed work must not claim planned SPEC-002")
+	}
+}
+
+// Verifies: SPEC-041
+func TestCheckPlannedWithoutWork_noWorkDirSilent(t *testing.T) {
+	t.Parallel()
+	l := plannedEntryLedger()
+	vs := Check(l, Options{
+		Links: []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001"}}},
+	})
+	for _, v := range vs {
+		if v.Type == "planned-without-work" {
+			t.Errorf("rule must be silent without a work dir: %v", v)
+		}
+	}
+}
+
+// Verifies: SPEC-041
+func TestCheckPlannedWithoutWork_implementedNotFlagged(t *testing.T) {
+	t.Parallel()
+	l := plannedEntryLedger()
+	l.Specs[1].Status = "implemented"
+	l.Designs[0].Status = "implemented"
+	vs := Check(l, Options{
+		HasWorkDir: true,
+		Links:      []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001", "SPEC-002", "DES-001"}}},
+	})
+	for _, v := range vs {
+		if v.Type == "planned-without-work" {
+			t.Errorf("implemented entries must not be flagged: %v", v)
+		}
+	}
+}

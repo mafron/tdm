@@ -176,6 +176,7 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 		SourceFiles: sourceFiles,
 		ADRs:        loadADRs(rootDir, cfg),
 		Works:       loadWorks(rootDir, cfg),
+		HasWorkDir:  hasWorkDir(rootDir, cfg),
 	})
 	errors := 0
 	for _, v := range violations {
@@ -205,6 +206,15 @@ func loadADRs(rootDir string, cfg config.Config) []adr.ADR {
 		return nil
 	}
 	return adrs
+}
+
+// hasWorkDir は work dir の存在を返す (planned-without-work の有効化判定)。
+func hasWorkDir(rootDir string, cfg config.Config) bool {
+	if cfg.WorkDir == "" {
+		return false
+	}
+	info, err := os.Stat(filepath.Join(rootDir, cfg.WorkDir))
+	return err == nil && info.IsDir()
 }
 
 // loadWorks は strict 免除判定用に v2 work manifest を読み込む。

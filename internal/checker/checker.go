@@ -1,7 +1,7 @@
 // Package checker は台帳とスキャン結果に対するインバリアント検査を担う。
 package checker
 
-// Implements: SPEC-001, SPEC-002, SPEC-003, SPEC-004, SPEC-005, SPEC-006, SPEC-007, SPEC-008, SPEC-027, SPEC-029, SPEC-030, SPEC-031, SPEC-034, SPEC-035, SPEC-040
+// Implements: SPEC-001, SPEC-002, SPEC-003, SPEC-004, SPEC-005, SPEC-006, SPEC-007, SPEC-008, SPEC-027, SPEC-029, SPEC-030, SPEC-031, SPEC-034, SPEC-035, SPEC-040, SPEC-041
 
 import (
 	"fmt"
@@ -23,6 +23,7 @@ type Options struct {
 	SourceFiles []string         // スキャンされた全ソースファイル（相対パス）
 	ADRs        []adr.ADR        // enforces 検証用の ADR 一覧
 	Works       []work.Package   // strict 免除判定用の v2 work manifest 一覧 (ADR-0010)
+	HasWorkDir  bool             // work dir が存在する (planned-without-work を有効化)
 }
 
 // inProgressClaims は in-progress な work package が参照する SPEC/DES の
@@ -62,6 +63,7 @@ func Check(l *model.Ledger, opts Options) []model.Violation {
 	vs = append(vs, checkGranularityGap(l, opts)...)
 	vs = append(vs, checkDesignBypass(l, opts)...)
 	vs = append(vs, checkADRDanglingEnforces(l, opts.ADRs)...)
+	vs = append(vs, checkPlannedWithoutWork(l, opts)...)
 	if opts.Root != "" {
 		vs = append(vs, checkBrokenDesignRef(l, opts.Root)...)
 	}
@@ -211,6 +213,51 @@ func checkDesignBypass(l *model.Ledger, opts Options) []model.Violation {
 				})
 			}
 		}
+	}
+	return vs
+}
+
+// checkPlannedWithoutWork は planned な SPEC/DES がどの planned/in-progress
+// work package からも参照されていない場合に違反を出す (ADR-0010)。work dir が
+// 存在しないリポジトリでは沈黙する。planned な work も claim できる
+// (キュー済み work の事前登録をノイズにしないため)。strict 免除より広い。
+func checkPlannedWithoutWork(l *model.Ledger, opts Options) []model.Violation {
+	if !opts.HasWorkDir {
+		return nil
+	}
+	severity := model.SeverityWarning
+	if opts.Strict {
+		severity = "" // error
+	}
+	claimed := map[string]bool{}
+	for _, w := range opts.Works {
+		if w.Status != work.StatusPlanned && w.Status != work.StatusInProgress {
+			continue
+		}
+		for _, id := range w.Specs {
+			claimed[id] = true
+		}
+		for _, id := range w.Designs {
+			claimed[id] = true
+		}
+	}
+	appendUnclaimed := func(vs []model.Violation, id, status string) []model.Violation {
+		if status != "planned" || claimed[id] {
+			return vs
+		}
+		return append(vs, model.Violation{
+			Type:     "planned-without-work",
+			ID:       id,
+			Detail:   "status=planned but no planned or in-progress work package references it",
+			Severity: severity,
+		})
+	}
+	var vs []model.Violation
+	for _, s := range l.Specs {
+		vs = appendUnclaimed(vs, s.ID, s.Status)
+	}
+	for _, d := range l.Designs {
+		vs = appendUnclaimed(vs, d.ID, d.Status)
 	}
 	return vs
 }

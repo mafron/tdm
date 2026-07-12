@@ -280,3 +280,9 @@ specs:
     requirements: [REQ-F-001, REQ-F-006]
     verify: test
     status: implemented
+
+  - id: SPEC-041
+    title: Planned-entry work coverage check (planned-without-work)
+    requirements: [REQ-F-001, REQ-F-006]
+    verify: test
+    status: implemented
