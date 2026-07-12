@@ -106,14 +106,18 @@ func extractCommands(content string) (map[string]bool, bool) {
 
 // isCommandName はトークンがコマンド名の字句 (小文字 kebab-case) かを返す。
 // `tdm            Dashboard (...)` のような引数なし行の要約語を除外する。
+// 述語を式として書く: 空本体の case 節はカバレッジ上 0 件のブロックになり、
+// 条件そのものが解析から見えなくなる。
 func isCommandName(s string) bool {
+	if s == "" {
+		return false
+	}
 	for i, r := range s {
-		switch {
-		case r >= 'a' && r <= 'z':
-		case i > 0 && (r == '-' || (r >= '0' && r <= '9')):
-		default:
+		lower := r >= 'a' && r <= 'z'
+		tail := i > 0 && (r == '-' || (r >= '0' && r <= '9'))
+		if !lower && !tail {
 			return false
 		}
 	}
-	return s != ""
+	return true
 }
