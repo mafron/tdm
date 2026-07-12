@@ -1150,6 +1150,102 @@ func TestCoverage_byDesignNoLinks(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-048
+func TestCoverage_byDesignGate(t *testing.T) {
+	dir := setupProject(t)
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+ledger_dir: docs/ledger
+adr_dir: docs/adr
+test_patterns: ["*_test.go"]
+coverage_by_design_floor: 40
+coverage_by_design_floors:
+  DES-002: 80
+`), 0o600)
+	if err := os.WriteFile(filepath.Join(dir, "internal", "foo.go"), []byte(`package foo
+// Implements: DES-001
+func Foo() {}
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	profilePath := writeCoverProfile(t, dir, `mode: atomic
+example.com/proj/internal/foo.go:1.1,5.2 4 3
+example.com/proj/internal/foo.go:7.1,9.2 4 0
+`)
+
+	out, _, code := runInDir(t, dir, []string{"coverage", "--profile", profilePath, "--by-design", "--gate"})
+	if code != 0 {
+		t.Fatalf("want exit 0 (50 >= floor 40), got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "OK") || !strings.Contains(out, "ok  ") {
+		t.Errorf("want OK and ok line in gate output, got: %s", out)
+	}
+
+	// Per-ID override raises the floor above measured coverage.
+	if err := os.WriteFile(filepath.Join(dir, "internal", "bar.go"), []byte(`package foo
+// Implements: DES-002
+func Bar() {}
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	profilePath = writeCoverProfile(t, dir, `mode: atomic
+example.com/proj/internal/foo.go:1.1,5.2 4 3
+example.com/proj/internal/bar.go:1.1,5.2 4 2
+example.com/proj/internal/bar.go:7.1,9.2 4 0
+`)
+	out, _, code = runInDir(t, dir, []string{"coverage", "--profile", profilePath, "--by-design", "--gate"})
+	if code != 1 {
+		t.Fatalf("want exit 1 (DES-002 50 < override 80), got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "FAILED") || !strings.Contains(out, "LOW ") || !strings.Contains(out, "DES-002") {
+		t.Errorf("want FAILED with LOW line for DES-002, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-048
+func TestCoverage_byDesignGateWithoutFloors(t *testing.T) {
+	dir := setupProject(t)
+	// Package floors alone must not satisfy the by-design gate.
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+ledger_dir: docs/ledger
+adr_dir: docs/adr
+test_patterns: ["*_test.go"]
+coverage_default_floor: 85
+`), 0o600)
+	profilePath := writeCoverProfile(t, dir, `mode: atomic
+example.com/proj/internal/foo.go:1.1,5.2 4 3
+`)
+
+	_, errOut, code := runInDir(t, dir, []string{"coverage", "--profile", profilePath, "--by-design", "--gate"})
+	if code != 2 {
+		t.Fatalf("want exit 2 when no by-design floors configured, got %d", code)
+	}
+	if !strings.Contains(errOut, "no by-design coverage floors") {
+		t.Errorf("want by-design floor config error, got: %s", errOut)
+	}
+}
+
+// Verifies: SPEC-048
+func TestCoverage_byDesignGateNoLinks(t *testing.T) {
+	dir := setupProject(t)
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+ledger_dir: docs/ledger
+adr_dir: docs/adr
+test_patterns: ["*_test.go"]
+coverage_by_design_floor: 70
+`), 0o600)
+	profilePath := writeCoverProfile(t, dir, `mode: atomic
+example.com/proj/internal/foo.go:1.1,5.2 4 3
+`)
+
+	out, _, code := runInDir(t, dir, []string{"coverage", "--profile", profilePath, "--by-design", "--gate"})
+	if code != 0 {
+		t.Fatalf("want exit 0 with nothing to gate, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "no Implements-linked coverage") {
+		t.Errorf("want empty-state message, got: %s", out)
+	}
+}
+
 func writeSecondADR(t *testing.T, dir string) {
 	t.Helper()
 	adr2 := `---

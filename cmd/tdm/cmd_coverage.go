@@ -1,6 +1,6 @@
 package main
 
-// Implements: DES-019, SPEC-046
+// Implements: DES-019, SPEC-046, SPEC-048
 
 import (
 	"flag"
@@ -35,7 +35,7 @@ func cmdCoverage(args []string, out, errOut io.Writer) int {
 	}
 
 	if *byDesign {
-		return coverageByDesign(rootDir, cfg, *profile, out, errOut)
+		return coverageByDesign(rootDir, cfg, *profile, *gate, out, errOut)
 	}
 
 	pkgs, err := coverage.ParseProfile(*profile)
@@ -75,7 +75,13 @@ func cmdCoverage(args []string, out, errOut io.Writer) int {
 }
 
 // coverageByDesign は Implements 紐づけ経由で台帳エントリ単位のカバレッジを表示する。
-func coverageByDesign(rootDir string, cfg config.Config, profile string, out, errOut io.Writer) int {
+// gate 指定時は ADR-0012 の floor (完全一致 override 付き) と比較する。
+func coverageByDesign(rootDir string, cfg config.Config, profile string, gate bool, out, errOut io.Writer) int {
+	if gate && cfg.CoverageByDesignFloor == 0 && len(cfg.CoverageByDesignFloors) == 0 {
+		_, _ = fmt.Fprintln(errOut, "tdm coverage: no by-design coverage floors configured (set coverage_by_design_floor or coverage_by_design_floors in .tdm.yaml)")
+		return exitError
+	}
+
 	files, err := coverage.ParseProfileByFile(profile)
 	if err != nil {
 		_, _ = fmt.Fprintf(errOut, "tdm coverage: %v\n", err)
@@ -110,8 +116,27 @@ func coverageByDesign(rootDir string, cfg config.Config, profile string, out, er
 		}
 	}
 
-	for _, c := range ids {
-		_, _ = fmt.Fprintf(out, "%6.1f%%  %-10s %3d file(s)  %s\n", c.Percent(), c.ID, c.Files, titles[c.ID])
+	if !gate {
+		for _, c := range ids {
+			_, _ = fmt.Fprintf(out, "%6.1f%%  %-10s %3d file(s)  %s\n", c.Percent(), c.ID, c.Files, titles[c.ID])
+		}
+		return exitOK
 	}
+
+	results, ok := coverage.GateByID(ids, cfg.CoverageByDesignFloor, cfg.CoverageByDesignFloors)
+	failed := 0
+	for _, r := range results {
+		mark := "ok  "
+		if !r.Pass {
+			mark = "LOW "
+			failed++
+		}
+		_, _ = fmt.Fprintf(out, "%s %6.1f%%  (floor %.0f%%)  %-10s %s\n", mark, r.Percent(), r.Floor, r.ID, titles[r.ID])
+	}
+	if !ok {
+		_, _ = fmt.Fprintf(out, "tdm coverage FAILED: %d ledger entry(ies) below floor\n", failed)
+		return exitViolations
+	}
+	_, _ = fmt.Fprintf(out, "tdm coverage OK (%d ledger entries)\n", len(results))
 	return exitOK
 }

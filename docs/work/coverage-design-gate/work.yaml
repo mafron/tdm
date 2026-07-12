@@ -5,7 +5,7 @@ specs: [SPEC-048]
 adrs: [ADR-0012]
 tasks:
   - {id: T-1, title: "Register SPEC (planned) and design the per-entry floor model", status: done}
-  - {id: T-2, title: "Implement coverage --by-design --gate (TDD)", status: todo}
+  - {id: T-2, title: "Implement coverage --by-design --gate (TDD)", status: done}
   - {id: T-3, title: "Wire into CI, set initial floors, close", status: todo}
 notes: |
   Proposal (2026-07-12 gap analysis): untested-spec/design only verify
