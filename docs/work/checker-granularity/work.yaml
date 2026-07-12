@@ -1,12 +1,12 @@
 id: checker-granularity
 branch: feature/checker-granularity
-status: in-progress
+status: completed
 specs: [SPEC-047]
 tasks:
   - {id: T-1, title: Register planned spec and manifest, status: done}
   - {id: T-2, title: Split checker.go by rule domain, status: done}
   - {id: T-3, title: make mutation target and docs, status: done}
-  - {id: T-4, title: Completion batch and gates, status: todo}
+  - {id: T-4, title: Completion batch and gates, status: done}
 notes: |
   checker.go carried 16 Implements SPECs in one 546-line file (inverse
   granularity). Split by rule domain with the header set distributed and

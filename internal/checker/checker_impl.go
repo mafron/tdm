@@ -39,7 +39,9 @@ func checkUnimplementedSpec(l *model.Ledger, opts Options) []model.Violation {
 	decomposed := specsWithDesigns(l)
 	var vs []model.Violation
 	for _, s := range l.Specs {
-		if s.Status != "implemented" || implemented[s.ID] || decomposed[s.ID] {
+		// verify=manual はコード外 (プロセス/ビルド成果物) で実装され得る
+		// ため Implements 証跡を要求しない。
+		if s.Verify == "manual" || s.Status != "implemented" || implemented[s.ID] || decomposed[s.ID] {
 			continue
 		}
 		vs = append(vs, model.Violation{

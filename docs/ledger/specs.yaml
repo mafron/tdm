@@ -327,4 +327,4 @@ specs:
       mutant decide missing test / dead code / accepted, and record the
       outcome in the ADR-0008 gap-review notes. Recommended cadence:
       before each release.
-    status: planned
+    status: implemented
