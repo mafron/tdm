@@ -1,0 +1,17 @@
+id: checker-granularity
+branch: feature/checker-granularity
+status: in-progress
+specs: [SPEC-047]
+tasks:
+  - {id: T-1, title: Register planned spec and manifest, status: done}
+  - {id: T-2, title: Split checker.go by rule domain, status: todo}
+  - {id: T-3, title: make mutation target and docs, status: todo}
+  - {id: T-4, title: Completion batch and gates, status: todo}
+notes: |
+  checker.go carried 16 Implements SPECs in one 546-line file (inverse
+  granularity). Split by rule domain with the header set distributed and
+  unchanged as a union; pure refactor, no ledger IDs move. Mutation
+  testing ships as an opt-in make target with a manual procedure
+  (ADR-0008 recommends periodic runs, not a gate); first execution is
+  left to the user because downloading external tools was denied in
+  this session.
