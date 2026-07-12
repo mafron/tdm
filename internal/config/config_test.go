@@ -9,8 +9,11 @@ import (
 // Verifies: SPEC-015
 func TestDefaultConfig(t *testing.T) {
 	cfg := DefaultConfig()
-	if cfg.SpecDir != "docs/spec" {
-		t.Errorf("SpecDir = %q, want docs/spec", cfg.SpecDir)
+	if cfg.LedgerDir != "docs/ledger" {
+		t.Errorf("LedgerDir = %q, want docs/ledger", cfg.LedgerDir)
+	}
+	if cfg.SpecDir != "" {
+		t.Errorf("SpecDir = %q, want empty (deprecated alias, ADR-0009)", cfg.SpecDir)
 	}
 	if cfg.ADRDir != "docs/adr" {
 		t.Errorf("ADRDir = %q, want docs/adr", cfg.ADRDir)
@@ -44,8 +47,8 @@ func TestLoad_missingFile(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 	def := DefaultConfig()
-	if cfg.SpecDir != def.SpecDir {
-		t.Errorf("SpecDir = %q, want default %q", cfg.SpecDir, def.SpecDir)
+	if cfg.LedgerDir != def.LedgerDir {
+		t.Errorf("LedgerDir = %q, want default %q", cfg.LedgerDir, def.LedgerDir)
 	}
 	if cfg.ADRDir != def.ADRDir {
 		t.Errorf("ADRDir = %q, want default %q", cfg.ADRDir, def.ADRDir)
@@ -65,8 +68,8 @@ test_patterns: ["*.test.js"]
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if cfg.SpecDir != "custom/spec" {
-		t.Errorf("SpecDir = %q, want custom/spec", cfg.SpecDir)
+	if cfg.LedgerDir != "custom/spec" {
+		t.Errorf("LedgerDir = %q, want custom/spec via spec_dir alias", cfg.LedgerDir)
 	}
 	if cfg.ADRDir != "custom/adr" {
 		t.Errorf("ADRDir = %q, want custom/adr", cfg.ADRDir)
@@ -87,8 +90,8 @@ spec_dir: my-specs
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if cfg.SpecDir != "my-specs" {
-		t.Errorf("SpecDir = %q, want my-specs", cfg.SpecDir)
+	if cfg.LedgerDir != "my-specs" {
+		t.Errorf("LedgerDir = %q, want my-specs via spec_dir alias", cfg.LedgerDir)
 	}
 	def := DefaultConfig()
 	if cfg.ADRDir != def.ADRDir {
@@ -135,5 +138,89 @@ coverage_floors:
 	if def.CoverageDefaultFloor != 0 || def.CoverageFloors != nil {
 		t.Errorf("default coverage floors must be zero, got %v / %v",
 			def.CoverageDefaultFloor, def.CoverageFloors)
+	}
+}
+
+// Verifies: SPEC-038
+func TestLoad_ledgerDirCanonical(t *testing.T) {
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+ledger_dir: my/ledger
+`), 0o600)
+
+	cfg, err := Load(dir)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.LedgerDir != "my/ledger" {
+		t.Errorf("LedgerDir = %q, want my/ledger", cfg.LedgerDir)
+	}
+}
+
+// Verifies: SPEC-038
+func TestLoad_specDirAlias(t *testing.T) {
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+spec_dir: legacy/spec
+`), 0o600)
+
+	cfg, err := Load(dir)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.LedgerDir != "legacy/spec" {
+		t.Errorf("LedgerDir = %q, want legacy/spec (deprecated alias)", cfg.LedgerDir)
+	}
+}
+
+// Verifies: SPEC-038
+func TestLoad_ledgerDirWinsOverAlias(t *testing.T) {
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+ledger_dir: new/ledger
+spec_dir: old/spec
+`), 0o600)
+
+	cfg, err := Load(dir)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.LedgerDir != "new/ledger" {
+		t.Errorf("LedgerDir = %q, want new/ledger (explicit ledger_dir wins)", cfg.LedgerDir)
+	}
+}
+
+// Verifies: SPEC-038
+func TestLoad_defaultPrefersExistingDir(t *testing.T) {
+	// No config keys: docs/ledger wins when present.
+	dir := t.TempDir()
+	_ = os.MkdirAll(filepath.Join(dir, "docs", "ledger"), 0o750)
+	cfg, err := Load(dir)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.LedgerDir != "docs/ledger" {
+		t.Errorf("LedgerDir = %q, want docs/ledger", cfg.LedgerDir)
+	}
+
+	// Legacy project: only docs/spec exists, no config file.
+	legacy := t.TempDir()
+	_ = os.MkdirAll(filepath.Join(legacy, "docs", "spec"), 0o750)
+	cfg, err = Load(legacy)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.LedgerDir != "docs/spec" {
+		t.Errorf("LedgerDir = %q, want docs/spec fallback for legacy layout", cfg.LedgerDir)
+	}
+
+	// Fresh project: neither exists — canonical default.
+	fresh := t.TempDir()
+	cfg, err = Load(fresh)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.LedgerDir != "docs/ledger" {
+		t.Errorf("LedgerDir = %q, want docs/ledger default", cfg.LedgerDir)
 	}
 }
