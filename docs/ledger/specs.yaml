@@ -352,3 +352,19 @@ specs:
     requirements: [REQ-N-003]
     verify: test
     status: implemented
+
+  # --- Release pipeline (REQ-N-001) ---
+
+  - id: SPEC-052
+    title: Release pipeline (goreleaser config and tag-triggered workflow)
+    requirements: [REQ-N-001, REQ-N-004]
+    verify: manual
+    manual_procedure: >
+      Run 'goreleaser check' to validate .goreleaser.yaml, then
+      'goreleaser release --snapshot --clean' and confirm dist/ holds
+      archives plus checksums for linux/darwin/windows x amd64/arm64 and
+      that a built binary prints the snapshot version via 'tdm version'.
+      On a real release, push a 'v*' tag; the release workflow runs the
+      same build and publishes the GitHub release. Run 'make mutation'
+      first, per SPEC-047's before-each-release cadence.
+    status: implemented

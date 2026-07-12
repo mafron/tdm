@@ -113,7 +113,7 @@ requirements:
       binary across the supported platform matrix, so the tool reaches
       users who do not build from source. Activated by the
       release-automation work package (ADR-0017).
-    status: deferred
+    status: active
     phase: 2
 
   - id: REQ-F-010
