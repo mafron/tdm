@@ -316,3 +316,15 @@ specs:
     requirements: [REQ-N-003, REQ-F-008]
     verify: test
     status: implemented
+
+  - id: SPEC-047
+    title: Periodic mutation testing entry point (make mutation)
+    requirements: [REQ-N-003]
+    verify: manual
+    manual_procedure: >
+      Run 'make mutation' (downloads go-gremlins via go run; requires
+      network). Review the efficacy report per package; for each lived
+      mutant decide missing test / dead code / accepted, and record the
+      outcome in the ADR-0008 gap-review notes. Recommended cadence:
+      before each release.
+    status: implemented

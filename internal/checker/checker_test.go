@@ -832,3 +832,25 @@ func TestCheckPlannedWithoutWork_implementedNotFlagged(t *testing.T) {
 		}
 	}
 }
+
+// Verifies: SPEC-030
+func TestCheckUnimplementedSpecSkipsManual(t *testing.T) {
+	t.Parallel()
+	// A manual-verified spec may be implemented by a process or build
+	// artifact (e.g. a Makefile target) that the scanner never sees;
+	// unimplemented-spec must not demand an Implements directive for it.
+	l := &model.Ledger{
+		Requirements: []model.Requirement{{ID: "REQ-F-001", Status: "active"}},
+		Specs: []model.Spec{
+			{
+				ID: "SPEC-001", Requirements: []string{"REQ-F-001"},
+				Verify: "manual", ManualProcedure: "run the target and review",
+				Status: "implemented",
+			},
+		},
+	}
+	vs := Check(l, Options{SourceFiles: []string{"foo.go"}})
+	if hasViolation(vs, "unimplemented-spec", "SPEC-001") {
+		t.Error("manual spec without code must not trigger unimplemented-spec")
+	}
+}

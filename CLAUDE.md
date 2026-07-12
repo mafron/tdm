@@ -13,6 +13,7 @@
 - `tdm lint-work` — Validate work package structure
 - `tdm serve`     — Start web dashboard
 - `make test && make coverage-gate` — Coverage ratchet gate (floors: ADR-0008)
+- `make mutation` — Periodic mutation testing (manual review: SPEC-047)
 
 ## Docs
 - Architecture Decisions: See `docs/adr/`

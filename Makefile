@@ -1,6 +1,12 @@
-.PHONY: build test lint fmt check ci coverage-gate lint-adr
+.PHONY: build test lint fmt check ci coverage-gate lint-adr mutation
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+
+# ADR-0008: periodic mutation testing (not a CI gate). Pinned version;
+# requires network on first run. Review lived mutants per SPEC-047's
+# manual procedure.
+GREMLINS ?= github.com/go-gremlins/gremlins/cmd/gremlins@v0.5.0
+MUTATION_PKGS ?= ./internal/checker/... ./internal/worklint/... ./internal/commitlint/... ./internal/work/... ./internal/coverage/...
 
 build:
 	go build -ldflags '-X main.version=$(VERSION)' -o bin/tdm ./cmd/tdm
@@ -24,3 +30,6 @@ ci: lint test coverage-gate
 
 coverage-gate:
 	go run ./cmd/tdm coverage --profile coverage.out --gate
+
+mutation:
+	go run $(GREMLINS) unleash $(MUTATION_PKGS)
