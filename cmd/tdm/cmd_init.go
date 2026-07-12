@@ -130,6 +130,12 @@ test_patterns:
 # Extensions (omit to disable)
 work_dir: docs/work
 # commit_trailer_pattern: "\\[spec:(\\S+)\\s+task:(\\S+)\\]"
+
+# Quality gates (ADR-0008 pattern): uncomment to enforce statement-coverage
+# floors via 'tdm coverage --gate'. Floors should only be raised.
+# coverage_default_floor: 85
+# coverage_floors:
+#   cmd/myapp: 60
 `
 
 const adrTemplate = `---
@@ -138,6 +144,7 @@ phase: current
 depends-on:
 supersedes:
 see-also:
+enforces:
 ---
 
 # ADR-NNNN: <title>
