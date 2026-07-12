@@ -10,7 +10,7 @@ enforces:
 # ADR-0015: Roadmap Representation in the Ledger
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 The ledger records only work that is planned, in progress, or done: every

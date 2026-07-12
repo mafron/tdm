@@ -1,11 +1,11 @@
 id: roadmap-ledger
 branch: feature/roadmap-ledger
-status: in-progress
+status: completed
 adrs: [ADR-0015]
 tasks:
   - {id: T-1, title: Draft ADR-0015 roadmap-in-ledger convention, status: done}
   - {id: T-2, title: Register Phase 2 deferred requirements, status: done}
-  - {id: T-3, title: Incorporate the 2026-07-11 evaluation report under docs/, status: todo}
+  - {id: T-3, title: Incorporate the 2026-07-11 evaluation report under docs/, status: done}
 notes: |
   Decision-and-data package: no SPEC/DES, no code. ADR-0015 records the
   convention (deferred REQs carrying a future phase are the roadmap; no
