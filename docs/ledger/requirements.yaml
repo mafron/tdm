@@ -44,8 +44,10 @@ requirements:
   - id: REQ-F-006
     title: Work package management
     description: >
-      Manage work packages with spec.md, plan.md, and status.yaml.
-      Lint work package structure and validate task ID consistency.
+      Manage work packages as data manifests (work.yaml) bundling ledger
+      references and task progress. Lint structure and consistency against
+      the ledger and commit trailers; the legacy prose format
+      (spec.md/plan.md/status.yaml) stays supported read-only.
     status: active
     phase: 1
 

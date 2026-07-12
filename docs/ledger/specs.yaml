@@ -286,3 +286,9 @@ specs:
     requirements: [REQ-F-001, REQ-F-006]
     verify: test
     status: implemented
+
+  - id: SPEC-042
+    title: Commit trailer validation (lint-commits)
+    requirements: [REQ-F-006]
+    verify: test
+    status: implemented

@@ -64,6 +64,8 @@ func run(args []string, out, errOut io.Writer) int {
 		return cmdSnapshot(args[1:], out, errOut)
 	case "lint-work":
 		return cmdLintWork(args[1:], out, errOut)
+	case "lint-commits":
+		return cmdLintCommits(args[1:], out, errOut)
 	case "init":
 		return cmdInit(args[1:], out, errOut)
 	case "serve":
@@ -98,6 +100,7 @@ Commands:
   snapshot       Save metrics snapshot to JSONL
   coverage       Report cover profile per package (--gate to enforce floors)
   lint-work      Validate work package structure
+  lint-commits   Validate commit trailers (--range REV..REV)
   init           Initialize TDM in current project
   serve          Start web server (--port PORT)
   json           Dump all project data as JSON

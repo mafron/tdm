@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -923,5 +924,115 @@ func TestServe_badFlag(t *testing.T) {
 	_, _, code := runInDir(t, dir, []string{"serve", "--nope"})
 	if code != 2 {
 		t.Fatalf("want exit 2 for unknown flag, got %d", code)
+	}
+}
+
+func gitAvailable(t *testing.T) {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not available")
+	}
+}
+
+func gitIn(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	cmd := exec.Command("git", args...) // #nosec G204 -- fixed binary, args from test code
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(),
+		"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.com",
+		"GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.com")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git %v: %v: %s", args, err, out)
+	}
+}
+
+func setupCommitProject(t *testing.T, pattern string) string {
+	t.Helper()
+	dir := setupProject(t)
+	_ = os.RemoveAll(filepath.Join(dir, ".git"))
+	if pattern != "" {
+		cfg := "ledger_dir: docs/ledger\nadr_dir: docs/adr\ntest_patterns: [\"*_test.go\"]\n" +
+			"work_dir: docs/work\ncommit_trailer_pattern: '" + pattern + "'\n"
+		if err := os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(cfg), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pkg := filepath.Join(dir, "docs", "work", "my-work")
+	if err := os.MkdirAll(pkg, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	manifest := "id: my-work\nstatus: in-progress\ntasks:\n  - {id: T-1, title: a, status: todo}\n"
+	if err := os.WriteFile(filepath.Join(pkg, "work.yaml"), []byte(manifest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, dir, "init", "-b", "main")
+	gitIn(t, dir, "add", ".")
+	gitIn(t, dir, "commit", "-m", "chore: bootstrap [spec:my-work task:T-1]")
+	gitIn(t, dir, "checkout", "-b", "feature/my-work")
+	return dir
+}
+
+// Verifies: SPEC-042
+func TestLintCommits_skipWithoutPattern(t *testing.T) {
+	dir := setupProject(t)
+	out, _, code := runInDir(t, dir, []string{"lint-commits"})
+	if code != 0 {
+		t.Fatalf("want exit 0 without pattern, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "SKIP") {
+		t.Errorf("want SKIP message, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-042
+func TestLintCommits_validRange(t *testing.T) {
+	gitAvailable(t)
+	dir := setupCommitProject(t, `\[spec:(\S+)\s+task:(\S+)\]`)
+	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, dir, "add", "a.txt")
+	gitIn(t, dir, "commit", "-m", "feat(a): add a [spec:my-work task:T-1]")
+
+	out, _, code := runInDir(t, dir, []string{"lint-commits"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "OK (1 commits)") {
+		t.Errorf("want 1 linted commit, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-042
+func TestLintCommits_violations(t *testing.T) {
+	gitAvailable(t)
+	dir := setupCommitProject(t, `\[spec:(\S+)\s+task:(\S+)\]`)
+	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, dir, "add", "a.txt")
+	gitIn(t, dir, "commit", "-m", "fix stuff without trailer")
+	if err := os.WriteFile(filepath.Join(dir, "b.txt"), []byte("b\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, dir, "add", "b.txt")
+	gitIn(t, dir, "commit", "-m", "feat(b): add b [spec:my-work task:T-99]")
+
+	out, _, code := runInDir(t, dir, []string{"lint-commits"})
+	if code != exitViolations {
+		t.Fatalf("want exit %d, got %d: %s", exitViolations, code, out)
+	}
+	if !strings.Contains(out, "commit-trailer") || !strings.Contains(out, "commit-task") {
+		t.Errorf("want commit-trailer and commit-task violations, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-042
+func TestLintCommits_badRange(t *testing.T) {
+	gitAvailable(t)
+	dir := setupCommitProject(t, `\[spec:(\S+)\s+task:(\S+)\]`)
+	_, _, code := runInDir(t, dir, []string{"lint-commits", "--range", "nonexistent..HEAD"})
+	if code != exitError {
+		t.Fatalf("want exit %d for bad range, got %d", exitError, code)
 	}
 }
