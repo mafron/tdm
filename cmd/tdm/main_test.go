@@ -1067,3 +1067,39 @@ func TestInit_level2NoWorkReadme(t *testing.T) {
 		t.Error("level 2 must not scaffold docs/work")
 	}
 }
+
+// Verifies: SPEC-045
+func TestInit_level4ScaffoldsWorkflowAssets(t *testing.T) {
+	dir := t.TempDir()
+	out, _, code := runInDir(t, dir, []string{"init", "-level", "4"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	for _, f := range []string{
+		".claude/skills/tdm-work/SKILL.md",
+		".claude/skills/tdd-workflow/SKILL.md",
+		"CLAUDE.md",
+		"docs/work/README.md",
+	} {
+		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
+			t.Errorf("want %s scaffolded at level 4: %v", f, err)
+		}
+	}
+	if !strings.Contains(out, "Full Process") {
+		t.Errorf("want Full Process level name, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-045
+func TestInit_level3NoWorkflowAssets(t *testing.T) {
+	dir := t.TempDir()
+	_, _, code := runInDir(t, dir, []string{"init", "-level", "3"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d", code)
+	}
+	for _, f := range []string{".claude", "CLAUDE.md"} {
+		if _, err := os.Stat(filepath.Join(dir, f)); !os.IsNotExist(err) {
+			t.Errorf("level 3 must not scaffold %s", f)
+		}
+	}
+}

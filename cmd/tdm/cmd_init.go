@@ -30,6 +30,9 @@ var scaffoldEntries = []fileEntry{
 	{"templates/docs/ledger/specs.yaml", "docs/ledger/specs.yaml", 2},
 	{"templates/docs/ledger/designs.yaml", "docs/ledger/designs.yaml", 2},
 	{"templates/docs/work/README.md", "docs/work/README.md", 3},
+	{"templates/skills/tdm-work/SKILL.md", ".claude/skills/tdm-work/SKILL.md", 4},
+	{"templates/skills/tdd-workflow/SKILL.md", ".claude/skills/tdd-workflow/SKILL.md", 4},
+	{"templates/CLAUDE.md.tmpl", "CLAUDE.md", 4},
 }
 
 func cmdInit(args []string, out, errOut io.Writer) int {
@@ -105,6 +108,10 @@ func cmdInit(args []string, out, errOut io.Writer) int {
 		_, _ = fmt.Fprintln(out, "  1. Create a work package manifest: docs/work/<name>/work.yaml (see docs/work/README.md)")
 		_, _ = fmt.Fprintln(out, "  2. Register its SPEC/DES entries as 'planned' in the ledger")
 		_, _ = fmt.Fprintln(out, "  3. Run: tdm check && tdm lint-work && tdm lint-adr")
+		if *level >= 4 {
+			_, _ = fmt.Fprintln(out, "  4. Review CLAUDE.md and .claude/skills/ (agent workflow)")
+			_, _ = fmt.Fprintln(out, "  5. Optional: set commit_trailer_pattern in .tdm.yaml and gate with tdm lint-commits")
+		}
 	}
 
 	return exitOK
