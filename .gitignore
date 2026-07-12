@@ -5,5 +5,6 @@ bin/
 .direnv/
 coverage.out
 mutation.log
+dist/
 flake.lock
 .claude/settings.local.json

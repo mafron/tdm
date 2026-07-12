@@ -5,7 +5,7 @@ specs: [SPEC-052]
 adrs: [ADR-0017]
 tasks:
   - {id: T-1, title: Draft ADR-0017 and register SPEC-052, status: done}
-  - {id: T-2, title: Add goreleaser config and gitignore dist, status: todo}
+  - {id: T-2, title: Add goreleaser config and gitignore dist, status: done}
   - {id: T-3, title: Add tag-triggered release workflow then close, status: todo}
 notes: |
   goreleaser-based, tag-driven releases from v0.1.0 (ADR-0017). SPEC-052

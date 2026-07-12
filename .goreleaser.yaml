@@ -1,0 +1,55 @@
+# Release build for the single tdm binary (ADR-0017, SPEC-052).
+# Validate with `goreleaser check`; exercise with
+# `goreleaser release --snapshot --clean`.
+version: 2
+
+project_name: tdm
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: tdm
+    main: ./cmd/tdm
+    binary: tdm
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    # Version stamped through the existing -X main.version path (SPEC-025).
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - id: tdm
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+
+# Release notes come from the commit log, not a committed CHANGELOG
+# (ADR-0004). Grouped by conventional-commit prefix.
+changelog:
+  use: git
+  sort: asc
+  groups:
+    - title: Features
+      regexp: '^feat'
+      order: 0
+    - title: Fixes
+      regexp: '^fix'
+      order: 1
+    - title: Other changes
+      order: 999
+  filters:
+    exclude:
+      - '^chore\(work\):'
+      - '^Merge '
+
+release:
+  draft: false
