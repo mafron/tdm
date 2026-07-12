@@ -30,6 +30,7 @@ ci: lint test coverage-gate
 
 coverage-gate:
 	go run ./cmd/tdm coverage --profile coverage.out --gate
+	go run ./cmd/tdm coverage --profile coverage.out --by-design --gate
 
 # --workers 1: parallel workers starve mutant test runs and misreport
 # them as TIMED OUT (observed with gremlins v0.5.0 / go1.26).

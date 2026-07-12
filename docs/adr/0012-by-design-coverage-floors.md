@@ -4,13 +4,13 @@ phase: current
 depends-on: ADR-0008
 supersedes:
 see-also: ADR-0007
-enforces:
+enforces: SPEC-048
 ---
 
 # ADR-0012: Per-Design Coverage Floors — By-Design Ratchet Gate
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 ADR-0008 gates statement coverage per package, and `tdm check` gates
