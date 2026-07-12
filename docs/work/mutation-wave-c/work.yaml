@@ -1,0 +1,21 @@
+id: mutation-wave-c
+branch: feature/mutation-wave-c
+status: completed
+specs: [SPEC-047]
+adrs: [ADR-0014]
+tasks:
+  - {id: T-1, title: Add cmd/tdm to MUTATION_PKGS, status: done}
+notes: |
+  Third wave (SPEC-047, ADR-0008/0014). cmd/tdm audits clean on the first
+  run — 276 killed, 0 lived, 100% efficacy — so it enters MUTATION_PKGS with
+  no test changes and no baseline entries. Its 22 NOT COVERED mutants sit in
+  code the coverage gate already governs (cmd/tdm floor 75%) and are not a
+  mutation-diff failure condition.
+
+  internal/web is deliberately NOT included here. It audits at 21.7% efficacy
+  with 166 lived mutants (metrics_chart.go 72, graph.go 57, handlers.go 21,
+  server.go 16; 101 of them ARITHMETIC_BASE). Those are real gaps, not
+  equivalents: the hand-written SVG geometry is only smoke-tested, so every
+  coordinate expression can be mutated freely. Baselining them would hide the
+  gap, so web is split into its own package (mutation-wave-d) which hardens
+  the tests first.
