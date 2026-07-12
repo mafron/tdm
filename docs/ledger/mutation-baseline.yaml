@@ -39,3 +39,50 @@ accepted:
       leaves an effective limit >= 64KB, and the scanner grows on demand,
       so neither changes behaviour for any line under 64KB (equivalent
       mutants).
+
+  # --- Wave B (adr, adrlint, scanner), classified 2026-07-13 ---
+
+  - file: internal/adr/adr.go
+    line: 71
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      Sort comparator < vs <= over ADR numbers — numbers are unique, so the
+      order is unaffected (equivalent mutant; same class as the
+      internal/coverage comparators above).
+  - file: internal/adr/adr.go
+    line: 90
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      len(lines) > 0 vs >= 0. strings.Split never returns an empty slice, so
+      the guard is always true either way (equivalent mutant).
+  - file: internal/adr/adr.go
+    line: 99
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      fmEnd > 0 vs >= 0. fmEnd is the sentinel -1 or an index >= 1 (the scan
+      starts at line 1), never 0, so the two conditions agree on every
+      reachable value (equivalent mutant).
+  - file: internal/adr/adr.go
+    line: 109
+    type: ARITHMETIC_BASE
+    reason: >
+      lines[fmEnd+1:] vs lines[fmEnd-1:]. The extra retained lines are the
+      last frontmatter line and the closing '---'; neither starts with '# '
+      or '## ', and no section is open yet, so the section loop skips both
+      and the parse is unchanged (equivalent mutant).
+  - file: internal/adrlint/adrlint.go
+    line: 357
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      i+1 < len(mapping.Content) vs <=. A YAML mapping node's Content is
+      always an even-length key/value sequence and i steps by 2 from 0, so
+      i+1 == len is unreachable and the bound never differs (equivalent
+      mutant).
+  - file: internal/scanner/scanner.go
+    line: 207
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      maxLines > len(lines) vs >=. At the boundary the clamp assigns
+      len(lines) to a variable that already equals it, so the mutation is a
+      no-op (equivalent mutant). The CONDITIONALS_NEGATION mutant on the same
+      line is real and is killed by TestFindNextFunc_windowIsBounded.
