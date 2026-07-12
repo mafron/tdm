@@ -292,3 +292,15 @@ specs:
     requirements: [REQ-F-006]
     verify: test
     status: implemented
+
+  - id: SPEC-043
+    title: Work package progress from v2 manifests
+    requirements: [REQ-F-004, REQ-F-006]
+    verify: test
+    status: planned
+
+  - id: SPEC-044
+    title: Work model v2 init scaffolding
+    requirements: [REQ-F-006]
+    verify: test
+    status: planned
