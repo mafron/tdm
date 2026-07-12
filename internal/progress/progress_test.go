@@ -176,3 +176,80 @@ func TestCompletedTasks_noTasks(t *testing.T) {
 		t.Errorf("want 0, got %d", w.CompletedTasks())
 	}
 }
+
+// Verifies: SPEC-043
+func TestLoadFromWorkDir_v2Manifest(t *testing.T) {
+	dir := t.TempDir()
+	pkg := filepath.Join(dir, "v2-pkg")
+	_ = os.MkdirAll(pkg, 0o750)
+	manifest := `id: v2-pkg
+branch: feature/v2-pkg
+status: in-progress
+specs: [SPEC-001]
+tasks:
+  - {id: T-1, title: first, status: done}
+  - {id: T-2, title: second, status: todo}
+`
+	_ = os.WriteFile(filepath.Join(pkg, "work.yaml"), []byte(manifest), 0o600)
+
+	p, err := LoadFromWorkDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Works) != 1 {
+		t.Fatalf("want 1 work, got %d", len(p.Works))
+	}
+	w := p.Works[0]
+	if w.Name != "v2-pkg" || w.Branch != "feature/v2-pkg" || w.Status != "in-progress" {
+		t.Errorf("header = %q %q %q", w.Name, w.Branch, w.Status)
+	}
+	if len(w.Tasks) != 2 {
+		t.Fatalf("tasks = %v, want 2", w.Tasks)
+	}
+	if w.Tasks[0].Status != "completed" || w.Tasks[1].Status != "pending" {
+		t.Errorf("task statuses = %q %q, want completed/pending mapping", w.Tasks[0].Status, w.Tasks[1].Status)
+	}
+	if w.Tasks[1].Title != "second" {
+		t.Errorf("task title = %q", w.Tasks[1].Title)
+	}
+	if w.CompletedTasks() != 1 {
+		t.Errorf("CompletedTasks = %d, want 1", w.CompletedTasks())
+	}
+}
+
+// Verifies: SPEC-043
+func TestLoadFromWorkDir_v2ManifestWinsOverLegacy(t *testing.T) {
+	dir := t.TempDir()
+	pkg := filepath.Join(dir, "mixed")
+	_ = os.MkdirAll(pkg, 0o750)
+	_ = os.WriteFile(filepath.Join(pkg, "work.yaml"),
+		[]byte("id: mixed\nstatus: completed\ntasks:\n  - {id: T-1, title: a, status: done}\n"), 0o600)
+	_ = os.WriteFile(filepath.Join(pkg, "status.yaml"),
+		[]byte("status: in-progress\ncompleted: []\n"), 0o600)
+	_ = os.WriteFile(filepath.Join(pkg, "plan.md"),
+		[]byte("## Tasks\n- T-9: stale legacy task\n"), 0o600)
+
+	p, err := LoadFromWorkDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := p.Works[0]
+	if w.Status != "completed" {
+		t.Errorf("status = %q, want work.yaml to win over status.yaml", w.Status)
+	}
+	if len(w.Tasks) != 1 || w.Tasks[0].ID != "T-1" {
+		t.Errorf("tasks = %v, want work.yaml tasks only", w.Tasks)
+	}
+}
+
+// Verifies: SPEC-043
+func TestLoadFromWorkDir_v2ManifestParseError(t *testing.T) {
+	dir := t.TempDir()
+	pkg := filepath.Join(dir, "bad")
+	_ = os.MkdirAll(pkg, 0o750)
+	_ = os.WriteFile(filepath.Join(pkg, "work.yaml"), []byte("id: [unclosed\n"), 0o600)
+
+	if _, err := LoadFromWorkDir(dir); err == nil {
+		t.Fatal("want error for malformed work.yaml")
+	}
+}

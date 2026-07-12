@@ -1,7 +1,7 @@
 // Package progress は作業パッケージの進捗読み込みを担う。
 package progress
 
-// Implements: SPEC-017
+// Implements: SPEC-017, SPEC-043
 
 import (
 	"bufio"
@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/mafron/tdm/internal/work"
 )
 
 // WorkPackage は1つの作業パッケージの進捗。
@@ -64,6 +66,11 @@ func loadWorkPackage(workDir, name string) (WorkPackage, error) {
 	dir := filepath.Join(workDir, name)
 	w := WorkPackage{Name: name}
 
+	// work.yaml があれば v2 パッケージ: 旧形式ファイルは読まない (ADR-0010)。
+	if _, err := os.Stat(filepath.Join(dir, work.ManifestName)); err == nil {
+		return loadV2WorkPackage(dir, name)
+	}
+
 	statusPath := filepath.Join(dir, "status.yaml")
 	if data, err := os.ReadFile(statusPath); err == nil { // #nosec G304 -- path is derived from the configured work dir
 		if err := yaml.Unmarshal(data, &w); err != nil {
@@ -89,6 +96,24 @@ func loadWorkPackage(workDir, name string) (WorkPackage, error) {
 		w.Tasks = tasks
 	}
 
+	return w, nil
+}
+
+// loadV2WorkPackage は work.yaml manifest を進捗表示用に読み込む。
+// タスク状態は既存表示層の語彙 (completed/pending) に写像する。
+func loadV2WorkPackage(dir, name string) (WorkPackage, error) {
+	p, err := work.Load(filepath.Join(dir, work.ManifestName))
+	if err != nil {
+		return WorkPackage{Name: name}, fmt.Errorf("load progress: %w", err)
+	}
+	w := WorkPackage{Name: name, Branch: p.Branch, Status: p.Status}
+	for _, task := range p.Tasks {
+		status := "pending"
+		if task.Status == work.TaskDone {
+			status = "completed"
+		}
+		w.Tasks = append(w.Tasks, Task{ID: task.ID, Title: task.Title, Status: status})
+	}
 	return w, nil
 }
 
