@@ -652,6 +652,22 @@ func TestInit_createsFiles(t *testing.T) {
 		t.Errorf("want DES mention in Next steps, got: %s", out)
 	}
 
+	adrTpl, err := os.ReadFile(filepath.Join(dir, "docs", "adr", "template.md")) //nolint:gosec // test reads from t.TempDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(adrTpl), "enforces:") {
+		t.Error("scaffolded ADR template must include the enforces frontmatter key (SPEC-036)")
+	}
+
+	tdmYML, err := os.ReadFile(filepath.Join(dir, ".tdm.yaml")) //nolint:gosec // test reads from t.TempDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(tdmYML), "coverage_default_floor") {
+		t.Error("scaffolded .tdm.yaml must mention the coverage gate fields (ADR-0008)")
+	}
+
 	out, _, code = runInDir(t, dir, []string{"init"})
 	if code != 0 {
 		t.Fatalf("re-init: want exit 0, got %d: %s", code, out)
