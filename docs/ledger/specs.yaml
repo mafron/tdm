@@ -345,4 +345,4 @@ specs:
     title: Mutation baseline diff (mutation-diff)
     requirements: [REQ-N-003]
     verify: test
-    status: planned
+    status: implemented

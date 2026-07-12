@@ -1,12 +1,12 @@
 id: mutation-baseline
 branch: feature/mutation-baseline
-status: in-progress
+status: completed
 specs: [SPEC-050]
 adrs: [ADR-0014]
 tasks:
   - {id: T-1, title: "Register SPEC (planned) and define baseline schema", status: done}
   - {id: T-2, title: "Implement baseline diff for make mutation (TDD)", status: done}
-  - {id: T-3, title: "Record current accepted mutants, close", status: todo}
+  - {id: T-3, title: "Record current accepted mutants, close", status: done}
 notes: |
   Proposal (2026-07-12 gap analysis): SPEC-047 gap reviews record
   lived-mutant classifications as free text in work.yaml notes, so

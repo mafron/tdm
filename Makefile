@@ -34,8 +34,12 @@ coverage-gate:
 
 # --workers 1: parallel workers starve mutant test runs and misreport
 # them as TIMED OUT (observed with gremlins v0.5.0 / go1.26).
+# Output is captured and diffed against the accepted-mutant baseline
+# (ADR-0014): only NEW lived mutants fail.
+# SHELL by PATH lookup: /bin/bash does not exist on NixOS.
+mutation: SHELL := bash
 mutation:
-	@set -e; for pkg in $(MUTATION_PKGS); do \
+	@set -euo pipefail; : > mutation.log; for pkg in $(MUTATION_PKGS); do \
 		echo "==> gremlins unleash $$pkg"; \
-		go run $(GREMLINS) unleash --workers 1 --timeout-coefficient 20 $$pkg; \
-	done
+		go run $(GREMLINS) unleash --workers 1 --timeout-coefficient 20 $$pkg 2>&1 | tee -a mutation.log; \
+	done; go run ./cmd/tdm mutation-diff mutation.log

@@ -179,6 +179,7 @@ tdm snapshot           Save metrics snapshot to JSONL
 tdm lint-work [NAME]   Validate work package structure
 tdm lint-commits       Validate commit trailers (--range REV..REV)
 tdm lint-docs          Validate CLI reference docs against commands
+tdm mutation-diff      Diff gremlins report against accepted-mutant baseline
 tdm coverage           Coverage per package (--gate) or per ledger entry (--by-design)
 tdm serve [--port N]   Start web dashboard
 tdm json               Dump all data as JSON

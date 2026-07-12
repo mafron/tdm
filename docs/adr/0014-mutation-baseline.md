@@ -4,13 +4,13 @@ phase: current
 depends-on: ADR-0008
 supersedes:
 see-also:
-enforces:
+enforces: SPEC-050
 ---
 
 # ADR-0014: Mutation Baseline — Accepted-Mutant Ledger and Diff
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 ADR-0008 adopted mutation testing as a periodic manual practice
