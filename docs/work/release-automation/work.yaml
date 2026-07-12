@@ -1,0 +1,18 @@
+id: release-automation
+branch: feature/release-automation
+status: in-progress
+specs: [SPEC-052]
+adrs: [ADR-0017]
+tasks:
+  - {id: T-1, title: Draft ADR-0017 and register SPEC-052, status: done}
+  - {id: T-2, title: Add goreleaser config and gitignore dist, status: todo}
+  - {id: T-3, title: Add tag-triggered release workflow then close, status: todo}
+notes: |
+  goreleaser-based, tag-driven releases from v0.1.0 (ADR-0017). SPEC-052
+  is verify: manual — the snapshot build is exercised at release time, not
+  in CI. Release notes derive from the commit log (no committed CHANGELOG,
+  per ADR-0004); version stamping reuses SPEC-025's ldflags path.
+
+  Follow-up once the roadmap-ledger package (REQ-N-004, deferred, phase 2)
+  reaches main: flip REQ-N-004 active, since this package delivers it —
+  left out here to keep the branch independent of that one.
