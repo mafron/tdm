@@ -113,30 +113,31 @@ Required sections: Status, Context, Alternatives Considered (table), Decision, C
 
 ## Work Package Structure
 
-```
-docs/work/<name>/
-├── spec.md                 # What to build (acceptance criteria)
-├── plan.md                 # How to build it (task breakdown)
-├── design/                 # Feature-level design docs
-├── e2e.md                  # End-to-end test records
-└── next-session-prompt.md  # AI session handoff context
-```
-
-Progress is tracked per work package in `status.yaml`:
+A work package is a single data manifest bundling ledger references and
+task progress (ADR-0010). Specifications live in the ledger, decisions in
+ADRs — the package holds no prose beyond irreducible notes:
 
 ```yaml
-status: in-progress
+# docs/work/<name>/work.yaml
+id: auth                # equals the directory name
 branch: feature/auth
-completed: [T-1.0]
+status: in-progress     # planned | in-progress | completed
+specs: [SPEC-047]
+designs: [DES-012]
+adrs: [ADR-0011]
+tasks:
+  - {id: T-1, title: Schema migration, status: done}
+  - {id: T-2, title: API endpoints, status: todo}
+notes: |
+  Irreducible background only.
 ```
 
-Task definitions live in `plan.md` under `## Tasks`:
-
-```markdown
-## Tasks
-- T-1.0: Schema migration
-- T-1.1: API endpoints
-```
+`tdm lint-work` validates the manifest against the ledger (unknown
+references, status consistency, task ID uniqueness). Entries registered
+as `planned` at work start are exempt from `tdm check --strict` while the
+package is in-progress, and `planned-without-work` flags planned entries
+no package claims. Directories without work.yaml are legacy archives
+(spec.md / plan.md / status.yaml) linted under the old rules.
 
 ## Document Strategy (docs-in-agent-era)
 

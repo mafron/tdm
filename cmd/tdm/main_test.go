@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -584,6 +585,100 @@ func TestCheck_strict(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-040
+func TestCheck_strictExemptsInProgressWork(t *testing.T) {
+	dir := setupProject(t)
+	// Planned spec with no test: fails --strict unless an in-progress
+	// work package claims it.
+	if err := os.WriteFile(filepath.Join(dir, "docs", "ledger", "specs.yaml"), []byte(`
+specs:
+  - id: SPEC-001
+    title: Test spec
+    verify: test
+    status: implemented
+    requirements: [REQ-F-001]
+  - id: SPEC-020
+    title: CLI dispatch
+    verify: test
+    status: implemented
+    requirements: [REQ-F-001]
+  - id: SPEC-002
+    title: Pre-work spec
+    verify: test
+    status: planned
+    requirements: [REQ-F-001]
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out, _, code := runInDir(t, dir, []string{"check", "--strict"})
+	if code == 0 {
+		t.Fatalf("unclaimed planned spec: want strict failure, got exit 0: %s", out)
+	}
+
+	pkg := filepath.Join(dir, "docs", "work", "my-work")
+	if err := os.MkdirAll(pkg, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	manifest := "id: my-work\nstatus: in-progress\nspecs: [SPEC-002]\n"
+	if err := os.WriteFile(filepath.Join(pkg, "work.yaml"), []byte(manifest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out, _, code = runInDir(t, dir, []string{"check", "--strict"})
+	if code != 0 {
+		t.Fatalf("claimed planned spec: want exit 0 under --strict, got %d: %s", code, out)
+	}
+}
+
+// Verifies: SPEC-041
+func TestCheck_plannedWithoutWork(t *testing.T) {
+	dir := setupProject(t)
+	if err := os.MkdirAll(filepath.Join(dir, "docs", "work"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	// Planned but tested spec: only planned-without-work applies.
+	if err := os.WriteFile(filepath.Join(dir, "docs", "ledger", "specs.yaml"), []byte(`
+specs:
+  - id: SPEC-001
+    title: Test spec
+    verify: test
+    status: implemented
+    requirements: [REQ-F-001]
+  - id: SPEC-020
+    title: CLI dispatch
+    verify: test
+    status: implemented
+    requirements: [REQ-F-001]
+  - id: SPEC-002
+    title: Unclaimed planned spec
+    verify: test
+    status: planned
+    requirements: [REQ-F-001]
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "internal", "bar_test.go"), []byte(`package foo
+// Verifies: SPEC-002
+func TestBar(t *testing.T) {}
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out, _, code := runInDir(t, dir, []string{"check"})
+	if code != 0 {
+		t.Fatalf("non-strict: want exit 0 (warning only), got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "warning: planned-without-work: SPEC-002") {
+		t.Errorf("want planned-without-work warning, got: %s", out)
+	}
+
+	out, _, code = runInDir(t, dir, []string{"check", "--strict"})
+	if code != exitViolations {
+		t.Fatalf("strict: want exit %d, got %d: %s", exitViolations, code, out)
+	}
+}
+
 // Verifies: SPEC-038
 func TestCheck_legacySpecDirLayout(t *testing.T) {
 	// Legacy project: ledger under docs/spec and no .tdm.yaml at all.
@@ -648,6 +743,52 @@ func TestLintWork_emptyWorkDir(t *testing.T) {
 	_, _, code := runInDir(t, dir, []string{"lint-work"})
 	if code != 0 {
 		t.Fatalf("want exit 0 (empty work dir = OK), got %d", code)
+	}
+}
+
+// Verifies: DES-021
+func TestLintWork_v2Manifest(t *testing.T) {
+	dir := setupProject(t)
+	pkg := filepath.Join(dir, "docs", "work", "my-work")
+	if err := os.MkdirAll(pkg, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	manifest := `id: my-work
+branch: feature/my-work
+status: in-progress
+specs: [SPEC-001]
+designs: [DES-001]
+adrs: [ADR-0001]
+tasks:
+  - {id: T-1, title: do it, status: todo}
+`
+	if err := os.WriteFile(filepath.Join(pkg, "work.yaml"), []byte(manifest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out, _, code := runInDir(t, dir, []string{"lint-work"})
+	if code != 0 {
+		t.Fatalf("valid v2 manifest: want exit 0, got %d: %s", code, out)
+	}
+}
+
+// Verifies: DES-021
+func TestLintWork_v2UnknownRef(t *testing.T) {
+	dir := setupProject(t)
+	pkg := filepath.Join(dir, "docs", "work", "my-work")
+	if err := os.MkdirAll(pkg, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(pkg, "work.yaml"), []byte("id: my-work\nstatus: in-progress\nspecs: [SPEC-999]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out, _, code := runInDir(t, dir, []string{"lint-work"})
+	if code != exitViolations {
+		t.Fatalf("unknown ref: want exit %d, got %d: %s", exitViolations, code, out)
+	}
+	if !strings.Contains(out, "unknown-ref") {
+		t.Errorf("want unknown-ref violation, got: %s", out)
 	}
 }
 
@@ -783,5 +924,115 @@ func TestServe_badFlag(t *testing.T) {
 	_, _, code := runInDir(t, dir, []string{"serve", "--nope"})
 	if code != 2 {
 		t.Fatalf("want exit 2 for unknown flag, got %d", code)
+	}
+}
+
+func gitAvailable(t *testing.T) {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not available")
+	}
+}
+
+func gitIn(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	cmd := exec.Command("git", args...) // #nosec G204 -- fixed binary, args from test code
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(),
+		"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.com",
+		"GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.com")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git %v: %v: %s", args, err, out)
+	}
+}
+
+func setupCommitProject(t *testing.T, pattern string) string {
+	t.Helper()
+	dir := setupProject(t)
+	_ = os.RemoveAll(filepath.Join(dir, ".git"))
+	if pattern != "" {
+		cfg := "ledger_dir: docs/ledger\nadr_dir: docs/adr\ntest_patterns: [\"*_test.go\"]\n" +
+			"work_dir: docs/work\ncommit_trailer_pattern: '" + pattern + "'\n"
+		if err := os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(cfg), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pkg := filepath.Join(dir, "docs", "work", "my-work")
+	if err := os.MkdirAll(pkg, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	manifest := "id: my-work\nstatus: in-progress\ntasks:\n  - {id: T-1, title: a, status: todo}\n"
+	if err := os.WriteFile(filepath.Join(pkg, "work.yaml"), []byte(manifest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, dir, "init", "-b", "main")
+	gitIn(t, dir, "add", ".")
+	gitIn(t, dir, "commit", "-m", "chore: bootstrap [spec:my-work task:T-1]")
+	gitIn(t, dir, "checkout", "-b", "feature/my-work")
+	return dir
+}
+
+// Verifies: SPEC-042
+func TestLintCommits_skipWithoutPattern(t *testing.T) {
+	dir := setupProject(t)
+	out, _, code := runInDir(t, dir, []string{"lint-commits"})
+	if code != 0 {
+		t.Fatalf("want exit 0 without pattern, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "SKIP") {
+		t.Errorf("want SKIP message, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-042
+func TestLintCommits_validRange(t *testing.T) {
+	gitAvailable(t)
+	dir := setupCommitProject(t, `\[spec:(\S+)\s+task:(\S+)\]`)
+	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, dir, "add", "a.txt")
+	gitIn(t, dir, "commit", "-m", "feat(a): add a [spec:my-work task:T-1]")
+
+	out, _, code := runInDir(t, dir, []string{"lint-commits"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "OK (1 commits)") {
+		t.Errorf("want 1 linted commit, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-042
+func TestLintCommits_violations(t *testing.T) {
+	gitAvailable(t)
+	dir := setupCommitProject(t, `\[spec:(\S+)\s+task:(\S+)\]`)
+	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, dir, "add", "a.txt")
+	gitIn(t, dir, "commit", "-m", "fix stuff without trailer")
+	if err := os.WriteFile(filepath.Join(dir, "b.txt"), []byte("b\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, dir, "add", "b.txt")
+	gitIn(t, dir, "commit", "-m", "feat(b): add b [spec:my-work task:T-99]")
+
+	out, _, code := runInDir(t, dir, []string{"lint-commits"})
+	if code != exitViolations {
+		t.Fatalf("want exit %d, got %d: %s", exitViolations, code, out)
+	}
+	if !strings.Contains(out, "commit-trailer") || !strings.Contains(out, "commit-task") {
+		t.Errorf("want commit-trailer and commit-task violations, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-042
+func TestLintCommits_badRange(t *testing.T) {
+	gitAvailable(t)
+	dir := setupCommitProject(t, `\[spec:(\S+)\s+task:(\S+)\]`)
+	_, _, code := runInDir(t, dir, []string{"lint-commits", "--range", "nonexistent..HEAD"})
+	if code != exitError {
+		t.Fatalf("want exit %d for bad range, got %d", exitError, code)
 	}
 }

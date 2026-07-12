@@ -13,7 +13,7 @@ test_patterns:
 
 # Extensions (omit to disable)
 work_dir: docs/work
-# commit_trailer_pattern: "\\[spec:(\\S+)\\s+task:(\\S+)\\]"
+commit_trailer_pattern: "\\[spec:(\\S+)\\s+task:(\\S+)\\]"
 
 # Quality gates (ADR-0008): statement-coverage ratchet floors (%).
 # Floors may only be raised; lowering requires a superseding ADR.

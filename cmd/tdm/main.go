@@ -18,6 +18,7 @@ import (
 	"github.com/mafron/tdm/internal/ledger"
 	"github.com/mafron/tdm/internal/model"
 	"github.com/mafron/tdm/internal/scanner"
+	"github.com/mafron/tdm/internal/work"
 )
 
 var version = "dev"
@@ -63,6 +64,8 @@ func run(args []string, out, errOut io.Writer) int {
 		return cmdSnapshot(args[1:], out, errOut)
 	case "lint-work":
 		return cmdLintWork(args[1:], out, errOut)
+	case "lint-commits":
+		return cmdLintCommits(args[1:], out, errOut)
 	case "init":
 		return cmdInit(args[1:], out, errOut)
 	case "serve":
@@ -97,6 +100,7 @@ Commands:
   snapshot       Save metrics snapshot to JSONL
   coverage       Report cover profile per package (--gate to enforce floors)
   lint-work      Validate work package structure
+  lint-commits   Validate commit trailers (--range REV..REV)
   init           Initialize TDM in current project
   serve          Start web server (--port PORT)
   json           Dump all project data as JSON
@@ -174,6 +178,8 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 		ImplLinks:   implLinks,
 		SourceFiles: sourceFiles,
 		ADRs:        loadADRs(rootDir, cfg),
+		Works:       loadWorks(rootDir, cfg),
+		HasWorkDir:  hasWorkDir(rootDir, cfg),
 	})
 	errors := 0
 	for _, v := range violations {
@@ -203,6 +209,28 @@ func loadADRs(rootDir string, cfg config.Config) []adr.ADR {
 		return nil
 	}
 	return adrs
+}
+
+// hasWorkDir は work dir の存在を返す (planned-without-work の有効化判定)。
+func hasWorkDir(rootDir string, cfg config.Config) bool {
+	if cfg.WorkDir == "" {
+		return false
+	}
+	info, err := os.Stat(filepath.Join(rootDir, cfg.WorkDir))
+	return err == nil && info.IsDir()
+}
+
+// loadWorks は strict 免除判定用に v2 work manifest を読み込む。
+// 読めない場合は空扱い (免除が効かないだけで、実因は lint-work が報告する)。
+func loadWorks(rootDir string, cfg config.Config) []work.Package {
+	if cfg.WorkDir == "" {
+		return nil
+	}
+	works, err := work.LoadDir(filepath.Join(rootDir, cfg.WorkDir))
+	if err != nil {
+		return nil
+	}
+	return works
 }
 
 func cmdLintADR(args []string, out, errOut io.Writer) int {

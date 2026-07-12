@@ -23,7 +23,7 @@ Bootstrap the project.
 - T-0.1: Setup
 `), 0o600)
 
-	vs, err := LintWorkDir(dir)
+	vs, err := LintWorkDir(dir, Context{})
 	if err != nil {
 		t.Fatalf("LintWorkDir: %v", err)
 	}
@@ -37,7 +37,7 @@ func TestLintWorkDir_missingSpec(t *testing.T) {
 	dir := t.TempDir()
 	_ = os.MkdirAll(filepath.Join(dir, "empty-work"), 0o750)
 
-	vs, err := LintWorkDir(dir)
+	vs, err := LintWorkDir(dir, Context{})
 	if err != nil {
 		t.Fatalf("LintWorkDir: %v", err)
 	}
@@ -57,7 +57,7 @@ func TestLintWorkDir_missingSections(t *testing.T) {
 Something.
 `), 0o600)
 
-	vs, err := LintWorkDir(dir)
+	vs, err := LintWorkDir(dir, Context{})
 	if err != nil {
 		t.Fatalf("LintWorkDir: %v", err)
 	}
@@ -79,7 +79,7 @@ func TestLintWorkDir_planSections(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(work, "spec.md"), []byte("## Scope\n## Specs\n## Tasks\n"), 0o600)
 	_ = os.WriteFile(filepath.Join(work, "plan.md"), []byte("# Plan\n\nSome content.\n"), 0o600)
 
-	vs, err := LintWorkDir(dir)
+	vs, err := LintWorkDir(dir, Context{})
 	if err != nil {
 		t.Fatalf("LintWorkDir: %v", err)
 	}
@@ -101,7 +101,7 @@ func TestLintWork_single(t *testing.T) {
 	_ = os.MkdirAll(work, 0o750)
 	_ = os.WriteFile(filepath.Join(work, "spec.md"), []byte("## Scope\n## Specs\n## Tasks\n"), 0o600)
 
-	vs, err := LintWork(dir, "target")
+	vs, err := LintWork(dir, "target", Context{})
 	if err != nil {
 		t.Fatalf("LintWork: %v", err)
 	}
@@ -119,7 +119,7 @@ func TestLintWorkDir_taskIDConsistency(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(work, "plan.md"), []byte("## Background\n## Approach\n## Tasks\n- T-1: Do A\n- T-2: Do B\n"), 0o600)
 	_ = os.WriteFile(filepath.Join(work, "status.yaml"), []byte("status: in-progress\ncompleted: [T-1, T-99]\n"), 0o600)
 
-	vs, err := LintWorkDir(dir)
+	vs, err := LintWorkDir(dir, Context{})
 	if err != nil {
 		t.Fatalf("LintWorkDir: %v", err)
 	}
@@ -143,7 +143,7 @@ func TestLintWorkDir_taskIDConsistency_allValid(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(work, "plan.md"), []byte("## Background\n## Approach\n## Tasks\n- T-1: Do A\n"), 0o600)
 	_ = os.WriteFile(filepath.Join(work, "status.yaml"), []byte("status: completed\ncompleted: [T-1]\n"), 0o600)
 
-	vs, err := LintWorkDir(dir)
+	vs, err := LintWorkDir(dir, Context{})
 	if err != nil {
 		t.Fatalf("LintWorkDir: %v", err)
 	}
@@ -159,7 +159,7 @@ func TestLintWorkDir_skipsDotDirs(t *testing.T) {
 	dir := t.TempDir()
 	_ = os.MkdirAll(filepath.Join(dir, ".hidden"), 0o750)
 
-	vs, err := LintWorkDir(dir)
+	vs, err := LintWorkDir(dir, Context{})
 	if err != nil {
 		t.Fatalf("LintWorkDir: %v", err)
 	}
