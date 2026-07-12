@@ -6,6 +6,7 @@ import (
 
 	"github.com/mafron/tdm/internal/adr"
 	"github.com/mafron/tdm/internal/model"
+	"github.com/mafron/tdm/internal/work"
 )
 
 // Verifies: SPEC-001
@@ -650,5 +651,75 @@ func TestCheckCleanLedgerWithDesigns(t *testing.T) {
 	})
 	if len(vs) != 0 {
 		t.Errorf("clean ledger with designs: expected no violations, got %v", vs)
+	}
+}
+
+func plannedEntryLedger() *model.Ledger {
+	return &model.Ledger{
+		Requirements: []model.Requirement{{ID: "REQ-F-001", Title: "Req", Status: "active", Phase: 1}},
+		Specs: []model.Spec{
+			{ID: "SPEC-001", Title: "Done", Requirements: []string{"REQ-F-001"}, Verify: "test", Status: "implemented"},
+			{ID: "SPEC-002", Title: "Pre-work", Requirements: []string{"REQ-F-001"}, Verify: "test", Status: "planned"},
+		},
+		Designs: []model.Design{
+			{ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "planned"},
+		},
+	}
+}
+
+// Verifies: SPEC-040
+func TestCheckStrictExemption_inProgressWork(t *testing.T) {
+	t.Parallel()
+	l := plannedEntryLedger()
+	l.Designs[0].Status = "planned"
+	works := []work.Package{{
+		ID:      "my-work",
+		Status:  work.StatusInProgress,
+		Specs:   []string{"SPEC-002"},
+		Designs: []string{"DES-001"},
+	}}
+	vs := Check(l, Options{
+		Strict: true, Works: works,
+		Links: []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001"}}},
+	})
+	if hasViolation(vs, "untested-spec", "SPEC-002") {
+		t.Error("planned SPEC-002 claimed by in-progress work must be exempt from strict untested-spec")
+	}
+	if hasViolation(vs, "untested-design", "DES-001") {
+		t.Error("planned DES-001 claimed by in-progress work must be exempt from strict untested-design")
+	}
+}
+
+// Verifies: SPEC-040
+func TestCheckStrictExemption_plannedWorkNotExempt(t *testing.T) {
+	t.Parallel()
+	l := plannedEntryLedger()
+	works := []work.Package{{
+		ID:      "queued-work",
+		Status:  work.StatusPlanned,
+		Specs:   []string{"SPEC-002"},
+		Designs: []string{"DES-001"},
+	}}
+	vs := Check(l, Options{
+		Strict: true, Works: works,
+		Links: []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001"}}},
+	})
+	if !hasViolation(vs, "untested-spec", "SPEC-002") {
+		t.Error("planned work grants no strict exemption: expected untested-spec for SPEC-002")
+	}
+	if !hasViolation(vs, "untested-design", "DES-001") {
+		t.Error("planned work grants no strict exemption: expected untested-design for DES-001")
+	}
+}
+
+// Verifies: SPEC-040
+func TestCheckStrictExemption_nonStrictUnchanged(t *testing.T) {
+	t.Parallel()
+	l := plannedEntryLedger()
+	vs := Check(l, Options{
+		Links: []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001"}}},
+	})
+	if hasViolation(vs, "untested-spec", "SPEC-002") || hasViolation(vs, "untested-design", "DES-001") {
+		t.Errorf("non-strict mode must not flag planned entries: %v", vs)
 	}
 }

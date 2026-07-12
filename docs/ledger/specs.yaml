@@ -274,3 +274,9 @@ specs:
     requirements: [REQ-F-006]
     verify: test
     status: implemented
+
+  - id: SPEC-040
+    title: Strict-mode exemption for planned entries under in-progress work
+    requirements: [REQ-F-001, REQ-F-006]
+    verify: test
+    status: implemented

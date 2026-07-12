@@ -1,7 +1,7 @@
 // Package checker は台帳とスキャン結果に対するインバリアント検査を担う。
 package checker
 
-// Implements: SPEC-001, SPEC-002, SPEC-003, SPEC-004, SPEC-005, SPEC-006, SPEC-007, SPEC-008, SPEC-027, SPEC-029, SPEC-030, SPEC-031, SPEC-034, SPEC-035
+// Implements: SPEC-001, SPEC-002, SPEC-003, SPEC-004, SPEC-005, SPEC-006, SPEC-007, SPEC-008, SPEC-027, SPEC-029, SPEC-030, SPEC-031, SPEC-034, SPEC-035, SPEC-040
 
 import (
 	"fmt"
@@ -11,6 +11,7 @@ import (
 	"github.com/mafron/tdm/internal/adr"
 	"github.com/mafron/tdm/internal/model"
 	"github.com/mafron/tdm/internal/refs"
+	"github.com/mafron/tdm/internal/work"
 )
 
 // Options は Check の動作オプション。
@@ -21,6 +22,25 @@ type Options struct {
 	ImplLinks   []model.ImplLink // 収集済みの実装紐づけ
 	SourceFiles []string         // スキャンされた全ソースファイル（相対パス）
 	ADRs        []adr.ADR        // enforces 検証用の ADR 一覧
+	Works       []work.Package   // strict 免除判定用の v2 work manifest 一覧 (ADR-0010)
+}
+
+// inProgressClaims は in-progress な work package が参照する SPEC/DES の
+// ID 集合を返す。planned/completed の work は strict 免除を与えない。
+func inProgressClaims(works []work.Package) map[string]bool {
+	claimed := map[string]bool{}
+	for _, w := range works {
+		if w.Status != work.StatusInProgress {
+			continue
+		}
+		for _, id := range w.Specs {
+			claimed[id] = true
+		}
+		for _, id := range w.Designs {
+			claimed[id] = true
+		}
+	}
+	return claimed
 }
 
 // Check は台帳とテスト紐づけに対して全違反検査を実行する。
@@ -103,12 +123,13 @@ func checkUntestedDesign(l *model.Ledger, opts Options) []model.Violation {
 			tested[id] = true
 		}
 	}
+	claimed := inProgressClaims(opts.Works)
 	var vs []model.Violation
 	for _, d := range l.Designs {
 		if d.Verify != "test" || tested[d.ID] {
 			continue
 		}
-		if d.Status == "implemented" || (opts.Strict && d.Status == "planned") {
+		if d.Status == "implemented" || (opts.Strict && d.Status == "planned" && !claimed[d.ID]) {
 			vs = append(vs, model.Violation{
 				Type:   "untested-design",
 				ID:     d.ID,
@@ -268,12 +289,13 @@ func checkUntestedSpec(l *model.Ledger, opts Options) []model.Violation {
 		}
 	}
 	decomposed := specsWithDesigns(l)
+	claimed := inProgressClaims(opts.Works)
 	var vs []model.Violation
 	for _, s := range l.Specs {
 		if s.Verify != "test" || tested[s.ID] || decomposed[s.ID] {
 			continue
 		}
-		if s.Status == "implemented" || (opts.Strict && s.Status == "planned") {
+		if s.Status == "implemented" || (opts.Strict && s.Status == "planned" && !claimed[s.ID]) {
 			vs = append(vs, model.Violation{
 				Type:   "untested-spec",
 				ID:     s.ID,

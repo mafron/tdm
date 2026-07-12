@@ -584,6 +584,52 @@ func TestCheck_strict(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-040
+func TestCheck_strictExemptsInProgressWork(t *testing.T) {
+	dir := setupProject(t)
+	// Planned spec with no test: fails --strict unless an in-progress
+	// work package claims it.
+	if err := os.WriteFile(filepath.Join(dir, "docs", "ledger", "specs.yaml"), []byte(`
+specs:
+  - id: SPEC-001
+    title: Test spec
+    verify: test
+    status: implemented
+    requirements: [REQ-F-001]
+  - id: SPEC-020
+    title: CLI dispatch
+    verify: test
+    status: implemented
+    requirements: [REQ-F-001]
+  - id: SPEC-002
+    title: Pre-work spec
+    verify: test
+    status: planned
+    requirements: [REQ-F-001]
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out, _, code := runInDir(t, dir, []string{"check", "--strict"})
+	if code == 0 {
+		t.Fatalf("unclaimed planned spec: want strict failure, got exit 0: %s", out)
+	}
+
+	pkg := filepath.Join(dir, "docs", "work", "my-work")
+	if err := os.MkdirAll(pkg, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	manifest := "id: my-work\nstatus: in-progress\nspecs: [SPEC-002]\n"
+	if err := os.WriteFile(filepath.Join(pkg, "work.yaml"), []byte(manifest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out, _, code = runInDir(t, dir, []string{"check", "--strict"})
+	if code != 0 {
+		t.Fatalf("claimed planned spec: want exit 0 under --strict, got %d: %s", code, out)
+	}
+}
+
 // Verifies: SPEC-038
 func TestCheck_legacySpecDirLayout(t *testing.T) {
 	// Legacy project: ledger under docs/spec and no .tdm.yaml at all.

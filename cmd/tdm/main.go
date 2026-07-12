@@ -18,6 +18,7 @@ import (
 	"github.com/mafron/tdm/internal/ledger"
 	"github.com/mafron/tdm/internal/model"
 	"github.com/mafron/tdm/internal/scanner"
+	"github.com/mafron/tdm/internal/work"
 )
 
 var version = "dev"
@@ -174,6 +175,7 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 		ImplLinks:   implLinks,
 		SourceFiles: sourceFiles,
 		ADRs:        loadADRs(rootDir, cfg),
+		Works:       loadWorks(rootDir, cfg),
 	})
 	errors := 0
 	for _, v := range violations {
@@ -203,6 +205,19 @@ func loadADRs(rootDir string, cfg config.Config) []adr.ADR {
 		return nil
 	}
 	return adrs
+}
+
+// loadWorks は strict 免除判定用に v2 work manifest を読み込む。
+// 読めない場合は空扱い (免除が効かないだけで、実因は lint-work が報告する)。
+func loadWorks(rootDir string, cfg config.Config) []work.Package {
+	if cfg.WorkDir == "" {
+		return nil
+	}
+	works, err := work.LoadDir(filepath.Join(rootDir, cfg.WorkDir))
+	if err != nil {
+		return nil
+	}
+	return works
 }
 
 func cmdLintADR(args []string, out, errOut io.Writer) int {
