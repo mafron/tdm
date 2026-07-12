@@ -1,6 +1,6 @@
 # TDM — Traceable Development Methodology
 
-A language-agnostic CLI tool that enforces traceability from requirements through specifications to tests, with 8 machine-verified invariants.
+A language-agnostic CLI tool that enforces traceability from requirements through specifications to tests, with 18 machine-verified invariants.
 
 ## Install
 
@@ -36,7 +36,7 @@ func TestUserCreation(t *testing.T) { ... }
 Run checks:
 
 ```bash
-tdm check       # Traceability invariants (8 checks)
+tdm check       # Traceability invariants
 tdm lint-adr    # ADR format validation
 ```
 
@@ -48,12 +48,15 @@ tdm check [--strict]   Run traceability invariant checks
 tdm lint-adr           Validate ADR format
 tdm req [--phase N]    Browse/filter requirements
 tdm spec [ID]          List specs or show detail
+tdm des [ID]           List designs or show detail
 tdm adr [N] [--graph]  List ADRs, show detail, or dependency graph
 tdm matrix [--phase N] Traceability matrix (REQ x SPEC x Test)
 tdm work [NAME]        Work package list or detail
 tdm impact FILE        Change impact analysis (file -> SPEC -> REQ)
 tdm snapshot           Save metrics snapshot to JSONL
 tdm lint-work [NAME]   Validate work package structure
+tdm lint-commits       Validate commit trailers (--range REV..REV)
+tdm coverage           Coverage per package (--gate) or per ledger entry (--by-design)
 tdm serve [--port N]   Start web dashboard (default: 8080)
 tdm json               Dump all data as JSON
 tdm init [--level N]   Initialize TDM in a project
@@ -82,16 +85,16 @@ Specifications (SPEC-NNN)
 Tests
 ```
 
-### 8 Machine-Enforced Invariants
+### Machine-Enforced Invariants
 
-1. **orphan-spec** — Every SPEC references a valid, active REQ
-2. **uncovered-req** — Every active REQ has at least one SPEC
-3. **untested-spec** — Every implemented test-verified SPEC has a `Verifies:` directive
-4. **dangling-test-ref** — Every `Verifies:` directive references a SPEC in the ledger
-5. **duplicate-id** — No duplicate REQ or SPEC IDs
-6. **bad-id-format** — All IDs follow the prescribed format
-7. **broken-design-ref** — All `design_ref` path#heading references resolve
-8. **manual-without-procedure** — Every manual SPEC has a `manual_procedure` field
+`tdm check` enforces 18 rules, grouped by domain:
+
+- **Chain (REQ → SPEC → Test)** — orphan-spec, uncovered-req, untested-spec, dangling-test-ref, duplicate-id, bad-id-format, manual-without-procedure
+- **Bidirectional (code → SPEC)** — unimplemented-spec, dangling-impl-ref, unlinked-source
+- **Design layer (DES)** — orphan-design, untested-design, unimplemented-design, granularity-gap, design-bypass
+- **References & work packages** — broken-design-ref, adr-dangling-enforces, planned-without-work
+
+`--strict` additionally applies untested-* to planned entries (unless an in-progress work package claims them) and upgrades design-bypass / planned-without-work from warning to error.
 
 ## Verifies Directive
 
@@ -114,28 +117,28 @@ Multiple SPECs: `// Verifies: SPEC-001, SPEC-002`
 | L0 | Foundation | `.tdm.yaml` config |
 | L1 | Decisions | ADR directory + template |
 | L2 | Specifications | YAML ledgers + `Verifies:` directives |
-| L3 | Work Packages | `docs/work/` structure + progress tracking |
-| L4 | Full Process | Session handoff templates + full TDD workflow |
+| L3 | Work Packages | `docs/work/` + work.yaml manifest guide + progress tracking |
+| L4 | Full Process | Agent workflow assets (tdm-work / tdd-workflow skills, CLAUDE.md) |
 
 ## Work Packages
 
-Work packages follow a three-file separation by mutability:
+A work package is a single data manifest (ADR-0010): specifications live in the ledger, decisions in ADRs, and the package only bundles references plus task progress.
 
-```
-docs/work/<name>/
-├── spec.md        # Immutable after approval (Scope, Specs)
-├── plan.md        # Semi-stable (Approach, Tasks)
-└── status.yaml    # Frequently updated (status, branch, completed tasks)
-```
-
-`status.yaml` example:
 ```yaml
-status: in-progress
-branch: feature/foo
-completed: [T-1, T-2]
+# docs/work/<name>/work.yaml
+id: <name>              # equals the directory name
+branch: feature/<name>
+status: in-progress     # planned | in-progress | completed
+specs: [SPEC-001]       # registered as 'planned' at work start
+designs: [DES-001]
+adrs: [ADR-0001]
+tasks:
+  - {id: T-1, title: First task, status: todo}   # todo | done
+notes: |
+  Irreducible background only.
 ```
 
-Task IDs in `status.yaml` must match those defined in `plan.md`'s `## Tasks` section. `tdm lint-work` validates this consistency.
+`tdm lint-work` validates manifests against the ledger (unknown references, status consistency, task ID uniqueness). Planned entries claimed by an in-progress package pass `tdm check --strict`; completion flips everything in one batch. Directories without work.yaml are legacy archives (spec.md / plan.md / status.yaml) linted under the old rules.
 
 ## Configuration
 
@@ -161,7 +164,7 @@ work_dir: docs/work
 ## Documentation
 
 - [Methodology Guide](docs/methodology.md) — Full conceptual model, processes, and adoption guide
-- Templates in `templates/` — CLAUDE.md, ADR, work-rule skill, TDD workflow skill
+- Templates in `cmd/tdm/templates/` — embedded into `tdm init` (ADR-0011): CLAUDE.md, ADR template, tdm-work / tdd-workflow skills
 
 ## License
 

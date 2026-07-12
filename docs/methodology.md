@@ -35,16 +35,14 @@ Work Packages → Tasks → Commits
 
 ### Machine-Enforced Invariants
 
-These 8 checks run in CI via `tdm check`:
+`tdm check` runs 18 rules in CI, grouped by domain:
 
-1. **orphan-spec**: Every SPEC references a valid, active REQ
-2. **uncovered-req**: Every active REQ has at least one SPEC
-3. **untested-spec**: Every implemented SPEC with verify:test has a `Verifies:` directive
-4. **dangling-test-ref**: Every `Verifies:` directive references a SPEC that exists in the ledger
-5. **duplicate-id**: No duplicate REQ or SPEC IDs
-6. **bad-id-format**: All IDs follow the prescribed format
-7. **broken-design-ref**: All `design_ref` path#heading references resolve
-8. **manual-without-procedure**: Every verify:manual SPEC has a `manual_procedure` field
+- **Chain (REQ → SPEC → Test)**: orphan-spec, uncovered-req, untested-spec, dangling-test-ref, duplicate-id, bad-id-format, manual-without-procedure
+- **Bidirectional (code → SPEC)**: unimplemented-spec, dangling-impl-ref, unlinked-source
+- **Design layer (DES)**: orphan-design, untested-design, unimplemented-design, granularity-gap, design-bypass
+- **References & work packages**: broken-design-ref, adr-dangling-enforces, planned-without-work
+
+`--strict` applies untested-* to planned entries not claimed by an in-progress work package and upgrades design-bypass / planned-without-work from warning to error.
 
 ## Verifies Directive
 
@@ -155,8 +153,8 @@ no package claims. Directories without work.yaml are legacy archives
 | L0 | Foundation | Project conventions, commit rules, lint/format |
 | L1 | Decisions | ADR directory + template + linter in CI |
 | L2 | Specifications | YAML ledgers + `Verifies:` directives + `tdm check` in CI |
-| L3 | Work Packages | `docs/work/` structure + progress tracking + TDD workflow |
-| L4 | Full Process | Session handoff templates + probe-driven development |
+| L3 | Work Packages | `docs/work/` + work.yaml manifest guide + TDD workflow |
+| L4 | Full Process | Agent workflow assets (tdm-work / tdd-workflow skills, CLAUDE.md) |
 
 Start at L0, adopt incrementally. Each level delivers standalone value.
 
@@ -174,11 +172,17 @@ tdm req [--phase N]    Browse/filter requirements
 tdm spec [ID]          List specs or show detail
 tdm adr [N] [--graph]  List ADRs, show detail, or dependency graph
 tdm matrix [--phase N] Traceability matrix (REQ x SPEC x Test)
+tdm des [ID]           List designs or show detail
 tdm work [NAME]        Work package list or detail
 tdm impact FILE        Change impact analysis
+tdm snapshot           Save metrics snapshot to JSONL
+tdm lint-work [NAME]   Validate work package structure
+tdm lint-commits       Validate commit trailers (--range REV..REV)
+tdm coverage           Coverage per package (--gate) or per ledger entry (--by-design)
 tdm serve [--port N]   Start web dashboard
 tdm json               Dump all data as JSON
 tdm init [--level N]   Initialize TDM in a project
+tdm version            Show version
 ```
 
 ## Commit Convention
