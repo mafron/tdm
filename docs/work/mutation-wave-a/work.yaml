@@ -1,11 +1,11 @@
 id: mutation-wave-a
 branch: feature/mutation-expansion
-status: in-progress
+status: completed
 specs: [SPEC-047]
 adrs: [ADR-0014]
 tasks:
   - {id: T-1, title: Register mutation-wave-a work package, status: done}
-  - {id: T-2, title: Add Wave A pure-logic packages to MUTATION_PKGS and triage lived mutants, status: todo}
+  - {id: T-2, title: Add Wave A pure-logic packages to MUTATION_PKGS and triage lived mutants, status: done}
 notes: |
   Executes SPEC-047 at wider scope (ADR-0008/0014), the first wave of the
   5 -> 19 package mutation expansion. Wave A adds the pure-logic packages

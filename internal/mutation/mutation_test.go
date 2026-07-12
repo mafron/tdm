@@ -75,6 +75,22 @@ func TestDiff(t *testing.T) {
 }
 
 // Verifies: SPEC-050
+//
+// When a report path equals a baseline path exactly, the suffix branch of
+// the match is false ("a.go" is not a suffix of "/a.go"), so classification
+// rests solely on the e.File == m.File equality.
+func TestDiff_exactFileMatch(t *testing.T) {
+	lived := []Mutant{{Type: "CONDITIONALS_BOUNDARY", File: "a.go", Line: 5}}
+	base := Baseline{Accepted: []BaselineEntry{
+		{File: "a.go", Line: 5, Type: "CONDITIONALS_BOUNDARY", Reason: "equivalent"},
+	}}
+	d := Diff(lived, base)
+	if len(d.Known) != 1 || len(d.New) != 0 {
+		t.Errorf("exact file match must be known, got New=%+v Known=%+v", d.New, d.Known)
+	}
+}
+
+// Verifies: SPEC-050
 func TestDiff_typeAndLineMustMatch(t *testing.T) {
 	lived := []Mutant{{Type: "CONDITIONALS_NEGATION", File: "byid.go", Line: 106}}
 	base := Baseline{Accepted: []BaselineEntry{
