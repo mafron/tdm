@@ -1269,6 +1269,113 @@ func TestUsage_listsEveryRegisteredCommand(t *testing.T) {
 	}
 }
 
+const gremlinsReport = `Starting...
+Gathering coverage... done in 406ms
+      KILLED CONDITIONALS_NEGATION at byid.go:32:18
+       LIVED CONDITIONALS_BOUNDARY at byid.go:106:63
+Mutation testing completed in 16 seconds
+Killed: 41, Lived: 1, Not covered: 0
+`
+
+func setupMutationProject(t *testing.T, baseline string) string {
+	t.Helper()
+	dir := setupProject(t)
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+ledger_dir: docs/ledger
+adr_dir: docs/adr
+mutation_baseline: mutation-baseline.yaml
+`), 0o600)
+	if err := os.WriteFile(filepath.Join(dir, "mutation-baseline.yaml"), []byte(baseline), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "report.log"), []byte(gremlinsReport), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+// Verifies: SPEC-050
+func TestMutationDiff_skip(t *testing.T) {
+	dir := setupProject(t)
+	out, _, code := runInDir(t, dir, []string{"mutation-diff"})
+	if code != 0 {
+		t.Fatalf("want exit 0 when not configured, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "SKIP") {
+		t.Errorf("want SKIP without mutation_baseline, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-050
+func TestMutationDiff_allAccepted(t *testing.T) {
+	dir := setupMutationProject(t, `
+accepted:
+  - file: internal/coverage/byid.go
+    line: 106
+    type: CONDITIONALS_BOUNDARY
+    reason: sort comparator boundary, equivalent mutant
+`)
+	out, _, code := runInDir(t, dir, []string{"mutation-diff", filepath.Join(dir, "report.log")})
+	if code != 0 {
+		t.Fatalf("want exit 0 with all lived accepted, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "OK") || !strings.Contains(out, "known") {
+		t.Errorf("want OK with known line, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-050
+func TestMutationDiff_newLivedMutant(t *testing.T) {
+	dir := setupMutationProject(t, `
+accepted:
+  - file: internal/coverage/other.go
+    line: 9
+    type: ARITHMETIC_BASE
+    reason: some other package's mutant
+`)
+	out, _, code := runInDir(t, dir, []string{"mutation-diff", filepath.Join(dir, "report.log")})
+	if code != 1 {
+		t.Fatalf("want exit 1 for new lived mutant, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "FAILED") || !strings.Contains(out, "NEW") ||
+		!strings.Contains(out, "byid.go:106") {
+		t.Errorf("want NEW + FAILED for byid.go:106, got: %s", out)
+	}
+	// The unmatched entry is informational, never a failure by itself.
+	if !strings.Contains(out, "stale") {
+		t.Errorf("want stale listing for unmatched baseline entry, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-050
+func TestMutationDiff_invalidBaseline(t *testing.T) {
+	dir := setupMutationProject(t, `
+accepted:
+  - file: internal/coverage/byid.go
+    line: 106
+    type: CONDITIONALS_BOUNDARY
+`)
+	_, errOut, code := runInDir(t, dir, []string{"mutation-diff", filepath.Join(dir, "report.log")})
+	if code != 2 {
+		t.Fatalf("want exit 2 for baseline entry without reason, got %d", code)
+	}
+	if !strings.Contains(errOut, "reason") {
+		t.Errorf("want reason requirement in error, got: %s", errOut)
+	}
+}
+
+// Verifies: SPEC-050
+func TestMutationDiff_missingReport(t *testing.T) {
+	dir := setupMutationProject(t, "accepted: []\n")
+	_, errOut, code := runInDir(t, dir, []string{"mutation-diff", filepath.Join(dir, "nope.log")})
+	if code != 2 {
+		t.Fatalf("want exit 2 for missing report file, got %d", code)
+	}
+	if !strings.Contains(errOut, "nope.log") {
+		t.Errorf("want file name in error, got: %s", errOut)
+	}
+}
+
 // Verifies: SPEC-048
 func TestCoverage_byDesignGate(t *testing.T) {
 	dir := setupProject(t)

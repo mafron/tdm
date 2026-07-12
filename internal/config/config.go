@@ -28,6 +28,8 @@ type Config struct {
 	CommitTrailerPattern string `yaml:"commit_trailer_pattern,omitempty"`
 	// CLI リファレンス文書 (ADR-0013): lint-docs が突合するファイル。
 	CLIReferenceDocs []string `yaml:"cli_reference_docs,omitempty"`
+	// Accepted-mutant baseline (ADR-0014): mutation-diff が突合するファイル。
+	MutationBaseline string `yaml:"mutation_baseline,omitempty"`
 
 	// Quality gates (ADR-0008): statement-coverage ratchet floors in percent.
 	// Zero values disable the coverage gate.
