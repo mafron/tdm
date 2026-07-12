@@ -1,0 +1,37 @@
+id: mutation-wave-b
+branch: feature/mutation-wave-b
+status: in-progress
+specs: [SPEC-047]
+adrs: [ADR-0014]
+tasks:
+  - {id: T-1, title: Register mutation-wave-b work package, status: done}
+  - {id: T-2, title: Kill the 13 real Wave B mutants with targeted tests, status: todo}
+  - {id: T-3, title: Baseline the 6 equivalents and expand MUTATION_PKGS, status: todo}
+notes: |
+  Second wave of the mutation expansion (SPEC-047, ADR-0008/0014): adds the
+  parser/lint packages adr, adrlint, doclint, progress, scanner, snapshot.
+  progress and snapshot were already 100%. The other four surfaced 23 lived
+  mutants — a much larger real gap than Wave A's three.
+
+  Killed with targeted tests (13 mutants), by root cause:
+  - adr: no test parsed an ADR without frontmatter, one with unterminated
+    frontmatter, or asserted the final section is flushed (adr.go:89, 91, 138).
+  - adrlint: no test hit the body-length boundary exactly, asserted the
+    reported line number, exercised unclosed frontmatter, or pinned that the
+    body excludes frontmatter (adrlint.go:168, 183, 325, 326, 332, 339).
+  - doclint: a two-field doc line ("tdm check") was never exercised, and
+    isCommandName was wholly uncovered (doclint.go:99 plus 11 NOT COVERED).
+  - scanner: benchmarks (*testing.B) and fuzz targets (*testing.F) were never
+    collected in a test, and findNextFunc's 10-line window, EOF boundary, and
+    5-non-decorator-line break were unpinned (go.go:78, scanner.go:207, 211,
+    plus the 220/221 NOT COVERED pair).
+
+  Accepted as equivalent (6): sort comparators over unique keys (adr.go:71),
+  conditions that cannot vary given their domain (adr.go:90 — strings.Split
+  never yields an empty slice; adr.go:99 — fmEnd is -1 or >= 1, never 0;
+  adrlint.go:357 — a YAML mapping's Content is always even-length;
+  scanner.go:207 CONDITIONALS_BOUNDARY — the clamp assigns the same value at
+  the boundary), and adr.go:109, where the retained frontmatter lines are
+  skipped by the section loop and cannot change the parse.
+
+  Wave C (web, cmd/tdm) remains.
