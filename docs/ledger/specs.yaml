@@ -266,3 +266,11 @@ specs:
     requirements: [REQ-N-001]
     verify: test
     status: implemented
+
+  # --- Work model v2 (REQ-F-006) ---
+
+  - id: SPEC-039
+    title: Work package manifest (work.yaml) schema and lint
+    requirements: [REQ-F-006]
+    verify: test
+    status: implemented

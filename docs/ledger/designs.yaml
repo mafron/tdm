@@ -117,3 +117,9 @@ designs:
     spec: SPEC-014
     verify: test
     status: implemented
+
+  - id: DES-020
+    title: work.yaml parsing and loading (internal/work)
+    spec: SPEC-039
+    verify: test
+    status: implemented
