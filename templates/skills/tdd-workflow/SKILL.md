@@ -1,7 +1,7 @@
 ---
 name: tdd-workflow
 description: TDD workflow with traceability directives
-trigger: test|tdd|spec|verify
+trigger: test|tdd|spec|verify|テスト|テスト駆動|仕様|検証
 ---
 
 ## TDD Cycle
@@ -11,7 +11,8 @@ For each SPEC in the current work package:
 1. **Red**: Write a failing test with `// Verifies: SPEC-NNN` directive
 2. **Green**: Implement the minimum code to make the test pass
 3. **Refactor**: Clean up while keeping tests green
-4. **Commit**: One commit per SPEC or logical group
+4. **Commit**: One commit per SPEC or logical group; flip the finished
+   task `todo` → `done` in the work package's work.yaml (tdm-work skill)
 
 ## Verifies Directive
 
@@ -53,4 +54,5 @@ tdm matrix         # Visual confirmation of coverage
 For specs with `verify: manual`:
 - Add `manual_procedure` field to the spec in the YAML ledger
 - Document step-by-step verification instructions
-- Record results in the work package's `e2e.md`
+- Record results where the manual_procedure says (e.g. a docs/ page
+  linked via design_ref); v2 work packages have no prose files

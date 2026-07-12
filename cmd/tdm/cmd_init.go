@@ -40,6 +40,7 @@ func cmdInit(args []string, out, errOut io.Writer) int {
 		{"docs/ledger/requirements.yaml", "requirements: []\n", 2},
 		{"docs/ledger/specs.yaml", "specs: []\n", 2},
 		{"docs/ledger/designs.yaml", "designs: []\n", 2},
+		{"docs/work/README.md", workReadme, 3},
 	}
 
 	created := 0
@@ -90,8 +91,9 @@ func cmdInit(args []string, out, errOut io.Writer) int {
 		_, _ = fmt.Fprintln(out, "  4. Add '// Verifies: SPEC-NNN' (or DES-NNN) to test functions")
 		_, _ = fmt.Fprintln(out, "  5. Run: tdm check")
 	default:
-		_, _ = fmt.Fprintln(out, "  1. Create a work package: docs/work/<name>/spec.md")
-		_, _ = fmt.Fprintln(out, "  2. Run: tdm check && tdm lint-adr")
+		_, _ = fmt.Fprintln(out, "  1. Create a work package manifest: docs/work/<name>/work.yaml (see docs/work/README.md)")
+		_, _ = fmt.Fprintln(out, "  2. Register its SPEC/DES entries as 'planned' in the ledger")
+		_, _ = fmt.Fprintln(out, "  3. Run: tdm check && tdm lint-work && tdm lint-adr")
 	}
 
 	return exitOK
@@ -113,6 +115,35 @@ func levelName(l int) string {
 		return "Unknown"
 	}
 }
+
+const workReadme = `# Work Packages
+
+A work package is one directory here holding a single work.yaml manifest:
+specifications live in the ledger, decisions in ADRs, the manifest only
+bundles references and task progress.
+
+` + "```yaml" + `
+# docs/work/<name>/work.yaml
+id: <name>              # must equal the directory name
+branch: feature/<name>
+status: in-progress     # planned | in-progress | completed
+specs: [SPEC-001]       # ledger references, registered as 'planned' at start
+designs: [DES-001]
+adrs: [ADR-0001]
+tasks:
+  - {id: T-1, title: First task, status: todo}   # todo | done
+notes: |
+  Irreducible background only.
+` + "```" + `
+
+Workflow: register SPEC/DES as planned and create the manifest in one
+commit; flip tasks to done as you commit; on completion flip ledger
+entries to implemented, ADRs to Accepted, and status to completed in one
+batch. 'tdm lint-work' validates manifests against the ledger; planned
+entries claimed by an in-progress package pass 'tdm check --strict'.
+
+Directories without work.yaml are treated as legacy archives.
+`
 
 const tdmYAML = `# Core: where traceability data lives
 ledger_dir: docs/ledger

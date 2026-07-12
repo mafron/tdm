@@ -6,7 +6,7 @@ adrs: [ADR-0010]
 tasks:
   - {id: T-1, title: Register planned specs and manifest, status: done}
   - {id: T-2, title: progress reads work.yaml (tdm work / dashboard), status: done}
-  - {id: T-3, title: init v2 scaffolding and template sync, status: todo}
+  - {id: T-3, title: init v2 scaffolding and template sync, status: done}
   - {id: T-4, title: CI gains lint-work and lint-commits, status: todo}
   - {id: T-5, title: Completion batch and gates, status: todo}
 notes: |
