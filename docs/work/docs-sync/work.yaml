@@ -1,0 +1,15 @@
+id: docs-sync
+branch: docs/docs-sync
+status: completed
+adrs: [ADR-0010, ADR-0011]
+tasks:
+  - {id: T-1, title: Sync README/methodology/CLAUDE.md/help with v2 reality, status: done}
+  - {id: T-2, title: Gates and close, status: done}
+notes: |
+  Doc drift found by a post-completion sweep: README still described the
+  legacy three-file work format as current, both CLI references omitted
+  des/coverage/lint-commits, the "8 invariants" count was stale (18
+  rules now), L4 rows referenced deleted session-handoff templates, and
+  the coverage help line lacked --by-design. Numbered invariant lists
+  are replaced by domain groups (mirroring the checker file split) to
+  reduce future drift. No ledger entries: docs-only.

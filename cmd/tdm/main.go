@@ -98,7 +98,7 @@ Commands:
   work [NAME]    Work package list or detail
   impact FILE    Change impact analysis
   snapshot       Save metrics snapshot to JSONL
-  coverage       Report cover profile per package (--gate to enforce floors)
+  coverage       Report cover profile per package (--gate floors, --by-design per ledger entry)
   lint-work      Validate work package structure
   lint-commits   Validate commit trailers (--range REV..REV)
   init           Initialize TDM in current project
