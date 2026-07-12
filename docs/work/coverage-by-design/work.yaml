@@ -6,7 +6,7 @@ adrs: [ADR-0008]
 tasks:
   - {id: T-1, title: Register planned spec and manifest, status: done}
   - {id: T-2, title: Per-file profile aggregation and ID join (TDD), status: done}
-  - {id: T-3, title: coverage --by-design flag and output (TDD), status: todo}
+  - {id: T-3, title: coverage --by-design flag and output (TDD), status: done}
   - {id: T-4, title: Completion batch and gates, status: todo}
 notes: |
   ADR-0008 roadmap item: report statement coverage per ledger entry that

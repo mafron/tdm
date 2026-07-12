@@ -1103,3 +1103,49 @@ func TestInit_level3NoWorkflowAssets(t *testing.T) {
 		}
 	}
 }
+
+// Verifies: SPEC-046
+func TestCoverage_byDesign(t *testing.T) {
+	dir := setupProject(t)
+	if err := os.WriteFile(filepath.Join(dir, "internal", "foo.go"), []byte(`package foo
+// Implements: DES-001
+func Foo() {}
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	profile := "mode: atomic\n" +
+		"example.com/proj/internal/foo.go:1.1,5.2 4 3\n" +
+		"example.com/proj/internal/foo.go:7.1,9.2 4 0\n"
+	profilePath := filepath.Join(dir, "cover.out")
+	if err := os.WriteFile(profilePath, []byte(profile), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out, _, code := runInDir(t, dir, []string{"coverage", "--profile", profilePath, "--by-design"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "DES-001") || !strings.Contains(out, "50.0%") {
+		t.Errorf("want DES-001 at 50.0%%, got: %s", out)
+	}
+	if !strings.Contains(out, "Test design") {
+		t.Errorf("want ledger title in output, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-046
+func TestCoverage_byDesignNoLinks(t *testing.T) {
+	dir := setupProject(t)
+	profilePath := filepath.Join(dir, "cover.out")
+	if err := os.WriteFile(profilePath, []byte("mode: atomic\nexample.com/proj/internal/foo.go:1.1,5.2 4 3\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out, _, code := runInDir(t, dir, []string{"coverage", "--profile", profilePath, "--by-design"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "no Implements-linked coverage") {
+		t.Errorf("want empty-state message, got: %s", out)
+	}
+}
