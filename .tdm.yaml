@@ -19,5 +19,4 @@ commit_trailer_pattern: "\\[spec:(\\S+)\\s+task:(\\S+)\\]"
 # Floors may only be raised; lowering requires a superseding ADR.
 coverage_default_floor: 85
 coverage_floors:
-  cmd/tdm: 60
-  internal/web: 60
+  cmd/tdm: 75
