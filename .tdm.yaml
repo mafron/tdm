@@ -14,6 +14,8 @@ test_patterns:
 # Extensions (omit to disable)
 work_dir: docs/work
 commit_trailer_pattern: "\\[spec:(\\S+)\\s+task:(\\S+)\\]"
+# CLI reference sections checked against the command registry (ADR-0013).
+cli_reference_docs: [README.md, docs/methodology.md]
 
 # Quality gates (ADR-0008): statement-coverage ratchet floors (%).
 # Floors may only be raised; lowering requires a superseding ADR.

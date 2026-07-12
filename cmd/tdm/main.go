@@ -37,75 +37,89 @@ func run(args []string, out, errOut io.Writer) int {
 	if len(args) == 0 {
 		return cmdDashboard(out, errOut)
 	}
-	switch args[0] {
-	case "check":
-		return cmdCheck(args[1:], out, errOut)
-	case "lint-adr":
-		return cmdLintADR(args[1:], out, errOut)
-	case "json":
-		return cmdJSON(args[1:], out, errOut)
-	case "req":
-		return cmdReq(args[1:], out, errOut)
-	case "spec":
-		return cmdSpec(args[1:], out, errOut)
-	case "des":
-		return cmdDes(args[1:], out, errOut)
-	case "coverage":
-		return cmdCoverage(args[1:], out, errOut)
-	case "adr":
-		return cmdADR(args[1:], out, errOut)
-	case "matrix":
-		return cmdMatrix(args[1:], out, errOut)
-	case "work":
-		return cmdWork(args[1:], out, errOut)
-	case "impact":
-		return cmdImpact(args[1:], out, errOut)
-	case "snapshot":
-		return cmdSnapshot(args[1:], out, errOut)
-	case "lint-work":
-		return cmdLintWork(args[1:], out, errOut)
-	case "lint-commits":
-		return cmdLintCommits(args[1:], out, errOut)
-	case "init":
-		return cmdInit(args[1:], out, errOut)
-	case "serve":
-		return cmdServe(args[1:], out, errOut)
-	case "version":
-		_, _ = fmt.Fprintf(out, "tdm %s\n", version)
-		return exitOK
-	case "help", "-h", "--help":
+	if args[0] == "-h" || args[0] == "--help" {
 		printUsage(out)
 		return exitOK
-	default:
-		_, _ = fmt.Fprintf(errOut, "tdm: unknown command %q\n", args[0])
-		printUsage(errOut)
-		return exitError
+	}
+	for _, c := range cliCommands() {
+		if args[0] == c.name {
+			return c.run(args[1:], out, errOut)
+		}
+	}
+	_, _ = fmt.Fprintf(errOut, "tdm: unknown command %q\n", args[0])
+	printUsage(errOut)
+	return exitError
+}
+
+// cliCommand は CLI コマンド1件の登録情報。dispatch・usage 表示・lint-docs の
+// 突合が全てこの registry を読む (ADR-0013 の単一 SoT)。
+type cliCommand struct {
+	name    string
+	usage   string // 名前+引数の表示形 (usage 列揃え用)
+	summary string
+	// hidden はリファレンス文書への記載を要求しないコマンド
+	// (usage には表示される)。
+	hidden bool
+	run    func(args []string, out, errOut io.Writer) int
+}
+
+// cliCommands は登録コマンドを usage の表示順で返す。
+// 初期化サイクル (help → printUsage → registry) を避けるため関数にしている。
+func cliCommands() []cliCommand {
+	return []cliCommand{
+		{name: "check", usage: "check", summary: "Run traceability checks", run: cmdCheck},
+		{name: "lint-adr", usage: "lint-adr", summary: "Validate ADR format", run: cmdLintADR},
+		{name: "req", usage: "req", summary: "Browse/filter requirements", run: cmdReq},
+		{name: "spec", usage: "spec [ID]", summary: "List specs or show detail", run: cmdSpec},
+		{name: "des", usage: "des [ID]", summary: "List designs or show detail", run: cmdDes},
+		{name: "adr", usage: "adr [N]", summary: "List ADRs, show detail, or --graph", run: cmdADR},
+		{name: "matrix", usage: "matrix", summary: "Traceability matrix (REQ x SPEC x Test)", run: cmdMatrix},
+		{name: "work", usage: "work [NAME]", summary: "Work package list or detail", run: cmdWork},
+		{name: "impact", usage: "impact FILE", summary: "Change impact analysis", run: cmdImpact},
+		{name: "snapshot", usage: "snapshot", summary: "Save metrics snapshot to JSONL", run: cmdSnapshot},
+		{name: "coverage", usage: "coverage", summary: "Report cover profile per package (--gate floors, --by-design per ledger entry)", run: cmdCoverage},
+		{name: "lint-work", usage: "lint-work", summary: "Validate work package structure", run: cmdLintWork},
+		{name: "lint-commits", usage: "lint-commits", summary: "Validate commit trailers (--range REV..REV)", run: cmdLintCommits},
+		{name: "lint-docs", usage: "lint-docs", summary: "Validate CLI reference docs against commands", run: cmdLintDocs},
+		{name: "init", usage: "init", summary: "Initialize TDM in current project", run: cmdInit},
+		{name: "serve", usage: "serve", summary: "Start web server (--port PORT)", run: cmdServe},
+		{name: "json", usage: "json", summary: "Dump all project data as JSON", run: cmdJSON},
+		{
+			name: "version", usage: "version", summary: "Show version",
+			run: func(_ []string, out, _ io.Writer) int {
+				_, _ = fmt.Fprintf(out, "tdm %s\n", version)
+				return exitOK
+			},
+		},
+		{
+			name: "help", usage: "help", summary: "Show this help", hidden: true,
+			run: func(_ []string, out, _ io.Writer) int {
+				printUsage(out)
+				return exitOK
+			},
+		},
 	}
 }
 
-func printUsage(w io.Writer) {
-	_, _ = fmt.Fprintln(w, `Usage: tdm <command> [options]
+// visibleCommandNames はリファレンス文書に記載必須のコマンド名を返す。
+func visibleCommandNames() []string {
+	var names []string
+	for _, c := range cliCommands() {
+		if !c.hidden {
+			names = append(names, c.name)
+		}
+	}
+	return names
+}
 
-Commands:
-  (no command)   Dashboard (project health summary)
-  check          Run traceability checks
-  lint-adr       Validate ADR format
-  req            Browse/filter requirements
-  spec [ID]      List specs or show detail
-  des [ID]       List designs or show detail
-  adr [N]        List ADRs, show detail, or --graph
-  matrix         Traceability matrix (REQ x SPEC x Test)
-  work [NAME]    Work package list or detail
-  impact FILE    Change impact analysis
-  snapshot       Save metrics snapshot to JSONL
-  coverage       Report cover profile per package (--gate floors, --by-design per ledger entry)
-  lint-work      Validate work package structure
-  lint-commits   Validate commit trailers (--range REV..REV)
-  init           Initialize TDM in current project
-  serve          Start web server (--port PORT)
-  json           Dump all project data as JSON
-  version        Show version
-  help           Show this help`)
+func printUsage(w io.Writer) {
+	_, _ = fmt.Fprintln(w, "Usage: tdm <command> [options]")
+	_, _ = fmt.Fprintln(w)
+	_, _ = fmt.Fprintln(w, "Commands:")
+	_, _ = fmt.Fprintf(w, "  %-14s %s\n", "(no command)", "Dashboard (project health summary)")
+	for _, c := range cliCommands() {
+		_, _ = fmt.Fprintf(w, "  %-14s %s\n", c.usage, c.summary)
+	}
 }
 
 func findRoot() (string, error) {

@@ -334,3 +334,9 @@ specs:
     requirements: [REQ-N-003, REQ-F-008]
     verify: test
     status: implemented
+
+  - id: SPEC-049
+    title: CLI reference docs drift check (lint-docs)
+    requirements: [REQ-F-009]
+    verify: test
+    status: implemented

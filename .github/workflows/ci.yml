@@ -44,3 +44,6 @@ jobs:
 
       - name: Commit trailer lint
         run: go run ./cmd/tdm lint-commits --range origin/main..HEAD
+
+      - name: CLI reference docs lint
+        run: go run ./cmd/tdm lint-docs

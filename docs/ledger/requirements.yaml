@@ -93,3 +93,12 @@ requirements:
       and may only be raised (ADR-0008).
     status: active
     phase: 1
+
+  - id: REQ-F-009
+    title: Documentation consistency enforcement
+    description: >
+      Keep human-written reference docs consistent with the code they
+      describe by machine-checking them in CI, starting with CLI
+      reference sections against the command dispatch table (ADR-0013).
+    status: active
+    phase: 1

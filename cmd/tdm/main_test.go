@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -1147,6 +1148,124 @@ func TestCoverage_byDesignNoLinks(t *testing.T) {
 	}
 	if !strings.Contains(out, "no Implements-linked coverage") {
 		t.Errorf("want empty-state message, got: %s", out)
+	}
+}
+
+// writeCLIReferenceDoc writes a doc whose CLI Reference fence lists the
+// given commands.
+func writeCLIReferenceDoc(t *testing.T, dir, name string, commands []string) {
+	t.Helper()
+	var b strings.Builder
+	b.WriteString("# Tool\n\n## CLI Reference\n\n```\n")
+	for _, c := range commands {
+		fmt.Fprintf(&b, "tdm %s   summary\n", c)
+	}
+	b.WriteString("```\n")
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(b.String()), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Verifies: SPEC-049
+func TestLintDocs_skip(t *testing.T) {
+	dir := setupProject(t)
+	out, _, code := runInDir(t, dir, []string{"lint-docs"})
+	if code != 0 {
+		t.Fatalf("want exit 0 when not configured, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "SKIP") {
+		t.Errorf("want SKIP without cli_reference_docs, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-049
+func TestLintDocs_ok(t *testing.T) {
+	dir := setupProject(t)
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+ledger_dir: docs/ledger
+adr_dir: docs/adr
+cli_reference_docs: [REFERENCE.md]
+`), 0o600)
+	writeCLIReferenceDoc(t, dir, "REFERENCE.md", visibleCommandNames())
+
+	out, _, code := runInDir(t, dir, []string{"lint-docs"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "OK") {
+		t.Errorf("want OK, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-049
+func TestLintDocs_undocumentedCommand(t *testing.T) {
+	dir := setupProject(t)
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+ledger_dir: docs/ledger
+adr_dir: docs/adr
+cli_reference_docs: [REFERENCE.md]
+`), 0o600)
+	commands := visibleCommandNames()
+	writeCLIReferenceDoc(t, dir, "REFERENCE.md", commands[1:]) // drop one
+
+	out, _, code := runInDir(t, dir, []string{"lint-docs"})
+	if code != 1 {
+		t.Fatalf("want exit 1 for undocumented command, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "FAILED") || !strings.Contains(out, "undocumented-command") ||
+		!strings.Contains(out, commands[0]) {
+		t.Errorf("want undocumented-command violation for %q, got: %s", commands[0], out)
+	}
+}
+
+// Verifies: SPEC-049
+func TestLintDocs_unknownDocumentedCommand(t *testing.T) {
+	dir := setupProject(t)
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+ledger_dir: docs/ledger
+adr_dir: docs/adr
+cli_reference_docs: [REFERENCE.md]
+`), 0o600)
+	writeCLIReferenceDoc(t, dir, "REFERENCE.md", append(visibleCommandNames(), "bogus"))
+
+	out, _, code := runInDir(t, dir, []string{"lint-docs"})
+	if code != 1 {
+		t.Fatalf("want exit 1 for unknown documented command, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "unknown-command-doc") || !strings.Contains(out, "bogus") {
+		t.Errorf("want unknown-command-doc violation for bogus, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-049
+func TestLintDocs_missingFile(t *testing.T) {
+	dir := setupProject(t)
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+ledger_dir: docs/ledger
+adr_dir: docs/adr
+cli_reference_docs: [NOPE.md]
+`), 0o600)
+
+	_, errOut, code := runInDir(t, dir, []string{"lint-docs"})
+	if code != 2 {
+		t.Fatalf("want exit 2 for unreadable file, got %d", code)
+	}
+	if !strings.Contains(errOut, "NOPE.md") {
+		t.Errorf("want file name in error, got: %s", errOut)
+	}
+}
+
+// Verifies: SPEC-049
+func TestUsage_listsEveryRegisteredCommand(t *testing.T) {
+	var buf strings.Builder
+	printUsage(&buf)
+	for _, c := range cliCommands() {
+		if !strings.Contains(buf.String(), c.name) {
+			t.Errorf("usage output must list %q", c.name)
+		}
+	}
+	if !strings.Contains(buf.String(), "(no command)") {
+		t.Error("usage output must keep the dashboard line")
 	}
 }
 
