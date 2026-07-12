@@ -20,6 +20,13 @@ jobs:
       - name: Build
         run: go build ./...
 
+      - name: Test-only dependency boundary (ADR-0016)
+        run: |
+          if go list -deps ./cmd/tdm | grep -q '^pgregory.net/rapid$'; then
+            echo "pgregory.net/rapid leaked into the binary import graph (ADR-0016)"
+            exit 1
+          fi
+
       - name: Lint
         uses: golangci/golangci-lint-action@v8
         with:

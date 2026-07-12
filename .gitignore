@@ -6,5 +6,6 @@ bin/
 coverage.out
 mutation.log
 dist/
+testdata/rapid/
 flake.lock
 .claude/settings.local.json

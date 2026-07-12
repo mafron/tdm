@@ -13,6 +13,6 @@ notes: |
   in CI. Release notes derive from the commit log (no committed CHANGELOG,
   per ADR-0004); version stamping reuses SPEC-025's ldflags path.
 
-  Follow-up once the roadmap-ledger package (REQ-N-004, deferred, phase 2)
-  reaches main: flip REQ-N-004 active, since this package delivers it —
-  left out here to keep the branch independent of that one.
+  On merge-up (roadmap-ledger already in main), REQ-N-004 was flipped from
+  deferred to active and linked to SPEC-052 — the reference exercise of the
+  ADR-0015 activation flow, since this package delivers that requirement.

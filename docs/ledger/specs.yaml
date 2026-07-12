@@ -347,11 +347,17 @@ specs:
     verify: test
     status: implemented
 
+  - id: SPEC-051
+    title: Property-based tests for core invariants
+    requirements: [REQ-N-003]
+    verify: test
+    status: implemented
+
   # --- Release pipeline (REQ-N-001) ---
 
   - id: SPEC-052
     title: Release pipeline (goreleaser config and tag-triggered workflow)
-    requirements: [REQ-N-001]
+    requirements: [REQ-N-001, REQ-N-004]
     verify: manual
     manual_procedure: >
       Run 'goreleaser check' to validate .goreleaser.yaml, then
