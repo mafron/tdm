@@ -310,3 +310,9 @@ specs:
     requirements: [REQ-F-006, REQ-N-001]
     verify: test
     status: implemented
+
+  - id: SPEC-046
+    title: Per-design coverage report (coverage --by-design)
+    requirements: [REQ-N-003, REQ-F-008]
+    verify: test
+    status: planned
