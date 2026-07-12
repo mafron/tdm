@@ -68,9 +68,9 @@ test('message handler responds', () => { ... });
 
 TDM's universal scanner detects these across Go, Python, TypeScript/JavaScript, Rust, and Ruby.
 
-## Spec Ledger
+## Artifact Ledger
 
-Requirements and specifications are stored in YAML ledgers under `docs/spec/`:
+Requirements and specifications are stored in YAML ledgers under `docs/ledger/` (`docs/spec/` is still accepted as a legacy layout, ADR-0009):
 
 ```yaml
 # requirements.yaml
@@ -198,7 +198,7 @@ Types: `feat|fix|refactor|perf|test|docs|chore|build|ci`
 
 ```yaml
 # Core
-spec_dir: docs/spec
+ledger_dir: docs/ledger
 adr_dir: docs/adr
 
 # Scanner
