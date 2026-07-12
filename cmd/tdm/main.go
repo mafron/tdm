@@ -81,6 +81,7 @@ func cliCommands() []cliCommand {
 		{name: "lint-work", usage: "lint-work", summary: "Validate work package structure", run: cmdLintWork},
 		{name: "lint-commits", usage: "lint-commits", summary: "Validate commit trailers (--range REV..REV)", run: cmdLintCommits},
 		{name: "lint-docs", usage: "lint-docs", summary: "Validate CLI reference docs against commands", run: cmdLintDocs},
+		{name: "mutation-diff", usage: "mutation-diff", summary: "Diff gremlins report against accepted-mutant baseline", run: cmdMutationDiff},
 		{name: "init", usage: "init", summary: "Initialize TDM in current project", run: cmdInit},
 		{name: "serve", usage: "serve", summary: "Start web server (--port PORT)", run: cmdServe},
 		{name: "json", usage: "json", summary: "Dump all project data as JSON", run: cmdJSON},

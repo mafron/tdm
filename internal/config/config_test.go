@@ -162,6 +162,27 @@ cli_reference_docs: [README.md, docs/methodology.md]
 	}
 }
 
+// Verifies: SPEC-050
+func TestLoad_mutationBaseline(t *testing.T) {
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+mutation_baseline: docs/ledger/mutation-baseline.yaml
+`), 0o600)
+
+	cfg, err := Load(dir)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.MutationBaseline != "docs/ledger/mutation-baseline.yaml" {
+		t.Errorf("MutationBaseline = %q", cfg.MutationBaseline)
+	}
+
+	// Absent key keeps empty (mutation-diff disabled).
+	if def := DefaultConfig(); def.MutationBaseline != "" {
+		t.Errorf("default MutationBaseline must be empty, got %q", def.MutationBaseline)
+	}
+}
+
 // Verifies: SPEC-048
 func TestLoad_coverageByDesignFloors(t *testing.T) {
 	dir := t.TempDir()

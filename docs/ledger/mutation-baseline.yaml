@@ -1,0 +1,30 @@
+# Accepted-mutant baseline (ADR-0014). Entries need file, line, type,
+# and a reason justifying equivalence per the SPEC-047 gap review.
+# 'make mutation' fails only on lived mutants not listed here.
+accepted:
+  - file: internal/coverage/byid.go
+    line: 106
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      Sort comparator < vs <= over distinct file keys — order is
+      unaffected because keys are unique (equivalent mutant,
+      first classified 2026-07-12).
+  - file: internal/coverage/byid.go
+    line: 137
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      Sort comparator < vs <= over distinct ledger IDs — order is
+      unaffected because IDs are unique (equivalent mutant).
+  - file: internal/coverage/coverage.go
+    line: 100
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      Sort comparator < vs <= over distinct package paths — order is
+      unaffected because keys are unique (equivalent mutant).
+  - file: internal/coverage/coverage.go
+    line: 112
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      FloorFor longest-key tie-break > vs >= — ties between equal-length
+      override keys are unspecified by map iteration order, so both
+      mutations are observationally equivalent.

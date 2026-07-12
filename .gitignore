@@ -4,5 +4,6 @@ bin/
 .envrc
 .direnv/
 coverage.out
+mutation.log
 flake.lock
 .claude/settings.local.json

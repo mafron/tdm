@@ -16,6 +16,8 @@ work_dir: docs/work
 commit_trailer_pattern: "\\[spec:(\\S+)\\s+task:(\\S+)\\]"
 # CLI reference sections checked against the command registry (ADR-0013).
 cli_reference_docs: [README.md, docs/methodology.md]
+# Accepted-mutant baseline for make mutation (ADR-0014).
+mutation_baseline: docs/ledger/mutation-baseline.yaml
 
 # Quality gates (ADR-0008): statement-coverage ratchet floors (%).
 # Floors may only be raised; lowering requires a superseding ADR.

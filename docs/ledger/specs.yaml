@@ -340,3 +340,9 @@ specs:
     requirements: [REQ-F-009]
     verify: test
     status: implemented
+
+  - id: SPEC-050
+    title: Mutation baseline diff (mutation-diff)
+    requirements: [REQ-N-003]
+    verify: test
+    status: implemented
