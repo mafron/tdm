@@ -3,13 +3,13 @@ last-validated: 2026-07-12
 phase: current
 depends-on: ADR-0010
 see-also: ADR-0008, ADR-0009
-enforces:
+enforces: SPEC-045
 ---
 
 # ADR-0011: Init Scaffolding Source and Full Process Level
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 
