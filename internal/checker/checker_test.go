@@ -1,6 +1,8 @@
 package checker
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -852,5 +854,79 @@ func TestCheckUnimplementedSpecSkipsManual(t *testing.T) {
 	vs := Check(l, Options{SourceFiles: []string{"foo.go"}})
 	if hasViolation(vs, "unimplemented-spec", "SPEC-001") {
 		t.Error("manual spec without code must not trigger unimplemented-spec")
+	}
+}
+
+// Verifies: SPEC-007
+func TestCheckBrokenDesignRef(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "design.md"),
+		[]byte("# Overview\n\n## API Design\n\ncontent\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	l := &model.Ledger{
+		Requirements: []model.Requirement{{
+			ID: "REQ-F-001", Status: "active",
+			Source: model.RefList{"missing.md#Nope"},
+		}},
+		Specs: []model.Spec{{
+			ID: "SPEC-001", Requirements: []string{"REQ-F-001"}, Verify: "test", Status: "planned",
+			DesignRef: model.RefList{"design.md#API Design"},
+		}},
+		Designs: []model.Design{{
+			ID: "DES-001", Spec: "SPEC-001", Verify: "test", Status: "planned",
+			DesignRef: model.RefList{"design.md#No Such Heading"},
+		}},
+	}
+
+	vs := Check(l, Options{Root: root})
+	if !hasViolation(vs, "broken-design-ref", "REQ-F-001") {
+		t.Error("missing file: expected broken-design-ref for REQ-F-001 source")
+	}
+	if hasViolation(vs, "broken-design-ref", "SPEC-001") {
+		t.Error("valid path#heading must not be flagged for SPEC-001")
+	}
+	if !hasViolation(vs, "broken-design-ref", "DES-001") {
+		t.Error("missing heading: expected broken-design-ref for DES-001")
+	}
+}
+
+// Verifies: SPEC-007
+func TestCheckBrokenDesignRef_disabledWithoutRoot(t *testing.T) {
+	t.Parallel()
+	l := &model.Ledger{
+		Requirements: []model.Requirement{{
+			ID: "REQ-F-001", Status: "active",
+			Source: model.RefList{"missing.md#Nope"},
+		}},
+	}
+	vs := Check(l, Options{Root: ""})
+	for _, v := range vs {
+		if v.Type == "broken-design-ref" {
+			t.Errorf("rule must be silent without Root: %v", v)
+		}
+	}
+}
+
+// Verifies: SPEC-030
+func TestCheckUnimplementedSpecSkippedWithoutScan(t *testing.T) {
+	t.Parallel()
+	// No impl links AND no source files: the scan produced nothing, so
+	// unimplemented-spec must not fire (early-return guard).
+	l := &model.Ledger{
+		Requirements: []model.Requirement{{ID: "REQ-F-001", Status: "active"}},
+		Specs: []model.Spec{
+			{ID: "SPEC-001", Requirements: []string{"REQ-F-001"}, Verify: "test", Status: "implemented"},
+		},
+	}
+	vs := Check(l, Options{
+		Links: []model.TestLink{{File: "x_test.go", Func: "TestX", SpecIDs: []string{"SPEC-001"}}},
+	})
+	for _, v := range vs {
+		if v.Type == "unimplemented-spec" {
+			t.Errorf("guard must suppress unimplemented-spec without scan data: %v", v)
+		}
 	}
 }
