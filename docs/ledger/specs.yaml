@@ -361,4 +361,4 @@ specs:
       On a real release, push a 'v*' tag; the release workflow runs the
       same build and publishes the GitHub release. Run 'make mutation'
       first, per SPEC-047's before-each-release cadence.
-    status: planned
+    status: implemented

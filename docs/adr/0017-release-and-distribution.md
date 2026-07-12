@@ -10,7 +10,7 @@ enforces:
 # ADR-0017: Release and Distribution Policy
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 The project ships as a single Go binary (REQ-N-001, SPEC-025 already
