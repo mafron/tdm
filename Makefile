@@ -31,8 +31,10 @@ ci: lint test coverage-gate
 coverage-gate:
 	go run ./cmd/tdm coverage --profile coverage.out --gate
 
+# --workers 1: parallel workers starve mutant test runs and misreport
+# them as TIMED OUT (observed with gremlins v0.5.0 / go1.26).
 mutation:
 	@set -e; for pkg in $(MUTATION_PKGS); do \
 		echo "==> gremlins unleash $$pkg"; \
-		go run $(GREMLINS) unleash $$pkg; \
+		go run $(GREMLINS) unleash --workers 1 --timeout-coefficient 20 $$pkg; \
 	done
