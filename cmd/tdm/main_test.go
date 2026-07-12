@@ -1149,3 +1149,111 @@ func TestCoverage_byDesignNoLinks(t *testing.T) {
 		t.Errorf("want empty-state message, got: %s", out)
 	}
 }
+
+func writeSecondADR(t *testing.T, dir string) {
+	t.Helper()
+	adr2 := `---
+last-validated: 2026-01-02
+phase: current
+depends-on: ADR-0001
+supersedes:
+see-also:
+---
+
+# ADR-0002: Second Decision
+
+## Status
+Proposed
+
+## Context
+Builds on the first.
+
+## Alternatives Considered
+| Option | Summary | Why not chosen |
+|--------|---------|----------------|
+| A | ... | ... |
+
+## Decision
+We decided again.
+
+## Consequences
+
+### Easier
+- Stuff
+
+### Harder / Trade-offs
+- Other stuff
+
+## Enforcement
+- **Automated**: tests
+- **Review**: checklist
+`
+	if err := os.WriteFile(filepath.Join(dir, "docs", "adr", "0002-second.md"), []byte(adr2), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Verifies: DES-002
+func TestADR_detail(t *testing.T) {
+	dir := setupProject(t)
+	out, _, code := runInDir(t, dir, []string{"adr", "1"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "ADR-0001") || !strings.Contains(out, "Test Decision") {
+		t.Errorf("want ADR-0001 header in detail, got: %s", out)
+	}
+	if !strings.Contains(out, "Accepted") {
+		t.Errorf("want status in detail, got: %s", out)
+	}
+}
+
+// Verifies: DES-002
+func TestADR_detailNotFound(t *testing.T) {
+	dir := setupProject(t)
+	_, errOut, code := runInDir(t, dir, []string{"adr", "999"})
+	if code != exitError {
+		t.Fatalf("want exit %d for missing ADR, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "not found") {
+		t.Errorf("want 'not found' on stderr, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-002
+func TestADR_detailBadNumber(t *testing.T) {
+	dir := setupProject(t)
+	_, _, code := runInDir(t, dir, []string{"adr", "abc"})
+	if code != exitError {
+		t.Fatalf("want exit %d for non-integer arg, got %d", exitError, code)
+	}
+}
+
+// Verifies: DES-002
+func TestADR_graph(t *testing.T) {
+	dir := setupProject(t)
+	writeSecondADR(t, dir)
+
+	out, _, code := runInDir(t, dir, []string{"adr", "--graph"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "ADR Dependency Graph") {
+		t.Errorf("want graph header, got: %s", out)
+	}
+	if !strings.Contains(out, "depends-on") || !strings.Contains(out, "ADR-0001") {
+		t.Errorf("want a depends-on edge to ADR-0001, got: %s", out)
+	}
+}
+
+// Verifies: DES-002
+func TestADR_graphNoEdges(t *testing.T) {
+	dir := setupProject(t)
+	out, _, code := runInDir(t, dir, []string{"adr", "--graph"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if strings.Contains(out, "-->") {
+		t.Errorf("single ADR without relations must render no edges, got: %s", out)
+	}
+}
