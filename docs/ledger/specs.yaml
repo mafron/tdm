@@ -328,3 +328,9 @@ specs:
       outcome in the ADR-0008 gap-review notes. Recommended cadence:
       before each release.
     status: implemented
+
+  - id: SPEC-048
+    title: Per-design coverage ratchet gate
+    requirements: [REQ-N-003, REQ-F-008]
+    verify: test
+    status: planned
