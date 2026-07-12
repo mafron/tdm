@@ -3,13 +3,13 @@ last-validated: 2026-07-12
 phase: current
 depends-on: ADR-0007
 see-also: ADR-0001, ADR-0008
-enforces:
+enforces: SPEC-039, SPEC-040, SPEC-041, SPEC-042
 ---
 
 # ADR-0010: Work Package Model v2
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 
