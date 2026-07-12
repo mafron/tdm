@@ -339,4 +339,4 @@ specs:
     title: CLI reference docs drift check (lint-docs)
     requirements: [REQ-F-009]
     verify: test
-    status: planned
+    status: implemented

@@ -56,6 +56,7 @@ tdm impact FILE        Change impact analysis (file -> SPEC -> REQ)
 tdm snapshot           Save metrics snapshot to JSONL
 tdm lint-work [NAME]   Validate work package structure
 tdm lint-commits       Validate commit trailers (--range REV..REV)
+tdm lint-docs          Validate CLI reference docs against commands
 tdm coverage           Coverage per package (--gate) or per ledger entry (--by-design)
 tdm serve [--port N]   Start web dashboard (default: 8080)
 tdm json               Dump all data as JSON

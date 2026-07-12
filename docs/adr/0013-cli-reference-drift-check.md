@@ -4,13 +4,13 @@ phase: current
 depends-on:
 supersedes:
 see-also: ADR-0010
-enforces:
+enforces: SPEC-049
 ---
 
 # ADR-0013: CLI Reference Drift Check — Lint Docs Against the Command Registry
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 README.md and docs/methodology.md hand-maintain CLI reference sections

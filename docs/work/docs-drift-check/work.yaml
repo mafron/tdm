@@ -1,12 +1,12 @@
 id: docs-drift-check
 branch: feature/docs-drift-check
-status: in-progress
+status: completed
 specs: [SPEC-049]
 adrs: [ADR-0013]
 tasks:
   - {id: T-1, title: "Register REQ/SPEC (planned) and decide check shape", status: done}
   - {id: T-2, title: "Implement CLI-reference consistency check (TDD)", status: done}
-  - {id: T-3, title: "Wire into CI, close", status: todo}
+  - {id: T-3, title: "Wire into CI, close", status: done}
 notes: |
   Proposal (2026-07-12 gap analysis): README.md and docs/methodology.md
   hand-maintain command lists that drifted for five work packages until

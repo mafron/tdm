@@ -12,6 +12,7 @@
 - `tdm lint-adr`  — Validate ADR format
 - `tdm lint-work` — Validate work package structure
 - `tdm lint-commits` — Validate commit trailers
+- `tdm lint-docs` — Validate CLI reference docs against commands
 - `tdm serve`     — Start web dashboard
 - `make test && make coverage-gate` — Coverage ratchet gate (floors: ADR-0008)
 - `make mutation` — Periodic mutation testing (manual review: SPEC-047)
