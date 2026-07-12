@@ -123,3 +123,9 @@ designs:
     spec: SPEC-039
     verify: test
     status: implemented
+
+  - id: DES-021
+    title: work.yaml lint rules (worklint v2)
+    spec: SPEC-039
+    verify: test
+    status: implemented

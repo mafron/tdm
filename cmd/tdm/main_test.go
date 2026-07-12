@@ -651,6 +651,52 @@ func TestLintWork_emptyWorkDir(t *testing.T) {
 	}
 }
 
+// Verifies: DES-021
+func TestLintWork_v2Manifest(t *testing.T) {
+	dir := setupProject(t)
+	pkg := filepath.Join(dir, "docs", "work", "my-work")
+	if err := os.MkdirAll(pkg, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	manifest := `id: my-work
+branch: feature/my-work
+status: in-progress
+specs: [SPEC-001]
+designs: [DES-001]
+adrs: [ADR-0001]
+tasks:
+  - {id: T-1, title: do it, status: todo}
+`
+	if err := os.WriteFile(filepath.Join(pkg, "work.yaml"), []byte(manifest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out, _, code := runInDir(t, dir, []string{"lint-work"})
+	if code != 0 {
+		t.Fatalf("valid v2 manifest: want exit 0, got %d: %s", code, out)
+	}
+}
+
+// Verifies: DES-021
+func TestLintWork_v2UnknownRef(t *testing.T) {
+	dir := setupProject(t)
+	pkg := filepath.Join(dir, "docs", "work", "my-work")
+	if err := os.MkdirAll(pkg, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(pkg, "work.yaml"), []byte("id: my-work\nstatus: in-progress\nspecs: [SPEC-999]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out, _, code := runInDir(t, dir, []string{"lint-work"})
+	if code != exitViolations {
+		t.Fatalf("unknown ref: want exit %d, got %d: %s", exitViolations, code, out)
+	}
+	if !strings.Contains(out, "unknown-ref") {
+		t.Errorf("want unknown-ref violation, got: %s", out)
+	}
+}
+
 // Verifies: DES-004
 func TestInit_createsFiles(t *testing.T) {
 	dir := t.TempDir()

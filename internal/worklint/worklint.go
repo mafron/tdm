@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/mafron/tdm/internal/work"
 )
 
 // Lint ルール識別子。
@@ -44,7 +46,7 @@ var planRequiredSections = []string{
 }
 
 // LintWorkDir は workDir 配下の全 work package を検証する。
-func LintWorkDir(workDir string) ([]Violation, error) {
+func LintWorkDir(workDir string, ctx Context) ([]Violation, error) {
 	entries, err := os.ReadDir(workDir)
 	if err != nil {
 		return nil, fmt.Errorf("worklint: %w", err)
@@ -55,7 +57,7 @@ func LintWorkDir(workDir string) ([]Violation, error) {
 		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
-		workVs, err := lintWork(workDir, e.Name())
+		workVs, err := lintWork(workDir, e.Name(), ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -65,12 +67,17 @@ func LintWorkDir(workDir string) ([]Violation, error) {
 }
 
 // LintWork は指定 work package を検証する。
-func LintWork(workDir, name string) ([]Violation, error) {
-	return lintWork(workDir, name)
+func LintWork(workDir, name string, ctx Context) ([]Violation, error) {
+	return lintWork(workDir, name, ctx)
 }
 
-func lintWork(workDir, name string) ([]Violation, error) {
+func lintWork(workDir, name string, ctx Context) ([]Violation, error) {
 	dir := filepath.Join(workDir, name)
+
+	// work.yaml があれば v2 パッケージ: 旧形式ルールは適用しない (ADR-0010)。
+	if _, err := os.Stat(filepath.Join(dir, work.ManifestName)); err == nil {
+		return lintWorkV2(workDir, name, ctx), nil
+	}
 
 	var vs []Violation
 
