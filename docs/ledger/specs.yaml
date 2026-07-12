@@ -315,4 +315,4 @@ specs:
     title: Per-design coverage report (coverage --by-design)
     requirements: [REQ-N-003, REQ-F-008]
     verify: test
-    status: planned
+    status: implemented
