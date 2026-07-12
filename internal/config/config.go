@@ -31,6 +31,9 @@ type Config struct {
 	// Zero values disable the coverage gate.
 	CoverageDefaultFloor float64            `yaml:"coverage_default_floor,omitempty"`
 	CoverageFloors       map[string]float64 `yaml:"coverage_floors,omitempty"`
+	// Per-ledger-entry floors (ADR-0012): overrides match IDs exactly.
+	CoverageByDesignFloor  float64            `yaml:"coverage_by_design_floor,omitempty"`
+	CoverageByDesignFloors map[string]float64 `yaml:"coverage_by_design_floors,omitempty"`
 
 	// Deprecated: accepted if present, ignored otherwise
 	DesignDir       string   `yaml:"design_dir,omitempty"`

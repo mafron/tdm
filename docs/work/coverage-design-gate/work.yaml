@@ -1,17 +1,17 @@
 id: coverage-design-gate
-status: planned
+branch: feature/coverage-design-gate
+status: completed
+specs: [SPEC-048]
+adrs: [ADR-0012]
 tasks:
-  - {id: T-1, title: "Register SPEC (planned) and design the per-entry floor model", status: todo}
-  - {id: T-2, title: "Implement coverage --by-design --gate (TDD)", status: todo}
-  - {id: T-3, title: "Wire into CI, set initial floors, close", status: todo}
+  - {id: T-1, title: "Register SPEC (planned) and design the per-entry floor model", status: done}
+  - {id: T-2, title: "Implement coverage --by-design --gate (TDD)", status: done}
+  - {id: T-3, title: "Wire into CI, set initial floors, close", status: done}
 notes: |
   Proposal (2026-07-12 gap analysis): untested-spec/design only verify
   that a Verifies directive EXISTS, not that the linked test exercises
   the code — DES-017 stayed traceability-green at 6.5% statement
-  coverage behind one shallow 200-OK test. Add a gate mode to
-  'coverage --by-design': per-ledger-entry floors (or a single
-  by_design_floor default) enforced like the package ratchet
-  (ADR-0008, raise-only). Candidate SPEC title: "Per-design coverage
-  ratchet gate"; requirements: REQ-N-003, REQ-F-008. SPEC registration
-  happens at work start per the tdm-work workflow (queue-time planned
-  specs would trip strict untested-*).
+  coverage behind one shallow 200-OK test. Floor schema and gate scope
+  decided in ADR-0012. Initial floor from measured reality
+  (2026-07-12): minimum DES-006 70.3%, so coverage_by_design_floor: 70
+  with no overrides; raises follow the ADR-0008 gap-review cycle.

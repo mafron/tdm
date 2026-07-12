@@ -141,6 +141,34 @@ coverage_floors:
 	}
 }
 
+// Verifies: SPEC-048
+func TestLoad_coverageByDesignFloors(t *testing.T) {
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+coverage_by_design_floor: 70
+coverage_by_design_floors:
+  DES-017: 90
+`), 0o600)
+
+	cfg, err := Load(dir)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.CoverageByDesignFloor != 70 {
+		t.Errorf("CoverageByDesignFloor = %v, want 70", cfg.CoverageByDesignFloor)
+	}
+	if cfg.CoverageByDesignFloors["DES-017"] != 90 {
+		t.Errorf("CoverageByDesignFloors[DES-017] = %v, want 90", cfg.CoverageByDesignFloors["DES-017"])
+	}
+
+	// Absent fields keep zero values (gate disabled).
+	def := DefaultConfig()
+	if def.CoverageByDesignFloor != 0 || def.CoverageByDesignFloors != nil {
+		t.Errorf("default by-design floors must be zero, got %v / %v",
+			def.CoverageByDesignFloor, def.CoverageByDesignFloors)
+	}
+}
+
 // Verifies: SPEC-038
 func TestLoad_ledgerDirCanonical(t *testing.T) {
 	dir := t.TempDir()
