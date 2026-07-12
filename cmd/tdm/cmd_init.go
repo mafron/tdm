@@ -1,6 +1,6 @@
 package main
 
-// Implements: DES-004
+// Implements: DES-004, SPEC-044
 
 import (
 	"flag"
