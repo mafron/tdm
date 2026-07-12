@@ -351,4 +351,4 @@ specs:
     title: Property-based tests for core invariants
     requirements: [REQ-N-003]
     verify: test
-    status: planned
+    status: implemented

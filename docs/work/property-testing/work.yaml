@@ -1,12 +1,12 @@
 id: property-testing
 branch: feature/property-testing
-status: in-progress
+status: completed
 specs: [SPEC-051]
 adrs: [ADR-0016]
 tasks:
   - {id: T-1, title: Scaffold ADR-0016 SPEC-051 and REQ-N-001 wording, status: done}
   - {id: T-2, title: Add rapid dep and property tests for RefList and Diff, status: done}
-  - {id: T-3, title: Property tests for FloorFor and Analyze then close, status: todo}
+  - {id: T-3, title: Property tests for FloorFor and Analyze then close, status: done}
 notes: |
   Introduces pgregory.net/rapid (test-only, ADR-0016) and property-based
   tests over pure functions with clear invariants: RefList YAML round-trip,

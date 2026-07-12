@@ -10,7 +10,7 @@ enforces:
 # ADR-0016: Test-Only Dependency Policy
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 ADR-0002 fixed the dependency stance at a single external module,
