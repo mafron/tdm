@@ -4,6 +4,7 @@ phase: current
 depends-on:
 supersedes:
 see-also:
+enforces:
 ---
 
 # ADR-NNNN: <title>
@@ -42,7 +43,7 @@ What does NOT belong in an ADR:
 - File paths or function signatures (they drift from code)
 - Runbook procedures (put in ops docs)
 - Experiment data (put in probe logs)
-- In-flight design proposals (use docs/work/<name>/design/)
+- In-flight design proposals (draft a Proposed ADR, or write markdown under docs/ linked via ledger design_ref)
 
 Pre-PR check:
   tdm lint-adr

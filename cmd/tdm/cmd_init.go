@@ -1,8 +1,9 @@
 package main
 
-// Implements: DES-004, SPEC-044
+// Implements: DES-004, SPEC-044, SPEC-045
 
 import (
+	"embed"
 	"flag"
 	"fmt"
 	"io"
@@ -10,10 +11,35 @@ import (
 	"path/filepath"
 )
 
+// tmplFS は init が書き出す唯一のスキャフォールド源 (ADR-0011)。
+// 配布テンプレートと生成内容は同一バイトになる。
+//
+//go:embed all:templates
+var tmplFS embed.FS
+
+type fileEntry struct {
+	src   string // tmplFS 内のパス
+	dest  string // 生成先 (プロジェクト相対)
+	level int
+}
+
+var scaffoldEntries = []fileEntry{
+	{"templates/.tdm.yaml", ".tdm.yaml", 0},
+	{"templates/docs/adr/template.md", "docs/adr/template.md", 1},
+	{"templates/docs/ledger/requirements.yaml", "docs/ledger/requirements.yaml", 2},
+	{"templates/docs/ledger/specs.yaml", "docs/ledger/specs.yaml", 2},
+	{"templates/docs/ledger/designs.yaml", "docs/ledger/designs.yaml", 2},
+	{"templates/docs/work/README.md", "docs/work/README.md", 3},
+}
+
 func cmdInit(args []string, out, errOut io.Writer) int {
-	fset := flag.NewFlagSet("init", flag.ContinueOnError)
-	level := fset.Int("level", 2, "adoption level (0-4)")
-	if err := fset.Parse(args); err != nil {
+	fs := flag.NewFlagSet("init", flag.ContinueOnError)
+	level := fs.Int("level", 2, "adoption level 0-4")
+	if err := fs.Parse(args); err != nil {
+		return exitError
+	}
+	if *level < 0 || *level > 4 {
+		_, _ = fmt.Fprintf(errOut, "tdm init: level must be 0-4, got %d\n", *level)
 		return exitError
 	}
 
@@ -23,45 +49,30 @@ func cmdInit(args []string, out, errOut io.Writer) int {
 		return exitError
 	}
 
-	if *level < 0 || *level > 4 {
-		_, _ = fmt.Fprintln(errOut, "tdm init: level must be 0-4")
-		return exitError
-	}
-
-	type fileEntry struct {
-		path    string
-		content string
-		level   int
-	}
-
-	entries := []fileEntry{
-		{".tdm.yaml", tdmYAML, 0},
-		{"docs/adr/template.md", adrTemplate, 1},
-		{"docs/ledger/requirements.yaml", "requirements: []\n", 2},
-		{"docs/ledger/specs.yaml", "specs: []\n", 2},
-		{"docs/ledger/designs.yaml", "designs: []\n", 2},
-		{"docs/work/README.md", workReadme, 3},
-	}
-
 	created := 0
-	for _, e := range entries {
+	for _, e := range scaffoldEntries {
 		if e.level > *level {
 			continue
 		}
-		dest := filepath.Join(dir, e.path)
+		dest := filepath.Join(dir, e.dest)
 		if _, err := os.Stat(dest); err == nil {
-			_, _ = fmt.Fprintf(out, "  skip %s (already exists)\n", e.path)
+			_, _ = fmt.Fprintf(out, "  skip %s (already exists)\n", e.dest)
 			continue
+		}
+		content, err := tmplFS.ReadFile(e.src)
+		if err != nil {
+			_, _ = fmt.Fprintf(errOut, "tdm init: %v\n", err)
+			return exitError
 		}
 		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil { // #nosec G301 -- scaffolded project dirs use conventional permissions
 			_, _ = fmt.Fprintf(errOut, "tdm init: %v\n", err)
 			return exitError
 		}
-		if err := os.WriteFile(dest, []byte(e.content), 0o644); err != nil { // #nosec G306 -- scaffolded project files use conventional permissions
+		if err := os.WriteFile(dest, content, 0o644); err != nil { // #nosec G306 -- scaffolded project files use conventional permissions
 			_, _ = fmt.Fprintf(errOut, "tdm init: %v\n", err)
 			return exitError
 		}
-		_, _ = fmt.Fprintf(out, "  create %s\n", e.path)
+		_, _ = fmt.Fprintf(out, "  create %s\n", e.dest)
 		created++
 	}
 
@@ -115,96 +126,3 @@ func levelName(l int) string {
 		return "Unknown"
 	}
 }
-
-const workReadme = `# Work Packages
-
-A work package is one directory here holding a single work.yaml manifest:
-specifications live in the ledger, decisions in ADRs, the manifest only
-bundles references and task progress.
-
-` + "```yaml" + `
-# docs/work/<name>/work.yaml
-id: <name>              # must equal the directory name
-branch: feature/<name>
-status: in-progress     # planned | in-progress | completed
-specs: [SPEC-001]       # ledger references, registered as 'planned' at start
-designs: [DES-001]
-adrs: [ADR-0001]
-tasks:
-  - {id: T-1, title: First task, status: todo}   # todo | done
-notes: |
-  Irreducible background only.
-` + "```" + `
-
-Workflow: register SPEC/DES as planned and create the manifest in one
-commit; flip tasks to done as you commit; on completion flip ledger
-entries to implemented, ADRs to Accepted, and status to completed in one
-batch. 'tdm lint-work' validates manifests against the ledger; planned
-entries claimed by an in-progress package pass 'tdm check --strict'.
-
-Directories without work.yaml are treated as legacy archives.
-`
-
-const tdmYAML = `# Core: where traceability data lives
-ledger_dir: docs/ledger
-adr_dir: docs/adr
-
-# Scanner: where and how to find test links
-source_dirs: [internal, cmd, src, lib]
-test_patterns:
-  - "*_test.go"
-  - "test_*.py"
-  - "*_test.py"
-  - "*.test.ts"
-  - "*.spec.ts"
-
-# Extensions (omit to disable)
-work_dir: docs/work
-# commit_trailer_pattern: "\\[spec:(\\S+)\\s+task:(\\S+)\\]"
-
-# Quality gates (ADR-0008 pattern): uncomment to enforce statement-coverage
-# floors via 'tdm coverage --gate'. Floors should only be raised.
-# coverage_default_floor: 85
-# coverage_floors:
-#   cmd/myapp: 60
-`
-
-const adrTemplate = `---
-last-validated: YYYY-MM-DD
-phase: current
-depends-on:
-supersedes:
-see-also:
-enforces:
----
-
-# ADR-NNNN: <title>
-
-## Status
-Proposed
-
-## Context
-<!-- Why is this decision needed? -->
-
-## Alternatives Considered
-| Option | Summary | Why not chosen |
-|--------|---------|----------------|
-| A | ... | ... |
-| B | ... | ... |
-| **C (chosen)** | ... | <- adopted |
-
-## Decision
-<!-- What was decided and why? -->
-
-## Consequences
-
-### Easier
-- ...
-
-### Harder / Trade-offs
-- ...
-
-## Enforcement
-- **Automated**: <!-- CI checks, lint rules, tests -->
-- **Review**: <!-- What reviewers should look for -->
-`
