@@ -6,7 +6,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 # requires network on first run. Review lived mutants per SPEC-047's
 # manual procedure.
 GREMLINS ?= github.com/go-gremlins/gremlins/cmd/gremlins@v0.5.0
-MUTATION_PKGS ?= ./internal/checker ./internal/worklint ./internal/commitlint ./internal/work ./internal/coverage
+MUTATION_PKGS ?= ./internal/checker ./internal/worklint ./internal/commitlint ./internal/work ./internal/coverage ./internal/refs ./internal/model ./internal/ledger ./internal/impact ./internal/config ./internal/mutation
 
 build:
 	go build -ldflags '-X main.version=$(VERSION)' -o bin/tdm ./cmd/tdm

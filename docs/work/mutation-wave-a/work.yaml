@@ -1,0 +1,26 @@
+id: mutation-wave-a
+branch: feature/mutation-expansion
+status: completed
+specs: [SPEC-047]
+adrs: [ADR-0014]
+tasks:
+  - {id: T-1, title: Register mutation-wave-a work package, status: done}
+  - {id: T-2, title: Add Wave A pure-logic packages to MUTATION_PKGS and triage lived mutants, status: done}
+notes: |
+  Executes SPEC-047 at wider scope (ADR-0008/0014), the first wave of the
+  5 -> 19 package mutation expansion. Wave A adds the pure-logic packages
+  refs, model, ledger, impact, config, mutation to MUTATION_PKGS.
+
+  Triage of the three Wave A lived mutants:
+  - refs.go:58 (x2, ARITHMETIC_BASE on the scanner.Buffer sizing
+    constants): equivalent. maxTokenSize = max(maxArg, cap(buf)), so
+    64*1024->0 keeps the 1MB max arg and 1024*1024->1 is dominated by the
+    64KB cap; neither changes behaviour for any line under 64KB. Accepted
+    into the baseline.
+  - mutation.go:103 (CONDITIONALS_NEGATION on e.File == m.File): a real
+    gap — no test pinned an exact-file-match classification (existing
+    tests only exercise the suffix branch). Killed with a focused test.
+
+  Remaining waves are separate packages: Wave B (adr, adrlint, doclint,
+  progress, scanner, snapshot) and Wave C (web, cmd/tdm — slow under
+  --workers 1, triaged last).

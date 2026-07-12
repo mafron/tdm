@@ -28,3 +28,14 @@ accepted:
       FloorFor longest-key tie-break > vs >= — ties between equal-length
       override keys are unspecified by map iteration order, so both
       mutations are observationally equivalent.
+  - file: internal/refs/refs.go
+    line: 58
+    type: ARITHMETIC_BASE
+    reason: >
+      scanner.Buffer sizing constants (64*1024 initial capacity and
+      1024*1024 max token) on one line — both mutate to ARITHMETIC_BASE at
+      refs.go:58, indistinguishable to the diff (column is not tracked).
+      maxTokenSize is max(maxArg, cap(buf)): shrinking either constant
+      leaves an effective limit >= 64KB, and the scanner grows on demand,
+      so neither changes behaviour for any line under 64KB (equivalent
+      mutants).
