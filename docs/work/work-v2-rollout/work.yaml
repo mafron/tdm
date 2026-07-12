@@ -1,0 +1,16 @@
+id: work-v2-rollout
+branch: feature/work-v2-rollout
+status: completed
+specs: [SPEC-043, SPEC-044]
+adrs: [ADR-0010]
+tasks:
+  - {id: T-1, title: Register planned specs and manifest, status: done}
+  - {id: T-2, title: progress reads work.yaml (tdm work / dashboard), status: done}
+  - {id: T-3, title: init v2 scaffolding and template sync, status: done}
+  - {id: T-4, title: CI gains lint-work and lint-commits, status: done}
+  - {id: T-5, title: Completion batch and gates, status: done}
+notes: |
+  Rollout of ADR-0010 across the surfaces that still assumed the legacy
+  format: progress display, init scaffolding, distributed templates, CI.
+  init Level 4 substance stays deferred until tdm-work has seen real use.
+  CI workflow changes carry no ledger spec (not test-verifiable).

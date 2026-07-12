@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history for lint-commits range
 
       - uses: actions/setup-go@v5
         with:
@@ -36,3 +38,9 @@ jobs:
 
       - name: ADR lint
         run: go run ./cmd/tdm lint-adr
+
+      - name: Work package lint
+        run: go run ./cmd/tdm lint-work
+
+      - name: Commit trailer lint
+        run: go run ./cmd/tdm lint-commits --range origin/main..HEAD

@@ -1036,3 +1036,34 @@ func TestLintCommits_badRange(t *testing.T) {
 		t.Fatalf("want exit %d for bad range, got %d", exitError, code)
 	}
 }
+
+// Verifies: SPEC-044
+func TestInit_level3ScaffoldsWorkReadme(t *testing.T) {
+	dir := t.TempDir()
+	out, _, code := runInDir(t, dir, []string{"init", "-level", "3"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "docs", "work", "README.md")) //nolint:gosec // test reads from t.TempDir()
+	if err != nil {
+		t.Fatalf("want docs/work/README.md scaffolded at level 3: %v", err)
+	}
+	if !strings.Contains(string(data), "work.yaml") {
+		t.Errorf("README must document the work.yaml manifest, got: %s", data)
+	}
+	if !strings.Contains(out, "work.yaml") {
+		t.Errorf("next steps must mention work.yaml, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-044
+func TestInit_level2NoWorkReadme(t *testing.T) {
+	dir := t.TempDir()
+	_, _, code := runInDir(t, dir, []string{"init", "-level", "2"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d", code)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "docs", "work")); !os.IsNotExist(err) {
+		t.Error("level 2 must not scaffold docs/work")
+	}
+}
