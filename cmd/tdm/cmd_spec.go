@@ -27,7 +27,7 @@ func cmdSpec(args []string, out, errOut io.Writer) int {
 		return exitError
 	}
 
-	l, err := ledger.Load(filepath.Join(rootDir, cfg.SpecDir))
+	l, err := ledger.Load(filepath.Join(rootDir, cfg.LedgerDir))
 	if err != nil {
 		_, _ = fmt.Fprintf(errOut, "tdm spec: %v\n", err)
 		return exitError
