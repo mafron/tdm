@@ -55,9 +55,11 @@ type projectData struct {
 	DesignsBySpec map[string][]model.Design
 }
 
-// NewServer はルーティングとテンプレートを初期化した Server を返す。
-func NewServer(root string, cfg config.Config) (*Server, error) {
-	funcMap := template.FuncMap{
+// templateFuncs はテンプレートから呼ぶヘルパー群。NewServer のクロージャに
+// 埋めるとテンプレート越しでしか到達できず、算術や境界条件を直接検証できない
+// ため、パッケージ関数として切り出す。
+func templateFuncs() template.FuncMap {
+	return template.FuncMap{
 		"map": func(pairs ...any) map[string]any {
 			m := make(map[string]any, len(pairs)/2)
 			for i := 0; i+1 < len(pairs); i += 2 {
@@ -119,8 +121,11 @@ func NewServer(root string, cfg config.Config) (*Server, error) {
 		},
 		"join": strings.Join,
 	}
+}
 
-	tmpl, err := template.New("").Funcs(funcMap).Parse(allTemplates)
+// NewServer はルーティングとテンプレートを初期化した Server を返す。
+func NewServer(root string, cfg config.Config) (*Server, error) {
+	tmpl, err := template.New("").Funcs(templateFuncs()).Parse(allTemplates)
 	if err != nil {
 		return nil, fmt.Errorf("parse templates: %w", err)
 	}
