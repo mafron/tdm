@@ -141,6 +141,27 @@ coverage_floors:
 	}
 }
 
+// Verifies: SPEC-049
+func TestLoad_cliReferenceDocs(t *testing.T) {
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+cli_reference_docs: [README.md, docs/methodology.md]
+`), 0o600)
+
+	cfg, err := Load(dir)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if len(cfg.CLIReferenceDocs) != 2 || cfg.CLIReferenceDocs[0] != "README.md" {
+		t.Errorf("CLIReferenceDocs = %v, want [README.md docs/methodology.md]", cfg.CLIReferenceDocs)
+	}
+
+	// Absent key keeps nil (lint-docs disabled).
+	if def := DefaultConfig(); def.CLIReferenceDocs != nil {
+		t.Errorf("default CLIReferenceDocs must be nil, got %v", def.CLIReferenceDocs)
+	}
+}
+
 // Verifies: SPEC-048
 func TestLoad_coverageByDesignFloors(t *testing.T) {
 	dir := t.TempDir()

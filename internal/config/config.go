@@ -26,6 +26,8 @@ type Config struct {
 	// Extensions (omit to disable)
 	WorkDir              string `yaml:"work_dir"`
 	CommitTrailerPattern string `yaml:"commit_trailer_pattern,omitempty"`
+	// CLI リファレンス文書 (ADR-0013): lint-docs が突合するファイル。
+	CLIReferenceDocs []string `yaml:"cli_reference_docs,omitempty"`
 
 	// Quality gates (ADR-0008): statement-coverage ratchet floors in percent.
 	// Zero values disable the coverage gate.

@@ -5,7 +5,7 @@ specs: [SPEC-049]
 adrs: [ADR-0013]
 tasks:
   - {id: T-1, title: "Register REQ/SPEC (planned) and decide check shape", status: done}
-  - {id: T-2, title: "Implement CLI-reference consistency check (TDD)", status: todo}
+  - {id: T-2, title: "Implement CLI-reference consistency check (TDD)", status: done}
   - {id: T-3, title: "Wire into CI, close", status: todo}
 notes: |
   Proposal (2026-07-12 gap analysis): README.md and docs/methodology.md
