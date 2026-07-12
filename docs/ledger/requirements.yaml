@@ -102,3 +102,33 @@ requirements:
       reference sections against the command dispatch table (ADR-0013).
     status: active
     phase: 1
+
+  # --- Phase 2 roadmap (deferred; see ADR-0015) ---
+
+  - id: REQ-N-004
+    title: Release automation and distribution
+    description: >
+      Produce reproducible, tag-driven release artifacts for the single
+      binary across the supported platform matrix, so the tool reaches
+      users who do not build from source. Activated by the
+      release-automation work package (ADR-0017).
+    status: deferred
+    phase: 2
+
+  - id: REQ-F-010
+    title: Adoption enablement
+    description: >
+      Lower the on-ramp for new teams with worked examples, a getting-started
+      tutorial, and a maintained comparison against adjacent traceability
+      tools, so the methodology is evaluable without reading the source.
+    status: deferred
+    phase: 2
+
+  - id: REQ-F-011
+    title: AST-quality test scanning for non-Go languages
+    description: >
+      Raise non-Go test-link extraction from the regex plus fixed-lookahead
+      heuristic (ADR-0003) toward AST-grade precision, closing the accuracy
+      gap between Go and the other supported languages.
+    status: deferred
+    phase: 2
