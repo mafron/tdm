@@ -167,3 +167,23 @@ func TestLintWorkDir_skipsDotDirs(t *testing.T) {
 		t.Errorf("want 0 violations (hidden dir skipped), got %v", vs)
 	}
 }
+
+// Verifies: SPEC-013
+func TestLintWorkDir_taskIDConsistency_emptyPlanTasks(t *testing.T) {
+	dir := t.TempDir()
+	work := filepath.Join(dir, "legacy-pkg")
+	_ = os.MkdirAll(work, 0o750)
+	_ = os.WriteFile(filepath.Join(work, "spec.md"), []byte("## Scope\n## Specs\n## Tasks\n"), 0o600)
+	// Tasks section present but no parseable "- T-N: title" bullets:
+	// the guard must suppress task-id violations entirely.
+	_ = os.WriteFile(filepath.Join(work, "plan.md"), []byte("## Background\n## Approach\n## Tasks\nTBD\n"), 0o600)
+	_ = os.WriteFile(filepath.Join(work, "status.yaml"), []byte("status: in-progress\ncompleted: [T-1]\n"), 0o600)
+
+	vs, err := LintWorkDir(dir, Context{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(vs) != 0 {
+		t.Errorf("empty plan task list must suppress task-id checks, got %v", vs)
+	}
+}

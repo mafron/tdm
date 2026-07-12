@@ -1,0 +1,15 @@
+id: mutation-baseline
+status: planned
+tasks:
+  - {id: T-1, title: "Register SPEC (planned) and define baseline schema", status: todo}
+  - {id: T-2, title: "Implement baseline diff for make mutation (TDD)", status: todo}
+  - {id: T-3, title: "Record current accepted mutants, close", status: todo}
+notes: |
+  Proposal (2026-07-12 gap analysis): SPEC-047 gap reviews record
+  lived-mutant classifications as free text in work.yaml notes, so
+  accepted equivalent mutants (currently 4 in internal/coverage) must
+  be re-recognized by hand on every run. Add a checked-in baseline
+  (e.g. docs/ledger/mutation-baseline.yaml listing accepted mutants by
+  file:line:type with a reason) and a diff step so 'make mutation'
+  (or a tdm subcommand parsing gremlins output) fails only on NEW
+  lived mutants. Candidate requirements: REQ-N-003.

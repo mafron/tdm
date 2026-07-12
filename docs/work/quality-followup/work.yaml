@@ -1,0 +1,27 @@
+id: quality-followup
+branch: feature/quality-followup
+status: completed
+adrs: [ADR-0008]
+tasks:
+  - {id: T-1, title: Open package with mutant classification, status: done}
+  - {id: T-2, title: "checker/worklint hardening: brokenDesignRef integration, guard paths", status: done}
+  - {id: T-3, title: adr command detail/graph tests, status: done}
+  - {id: T-4, title: web SVG pure-function tests (DES-015/017), status: done}
+  - {id: T-5, title: "Raise ratchet floors, re-measure mutation, register queued proposals, close", status: done}
+notes: |
+  Second SPEC-047 gap review + coverage weak spots. Lived-mutant
+  classification (all missing test, none accepted):
+  - checker.go:47:15 (Root != "" dispatch guard): no test sets
+    Options.Root, so checkBrokenDesignRef integration is unobserved.
+    Same root cause as the SPEC-007 checker-integration test gap.
+  - checker_impl.go:30:25 (unimplemented-spec early return): both-empty
+    ImplLinks/SourceFiles path untested.
+  - worklint.go:160:19 (len(planIDs) > 0 legacy guard): empty planIDs
+    with non-empty completed untested.
+  Tests strengthen existing SPEC-007/030/013 and DES-002/015/017 — no
+  new ledger entries. Floor raise per ADR-0008 ratchet (raise-only).
+  Outcome (verified 2026-07-12): all three mutants killed — checker and
+  worklint at 100% efficacy; coverage cmd/tdm 72.7->77.1 (floor 60->75),
+  internal/web 64.8->87.9 (override removed, default floor 85 applies).
+  Three prevention proposals registered as queued packages:
+  coverage-design-gate, docs-drift-check, mutation-baseline.

@@ -1,0 +1,16 @@
+id: docs-drift-check
+status: planned
+tasks:
+  - {id: T-1, title: "Register REQ/SPEC (planned) and decide check shape", status: todo}
+  - {id: T-2, title: "Implement CLI-reference consistency check (TDD)", status: todo}
+  - {id: T-3, title: "Wire into CI, close", status: todo}
+notes: |
+  Proposal (2026-07-12 gap analysis): README.md and docs/methodology.md
+  hand-maintain command lists and invariant counts that are derivable
+  from code, violating the project's own doc strategy; they drifted for
+  five work packages until PR #15. Add a machine check that compares
+  the dispatch table (or printUsage) against the CLI-reference code
+  fences in README/methodology — as a new lint command or a tdm check
+  rule. Candidate: REQ-F-009 "Documentation consistency enforcement" +
+  one SPEC. Alternative worth weighing at design time: generate the CLI
+  reference sections from printUsage instead of checking them.
