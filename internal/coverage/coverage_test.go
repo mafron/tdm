@@ -149,3 +149,32 @@ github.com/mafron/tdm/internal/checker/checker.go:27.68,33.16 5 1
 		t.Errorf("package path mangled: %q", pkgs[0].Package)
 	}
 }
+
+// Verifies: SPEC-037
+func TestGate_exactlyAtFloorPasses(t *testing.T) {
+	pkgs := []PackageCoverage{
+		{Package: "example.com/mod/internal/x", Statements: 100, Covered: 85},
+	}
+	results, ok := Gate(pkgs, 85, nil)
+	if !ok || !results[0].Pass {
+		t.Errorf("coverage exactly at floor must pass the gate, got %+v", results[0])
+	}
+}
+
+// Verifies: SPEC-037
+func TestParseProfile_errorReportsLineNumber(t *testing.T) {
+	path := writeProfile(t, "mode: set\nexample.com/mod/pkga/a.go:1.1,3.2 2 1\nbroken line\n")
+	_, err := ParseProfile(path)
+	if err == nil || !strings.Contains(err.Error(), ":3:") {
+		t.Errorf("want line number 3 in error, got: %v", err)
+	}
+}
+
+// Verifies: SPEC-037
+func TestParseProfile_leadingColonLineAccepted(t *testing.T) {
+	// A pathological but well-formed line whose file part is empty.
+	path := writeProfile(t, "mode: set\n:1.1,3.2 2 1\n")
+	if _, err := ParseProfile(path); err != nil {
+		t.Errorf("leading-colon line must parse (colon index 0 is valid): %v", err)
+	}
+}

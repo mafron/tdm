@@ -1,11 +1,11 @@
 id: coverage-test-hardening
 branch: feature/coverage-test-hardening
-status: in-progress
+status: completed
 specs: [SPEC-037, SPEC-046, SPEC-047]
 tasks:
   - {id: T-1, title: Open package and classify lived mutants, status: done}
-  - {id: T-2, title: Kill live mutants with exact-value tests, status: todo}
-  - {id: T-3, title: "Re-run mutation, record outcomes, close", status: todo}
+  - {id: T-2, title: Kill live mutants with exact-value tests, status: done}
+  - {id: T-3, title: "Re-run mutation, record outcomes, close", status: done}
 notes: |
   First SPEC-047 gap review: internal/coverage scored 72.09% efficacy
   (12 lived). Classification:
@@ -18,3 +18,5 @@ notes: |
     tie-break > vs >= for equal-length override keys (coverage.go:112,
     map iteration order makes ties unspecified).
   No production code changes; strengthens tests for SPEC-037/046.
+  Outcome: efficacy 72.09% -> 90.70%; the 4 remaining lived mutants are
+  exactly the accepted equivalents above (verified 2026-07-12).

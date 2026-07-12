@@ -1,6 +1,9 @@
 package coverage
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 const byFileProfile = `mode: atomic
 github.com/x/proj/internal/a/a.go:1.1,5.2 4 3
@@ -90,5 +93,82 @@ func TestByID_noLinks(t *testing.T) {
 	ids := ByID([]FileCoverage{{File: "github.com/x/p/a.go", Statements: 1, Covered: 1}}, nil)
 	if len(ids) != 0 {
 		t.Errorf("ids = %v, want none without impl links", ids)
+	}
+}
+
+// Verifies: SPEC-046
+func TestIDCoveragePercent_exactValues(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		covered, statements int
+		want                float64
+	}{
+		{2, 5, 40},
+		{5, 5, 100},
+		{0, 5, 0},
+		{0, 0, 100},
+		{3, 4, 75},
+	}
+	for _, c := range cases {
+		got := IDCoverage{Covered: c.covered, Statements: c.statements}.Percent()
+		if got != c.want {
+			t.Errorf("Percent(%d/%d) = %v, want %v", c.covered, c.statements, got, c.want)
+		}
+	}
+}
+
+// Verifies: SPEC-046
+func TestParseProfileByFile_sortedByFile(t *testing.T) {
+	t.Parallel()
+	files, err := ParseProfileByFile(writeProfile(t, byFileProfile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"github.com/x/proj/internal/a/a.go",
+		"github.com/x/proj/internal/a/helper.go",
+		"github.com/x/proj/internal/b/b.go",
+	}
+	for i, w := range want {
+		if files[i].File != w {
+			t.Fatalf("files[%d] = %q, want %q (sorted)", i, files[i].File, w)
+		}
+	}
+}
+
+// Verifies: SPEC-046
+func TestParseProfileByFile_errorReportsLineNumber(t *testing.T) {
+	t.Parallel()
+	path := writeProfile(t, "mode: set\ngithub.com/x/p/a.go:1.1,2.2 1 1\nbroken\n")
+	_, err := ParseProfileByFile(path)
+	if err == nil || !strings.Contains(err.Error(), ":3:") {
+		t.Errorf("want line number 3 in error, got: %v", err)
+	}
+}
+
+// Verifies: SPEC-046
+func TestParseProfileByFile_leadingColonLineAccepted(t *testing.T) {
+	t.Parallel()
+	path := writeProfile(t, "mode: set\n:1.1,3.2 2 1\n")
+	if _, err := ParseProfileByFile(path); err != nil {
+		t.Errorf("leading-colon line must parse (colon index 0 is valid): %v", err)
+	}
+}
+
+// Verifies: SPEC-046
+func TestByID_filesCounted(t *testing.T) {
+	t.Parallel()
+	files := []FileCoverage{
+		{File: "github.com/x/p/a.go", Statements: 1, Covered: 1},
+		{File: "github.com/x/p/b.go", Statements: 1, Covered: 0},
+		{File: "github.com/x/p/c.go", Statements: 2, Covered: 2},
+	}
+	links := map[string][]string{"a.go": {"DES-001"}, "b.go": {"DES-001"}, "c.go": {"DES-001"}}
+	ids := ByID(files, links)
+	if len(ids) != 1 || ids[0].Files != 3 {
+		t.Fatalf("ids = %v, want DES-001 spanning exactly 3 files", ids)
+	}
+	if got := ids[0].Percent(); got != 75 {
+		t.Errorf("Percent = %v, want 75 (3/4)", got)
 	}
 }
