@@ -3,11 +3,16 @@ branch: chore/release-hygiene
 status: in-progress
 specs: []
 designs: []
-adrs: []
+adrs: [ADR-0018]
 tasks:
-  - {id: T-1, title: Remove stale internal documents, status: todo}
-  - {id: T-2, title: Remove unrelated agent assets and dead hook branches, status: todo}
+  - {id: T-1, title: Remove stale internal documents, status: done}
+  - {id: T-2, title: Remove unrelated agent assets and dead hook branches, status: done}
+  - {id: T-3, title: Anonymize the predecessor project name, status: todo}
 notes: |
   Removes documents that leak local absolute paths and carry facts
   invalidated by the CI/release work (ADR-0017). Distribution archives
   are unaffected — goreleaser ships the binary only.
+
+  T-3 redacts an unreleased project's name from the tree. ADR-0018
+  authorizes the edit to ADR-0001/0002, which the append-only rule would
+  otherwise forbid.

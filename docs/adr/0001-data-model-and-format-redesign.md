@@ -14,13 +14,13 @@ Accepted
 
 ## Context
 
-TDM was extracted from agent-wrapper. The current data model inherits several agent-wrapper-specific conventions without critical evaluation:
+TDM was extracted from the predecessor project. The current data model inherits several predecessor-specific conventions without critical evaluation:
 
 1. **Format inconsistency**: Ledgers use YAML, progress uses JSON, snapshots use JSONL, docs use Markdown — but the JSON choice for progress has no rationale. It is the only human-edited structured file that isn't YAML.
 
 2. **`progress.json` duplicates `spec.md`**: Work packages already define tasks in `docs/work/<name>/spec.md` under `## Tasks`. The separate `progress.json` is a second source of truth for the same data, requiring manual synchronization.
 
-3. **Agent-wrapper workflow baked into core**: `commit_trailer_pattern` (the `[spec:XXX task:XXX]` convention), `ReviewItem` as a first-class model entity, and the `branch` field in progress are all agent-wrapper-specific workflow concepts — not universal traceability concerns.
+3. **Predecessor workflow baked into core**: `commit_trailer_pattern` (the `[spec:XXX task:XXX]` convention), `ReviewItem` as a first-class model entity, and the `branch` field in progress are all predecessor-specific workflow concepts — not universal traceability concerns.
 
 4. **No schema documentation**: `.tdm.yaml` fields, ledger YAML structure, and progress JSON structure are undocumented. Adopters must read Go struct tags to understand expected formats.
 
@@ -49,7 +49,7 @@ TDM was extracted from agent-wrapper. The current data model inherits several ag
 | A: Migrate progress.json to YAML only | Change format from JSON to YAML, keep separate file | Still duplicates spec.md tasks; doesn't address the structural problem |
 | B: Derive progress from spec.md only | Parse `## Tasks` checkboxes and frontmatter; eliminate progress file entirely | Mixes immutable spec with mutable progress in one file; git history becomes noisy with checkbox updates indistinguishable from spec changes; different lifecycles and granularity warrant separate files |
 | **C: Three-file separation by mutability** | `spec.md` (immutable definition), `plan.md` (semi-stable task breakdown), `status.yaml` (mutable state); `progress.json` eliminated; config restructured into core/extensions | ← adopted |
-| D: Keep current model, add documentation only | Document existing formats without changing them | Doesn't solve the duplication or agent-wrapper coupling |
+| D: Keep current model, add documentation only | Document existing formats without changing them | Doesn't solve the duplication or predecessor coupling |
 
 ## Decision
 
@@ -174,12 +174,12 @@ Design rationale:
 - `spec.md` git history shows only meaningful spec changes, not routine task updates
 - `status.yaml` is trivially parseable structured data — no Markdown checkbox parsing ambiguity
 - Config is smaller; most projects need only `spec_dir` and `source_dirs`
-- Agent-wrapper can keep its `commit_trailer_pattern` in its own `.tdm.yaml` without polluting TDM defaults
+- The predecessor project can keep its `commit_trailer_pattern` in its own `.tdm.yaml` without polluting TDM defaults
 
 ### Harder / Trade-offs
 - Three files per work package instead of one — more filesystem structure, but each file has a clear single responsibility
 - Task IDs must be consistent between `plan.md` (definition) and `status.yaml` (completion) — `tdm lint-work` can validate this
-- Existing agent-wrapper `.tdm.yaml` must add `commit_trailer_pattern` explicitly (currently relies on default)
+- The predecessor project's existing `.tdm.yaml` must add `commit_trailer_pattern` explicitly (currently relies on default)
 - `verifies_pattern` is no longer user-configurable — projects using non-standard directive syntax must fork or request upstream support. StrictDoc supports custom relation roles (verifies/implements/satisfies) but TDM's single-directive simplicity is a deliberate scope choice; custom roles can be revisited if adoption demand warrants it
 
 ## Enforcement
