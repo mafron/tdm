@@ -157,7 +157,7 @@ requirements:
     status: deferred
     phase: 2
 
-  - id: REQ-F-012
+  - id: REQ-F-013
     title: Contribution scaffolding
     description: >
       Provide a contribution path — CONTRIBUTING guidance and issue templates

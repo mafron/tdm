@@ -14,7 +14,7 @@ notes: |
   and a container image are what actually reach teams that do not build from
   source — the premise the language-agnostic positioning rests on.
 
-  REQ-F-012 contribution scaffolding: no CONTRIBUTING, no issue templates,
+  REQ-F-013 contribution scaffolding: no CONTRIBUTING, no issue templates,
   bus factor 1. Separate from REQ-F-010 (evaluating and adopting the tool);
   this is about being able to change it.
 
