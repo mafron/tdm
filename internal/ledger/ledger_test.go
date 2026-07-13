@@ -247,3 +247,139 @@ func TestLoad_invalidYAML(t *testing.T) {
 		t.Fatal("want error for invalid YAML")
 	}
 }
+
+// Verifies: SPEC-053
+func TestLoad_descriptionReachesTheModel(t *testing.T) {
+	dir := t.TempDir()
+	writeYAML(t, dir, "requirements.yaml", `
+requirements:
+  - id: REQ-F-001
+    title: Test requirement
+    description: >
+      The reason this requirement exists.
+    status: active
+    phase: 1
+`)
+	writeYAML(t, dir, "specs.yaml", `
+specs:
+  - id: SPEC-001
+    title: Test spec
+    description: Why this spec exists.
+    verify: test
+    status: implemented
+    requirements: [REQ-F-001]
+`)
+	writeYAML(t, dir, "designs.yaml", `
+designs:
+  - id: DES-001
+    title: Test design
+    description: Why this design exists.
+    spec: SPEC-001
+    verify: test
+    status: implemented
+`)
+
+	l, err := Load(dir)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	// この3つが空になるのが元のバグ。description は書かれていたが捨てられていた。
+	if got := l.Requirements[0].Description; !strings.Contains(got, "The reason this requirement exists.") {
+		t.Errorf("requirement description dropped, got %q", got)
+	}
+	if got := l.Specs[0].Description; got != "Why this spec exists." {
+		t.Errorf("spec description dropped, got %q", got)
+	}
+	if got := l.Designs[0].Description; got != "Why this design exists." {
+		t.Errorf("design description dropped, got %q", got)
+	}
+}
+
+// Verifies: SPEC-054
+func TestLoad_unknownKeyIsRejected(t *testing.T) {
+	cases := []struct {
+		name string
+		file string
+		body string
+		key  string
+	}{
+		{
+			name: "misspelled requirement field",
+			file: "requirements.yaml",
+			key:  "descriptoin",
+			body: `
+requirements:
+  - id: REQ-F-001
+    title: Test requirement
+    descriptoin: typo
+    status: active
+    phase: 1
+`,
+		},
+		{
+			name: "unknown spec field",
+			file: "specs.yaml",
+			key:  "owner",
+			body: `
+specs:
+  - id: SPEC-001
+    title: Test spec
+    owner: nobody
+    verify: test
+    status: implemented
+    requirements: [REQ-F-001]
+`,
+		},
+		{
+			name: "unknown design field",
+			file: "designs.yaml",
+			key:  "notes",
+			body: `
+designs:
+  - id: DES-001
+    title: Test design
+    notes: stray
+    spec: SPEC-001
+    verify: test
+    status: implemented
+`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			writeYAML(t, dir, "requirements.yaml", validReqs)
+			writeYAML(t, dir, "specs.yaml", validSpecs)
+			writeYAML(t, dir, tc.file, tc.body)
+
+			_, err := Load(dir)
+			if err == nil {
+				t.Fatalf("want a load error for unknown key %q, got nil", tc.key)
+			}
+			// エラーは「どのファイルの」「どのキーか」を名指しできなければ、
+			// 黙って捨てるのとさして変わらない (ADR-0019)。
+			if !strings.Contains(err.Error(), tc.file) {
+				t.Errorf("error must name the file %q, got: %v", tc.file, err)
+			}
+			if !strings.Contains(err.Error(), tc.key) {
+				t.Errorf("error must name the key %q, got: %v", tc.key, err)
+			}
+		})
+	}
+}
+
+// Verifies: SPEC-054
+func TestLoad_emptyLedgerFileIsNotAnError(t *testing.T) {
+	dir := t.TempDir()
+	writeYAML(t, dir, "requirements.yaml", "")
+	writeYAML(t, dir, "specs.yaml", "")
+
+	l, err := Load(dir)
+	if err != nil {
+		t.Fatalf("an empty ledger file should load as an empty ledger, got: %v", err)
+	}
+	if len(l.Requirements) != 0 || len(l.Specs) != 0 {
+		t.Errorf("want an empty ledger, got %d reqs / %d specs", len(l.Requirements), len(l.Specs))
+	}
+}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/mafron/tdm/internal/ledger"
 	"github.com/mafron/tdm/internal/model"
+	"github.com/mafron/tdm/internal/refs"
 	"github.com/mafron/tdm/internal/scanner"
 )
 
@@ -75,6 +76,8 @@ func cmdSpec(args []string, out, errOut io.Writer) int {
 	_, _ = fmt.Fprintf(out, "Verify:   %s\n", spec.Verify)
 	_, _ = fmt.Fprintln(out)
 
+	writeDescription(out, spec.Description)
+
 	if len(spec.Requirements) > 0 {
 		_, _ = fmt.Fprintln(out, "Requirements:")
 		for _, rid := range spec.Requirements {
@@ -87,13 +90,7 @@ func cmdSpec(args []string, out, errOut io.Writer) int {
 		_, _ = fmt.Fprintln(out)
 	}
 
-	if len(spec.DesignRef) > 0 {
-		_, _ = fmt.Fprintln(out, "Design references:")
-		for _, ref := range spec.DesignRef {
-			_, _ = fmt.Fprintf(out, "  %s\n", ref)
-		}
-		_, _ = fmt.Fprintln(out)
-	}
+	writeRefSections(out, refs.NewResolver(rootDir), "Design references", spec.DesignRef)
 
 	var designs []model.Design
 	for _, d := range l.Designs {

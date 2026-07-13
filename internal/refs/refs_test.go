@@ -95,3 +95,105 @@ func TestResolve_multipleLevels(t *testing.T) {
 		}
 	}
 }
+
+// sectionDoc は見出し階層・コードフェンス・末尾節を1枚で押さえるための文書。
+const sectionDoc = "# Title\n" +
+	"intro\n" +
+	"\n" +
+	"## Context\n" +
+	"why it matters\n" +
+	"\n" +
+	"more context\n" +
+	"\n" +
+	"### Nested\n" +
+	"nested stays inside Context\n" +
+	"\n" +
+	"## Decision\n" +
+	"```go\n" +
+	"// ## not a heading\n" +
+	"```\n" +
+	"decided\n"
+
+// Verifies: SPEC-055
+func TestSection(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "doc.md"), []byte(sectionDoc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r := NewResolver(dir)
+
+	cases := []struct {
+		name string
+		ref  string
+		want string
+	}{
+		{
+			// 同位の見出し (## Decision) で打ち切り、下位の ### Nested は取り込む。
+			name: "stops at the next same-level heading, keeps deeper ones",
+			ref:  "doc.md#Context",
+			want: "why it matters\n\nmore context\n\n### Nested\nnested stays inside Context",
+		},
+		{
+			// より上位の見出しが無いまま文書が終わる場合は末尾まで。
+			// フェンス内の "## not a heading" は見出しとして扱わない。
+			name: "runs to end of file and ignores headings inside a fence",
+			ref:  "doc.md#Decision",
+			want: "```go\n// ## not a heading\n```\ndecided",
+		},
+		{
+			name: "deeper heading yields only its own body",
+			ref:  "doc.md#Nested",
+			want: "nested stays inside Context",
+		},
+		{
+			name: "no fragment returns the whole document",
+			ref:  "doc.md",
+			want: strings.TrimSpace(sectionDoc),
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := r.Section(tc.ref)
+			if err != nil {
+				t.Fatalf("Section(%q): %v", tc.ref, err)
+			}
+			if got != tc.want {
+				t.Errorf("Section(%q)\n got: %q\nwant: %q", tc.ref, got, tc.want)
+			}
+		})
+	}
+}
+
+// Verifies: SPEC-055
+func TestSection_errors(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "doc.md"), []byte(sectionDoc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r := NewResolver(dir)
+
+	cases := []struct {
+		name string
+		ref  string
+		want string
+	}{
+		{"missing heading", "doc.md#Nope", `heading "Nope" not found`},
+		{"missing file", "gone.md#Context", "file gone.md not found"},
+		// 台帳が root の外を指しても読ませない。Web 層の membership 判定とは別の、
+		// resolver 自身の防壁。
+		{"escaping the root", "../../../etc/passwd", "not found"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			body, err := r.Section(tc.ref)
+			if err == nil {
+				t.Fatalf("want an error for %q, got body %q", tc.ref, body)
+			}
+			if !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("error for %q = %v, want it to contain %q", tc.ref, err, tc.want)
+			}
+		})
+	}
+}

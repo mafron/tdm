@@ -1,15 +1,46 @@
 package web
 
-// Implements: DES-013
+// Implements: DES-013, SPEC-057
 
 import (
 	"net/http"
-	"path/filepath"
+	"strings"
 
 	"github.com/mafron/tdm/internal/impact"
 	"github.com/mafron/tdm/internal/model"
+	"github.com/mafron/tdm/internal/refs"
 	"github.com/mafron/tdm/internal/snapshot"
 )
+
+// refSection は台帳の参照1件と、その見出し配下の散文 (ADR-0019)。
+// 参照が「存在する」ことではなく「何が書いてあるか」を画面に出すための型。
+type refSection struct {
+	Ref   string
+	File  string
+	Body  string
+	Error string
+}
+
+// resolveSections は参照リストを、本文つきの節に展開する。
+func (s *Server) resolveSections(list model.RefList) []refSection {
+	if len(list) == 0 {
+		return nil
+	}
+	r := refs.NewResolver(s.root)
+	out := make([]refSection, 0, len(list))
+	for _, ref := range list {
+		file, _, _ := strings.Cut(ref, "#")
+		sec := refSection{Ref: ref, File: file}
+		body, err := r.Section(ref)
+		if err != nil {
+			sec.Error = err.Error()
+		} else {
+			sec.Body = body
+		}
+		out = append(out, sec)
+	}
+	return out
+}
 
 func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
@@ -104,6 +135,36 @@ func (s *Server) handleReq(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// 要求だけが詳細ビューを持たず、description は表示されないまま捨てられていた
+	// (ADR-0019)。ID 指定で散文・出典・紐づく SPEC を出す。
+	if reqID := r.URL.Query().Get("id"); reqID != "" {
+		req, ok := d.ReqMap[reqID]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		type reqSpecView struct {
+			Spec   model.Spec
+			Tested bool
+		}
+		var specs []reqSpecView
+		for _, sp := range d.SpecsByReq[reqID] {
+			specs = append(specs, reqSpecView{Spec: sp, Tested: d.TestedSet[sp.ID]})
+		}
+		detail := struct {
+			Req      model.Requirement
+			Specs    []reqSpecView
+			Sections []refSection
+		}{Req: req, Specs: specs, Sections: s.resolveSections(req.Source)}
+
+		if isJSON(r) {
+			s.respondJSON(w, detail)
+			return
+		}
+		s.renderTemplate(w, "req-detail", detail)
+		return
+	}
+
 	type reqView struct {
 		Req       model.Requirement
 		SpecCount int
@@ -180,12 +241,16 @@ func (s *Server) handleSpec(w http.ResponseWriter, r *http.Request) {
 		}
 
 		type specDetail struct {
-			Spec    model.Spec
-			Reqs    []model.Requirement
-			Tests   []model.TestLink
-			Designs []specDesignView
+			Spec     model.Spec
+			Reqs     []model.Requirement
+			Tests    []model.TestLink
+			Designs  []specDesignView
+			Sections []refSection
 		}
-		detail := specDetail{Spec: sp, Reqs: linkedReqs, Tests: testFuncs, Designs: designs}
+		detail := specDetail{
+			Spec: sp, Reqs: linkedReqs, Tests: testFuncs, Designs: designs,
+			Sections: s.resolveSections(sp.DesignRef),
+		}
 
 		if isJSON(r) {
 			s.respondJSON(w, detail)
@@ -241,12 +306,14 @@ func (s *Server) handleDes(w http.ResponseWriter, r *http.Request) {
 			Spec      model.Spec
 			Tests     []model.TestLink
 			ImplFiles []string
+			Sections  []refSection
 		}
 		detail := desDetail{
 			Design:    des,
 			Spec:      d.SpecMap[des.Spec],
 			Tests:     testFuncs,
 			ImplFiles: d.ImplSet[desID],
+			Sections:  s.resolveSections(des.DesignRef),
 		}
 
 		if isJSON(r) {
@@ -355,13 +422,8 @@ func (s *Server) handleImpact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	relLinks := make([]model.TestLink, len(d.Links))
-	for i, link := range d.Links {
-		rel, _ := filepath.Rel(s.root, link.File)
-		relLinks[i] = model.TestLink{File: rel, Func: link.Func, SpecIDs: link.SpecIDs}
-	}
-
-	res := impact.Analyze(file, relLinks, d.Ledger)
+	// d.Links のパスは読み込み時にリポジトリ相対へ正規化済み (SPEC-058)。
+	res := impact.Analyze(file, d.Links, d.Ledger)
 
 	result := map[string]any{
 		"File":  file,

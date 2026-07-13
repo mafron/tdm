@@ -168,7 +168,7 @@ tdm init --level 2    # Bootstrap a project at L2
 tdm                    Dashboard (project health summary)
 tdm check [--strict]   Run traceability invariant checks
 tdm lint-adr           Validate ADR format
-tdm req [--phase N]    Browse/filter requirements
+tdm req [ID]           List/filter requirements or show detail
 tdm spec [ID]          List specs or show detail
 tdm adr [N] [--graph]  List ADRs, show detail, or dependency graph
 tdm matrix [--phase N] Traceability matrix (REQ x SPEC x Test)

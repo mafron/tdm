@@ -46,7 +46,7 @@ tdm lint-adr    # ADR format validation
 tdm                    Dashboard (project health summary)
 tdm check [--strict]   Run traceability invariant checks
 tdm lint-adr           Validate ADR format
-tdm req [--phase N]    Browse/filter requirements
+tdm req [ID]           List/filter requirements or show detail
 tdm spec [ID]          List specs or show detail
 tdm des [ID]           List designs or show detail
 tdm adr [N] [--graph]  List ADRs, show detail, or dependency graph
@@ -71,7 +71,9 @@ tdm version            Show version
 tdm serve --port 8080
 ```
 
-Opens a local web UI with 8 views: dashboard, requirements, specs, ADRs (with SVG dependency graph), traceability matrix, work packages, impact analysis, and metrics (with SVG trend chart). All views support `?format=json` for programmatic access.
+Opens a local web UI with nine views: dashboard, requirements, specs, designs, ADRs (with SVG dependency graph), traceability matrix, work packages, impact analysis, and metrics (with SVG trend chart). All views support `?format=json` for programmatic access.
+
+Requirement, spec, and design detail pages render the entry's `description` and the prose behind each `source` / `design_ref` reference, and link to the source of every test and implementation file. A file is viewable only if TDM already derived it — a ledger reference target, or a file the scanner linked via `Verifies:` / `Implements:` (ADR-0019).
 
 ## Traceability Chain
 
@@ -97,6 +99,22 @@ Tests
 - **References & work packages** — broken-design-ref, adr-dangling-enforces, planned-without-work
 
 `--strict` additionally applies untested-* to planned entries (unless an in-progress work package claims them) and upgrades design-bypass / planned-without-work from warning to error.
+
+## Ledger Prose
+
+A ledger entry records *why* it exists, not just that it does. Requirements, specs, and designs each take an optional `description` — the irreducible rationale, in your words, held next to the entry it explains. Rationale that outgrows a sentence lives in a document, and the entry points at it:
+
+```yaml
+- id: REQ-F-001
+  title: Traceability chain enforcement
+  description: >
+    Why this requirement exists, in prose.
+  source: [docs/methodology.md#Traceability]   # long-form rationale
+```
+
+`tdm req <ID>`, `tdm spec <ID>`, `tdm des <ID>` and the dashboard render both: the inline prose, and the section under the referenced heading — the reference is a way to *read* the document, not merely an assertion that it exists.
+
+The ledger loader is strict (ADR-0019): a key the model cannot represent is a load error naming the file and the key, not a silent drop. A misspelled `descriptoin:` fails loudly rather than vanishing.
 
 ## Verifies Directive
 

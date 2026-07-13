@@ -1,10 +1,13 @@
 // Package ledger は spec_dir 配下の YAML 台帳の読み込みを担う。
 package ledger
 
-// Implements: SPEC-018, SPEC-033
+// Implements: SPEC-018, SPEC-033, SPEC-054
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -89,12 +92,20 @@ func validateEnums(l *model.Ledger) error {
 	return nil
 }
 
+// loadYAML は台帳を厳格に復号する (ADR-0019)。モデルが表現できないキーは
+// 黙って捨てず読み込みエラーにする — description が15件書かれたまま
+// 一度も表示されなかったのは、未知キーが無言で捨てられていたため。
 func loadYAML(path string, out any) error {
 	data, err := os.ReadFile(path) // #nosec G304
 	if err != nil {
 		return fmt.Errorf("load %s: %w", path, err)
 	}
-	if err := yaml.Unmarshal(data, out); err != nil {
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(out); err != nil {
+		if errors.Is(err, io.EOF) {
+			return nil // 空ファイルは空の台帳として扱う
+		}
 		return fmt.Errorf("parse %s: %w", path, err)
 	}
 	return nil
