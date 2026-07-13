@@ -125,6 +125,18 @@ requirements:
     status: deferred
     phase: 2
 
+  - id: REQ-F-012
+    title: Ledger prose is recorded and reachable
+    description: >
+      Record the irreducible rationale behind a ledger entry — the "why", in the
+      author's words — and make it reachable from every surface. Short prose lives
+      inline as description; long-form prose lives in documents the ledger points
+      at and can be read in place, not merely confirmed to exist. The loader
+      rejects any key it cannot represent, so prose can never again be authored
+      into a void.
+    status: active
+    phase: 1
+
   - id: REQ-F-011
     title: AST-quality test scanning for non-Go languages
     description: >

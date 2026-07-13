@@ -1,6 +1,6 @@
 package main
 
-// Implements: DES-007
+// Implements: DES-007, SPEC-056
 
 import (
 	"flag"
@@ -11,6 +11,7 @@ import (
 
 	"github.com/mafron/tdm/internal/ledger"
 	"github.com/mafron/tdm/internal/model"
+	"github.com/mafron/tdm/internal/refs"
 	"github.com/mafron/tdm/internal/scanner"
 )
 
@@ -52,9 +53,18 @@ func cmdReq(args []string, out, errOut io.Writer) int {
 	}
 
 	testedSet := map[string]bool{}
+	linksBySpec := map[string][]model.TestLink{}
 	for _, link := range links {
 		for _, id := range link.SpecIDs {
 			testedSet[id] = true
+			linksBySpec[id] = append(linksBySpec[id], link)
+		}
+	}
+
+	// 位置引数が要求 ID そのものなら詳細を出す。tdm spec / tdm des と対の表示 (SPEC-056)。
+	for _, r := range l.Requirements {
+		if r.ID == query {
+			return reqDetail(out, refs.NewResolver(rootDir), r, specsByReq[r.ID], linksBySpec)
 		}
 	}
 

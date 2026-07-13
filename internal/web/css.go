@@ -93,4 +93,19 @@ button:hover { opacity: 0.9; }
 
 ul { margin-left: 1.5rem; }
 li { margin: 0.25rem 0; }
+
+/* 台帳の散文と、参照先ドキュメントの節 (ADR-0019) */
+.prose { margin: 1rem 0; padding: 0.75rem 1rem; border-left: 3px solid var(--blue); background: var(--card-bg); line-height: 1.6; }
+.refsec { margin: 1rem 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.refsec h3 { margin: 0; padding: 0.5rem 0.75rem; background: var(--card-bg); border-bottom: 1px solid var(--border); font-size: 0.9rem; font-weight: 500; }
+.refsec pre { margin: 0; padding: 0.75rem; overflow-x: auto; white-space: pre-wrap; }
+.reftext-missing { margin: 0; padding: 0.75rem; color: var(--red); font-style: italic; }
+
+/* 原文ビューア (SPEC-058) */
+table.source { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+table.source td { border: none; padding: 0 0.5rem; vertical-align: top; }
+table.source pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.src-n { width: 1%; text-align: right; color: var(--muted); user-select: none; }
+.src-linked { background: #fff3cd; }
+.src-heading { font-weight: 600; }
 `

@@ -1,22 +1,24 @@
 // Package model は台帳エンティティと検査結果の型を定義する。
 package model
 
-// Implements: SPEC-033, SPEC-035
+// Implements: SPEC-033, SPEC-035, SPEC-053
 
 // Requirement は要求台帳の1エントリ。
 type Requirement struct {
-	ID         string   `yaml:"id"          json:"id"`
-	Title      string   `yaml:"title"       json:"title"`
-	Phase      int      `yaml:"phase"       json:"phase"`
-	Status     string   `yaml:"status"      json:"status"`
-	Source     RefList  `yaml:"source"      json:"source"`
-	ReviewRefs []string `yaml:"review_refs" json:"review_refs"`
+	ID          string   `yaml:"id"          json:"id"`
+	Title       string   `yaml:"title"       json:"title"`
+	Description string   `yaml:"description" json:"description,omitempty"`
+	Phase       int      `yaml:"phase"       json:"phase"`
+	Status      string   `yaml:"status"      json:"status"`
+	Source      RefList  `yaml:"source"      json:"source"`
+	ReviewRefs  []string `yaml:"review_refs" json:"review_refs"`
 }
 
 // Spec は仕様台帳の1エントリ。
 type Spec struct {
 	ID              string   `yaml:"id"               json:"id"`
 	Title           string   `yaml:"title"            json:"title"`
+	Description     string   `yaml:"description"      json:"description,omitempty"`
 	Requirements    []string `yaml:"requirements"     json:"requirements"`
 	DesignRef       RefList  `yaml:"design_ref"       json:"design_ref"`
 	Verify          string   `yaml:"verify"           json:"verify"`
@@ -26,12 +28,13 @@ type Spec struct {
 
 // Design は設計台帳の1エントリ。SPEC を実装単位に分解する。
 type Design struct {
-	ID        string  `yaml:"id"         json:"id"`
-	Title     string  `yaml:"title"      json:"title"`
-	Spec      string  `yaml:"spec"       json:"spec"`
-	DesignRef RefList `yaml:"design_ref" json:"design_ref,omitempty"`
-	Verify    string  `yaml:"verify"     json:"verify"`
-	Status    string  `yaml:"status"     json:"status"`
+	ID          string  `yaml:"id"          json:"id"`
+	Title       string  `yaml:"title"       json:"title"`
+	Description string  `yaml:"description" json:"description,omitempty"`
+	Spec        string  `yaml:"spec"        json:"spec"`
+	DesignRef   RefList `yaml:"design_ref"  json:"design_ref,omitempty"`
+	Verify      string  `yaml:"verify"      json:"verify"`
+	Status      string  `yaml:"status"      json:"status"`
 }
 
 // ReviewItem はレビュー指摘台帳の1エントリ。

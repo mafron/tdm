@@ -10,6 +10,7 @@ import (
 
 	"github.com/mafron/tdm/internal/ledger"
 	"github.com/mafron/tdm/internal/model"
+	"github.com/mafron/tdm/internal/refs"
 	"github.com/mafron/tdm/internal/scanner"
 )
 
@@ -89,13 +90,8 @@ func cmdDes(args []string, out, errOut io.Writer) int {
 	_, _ = fmt.Fprintf(out, "Verify:   %s\n", des.Verify)
 	_, _ = fmt.Fprintln(out)
 
-	if len(des.DesignRef) > 0 {
-		_, _ = fmt.Fprintln(out, "Design references:")
-		for _, ref := range des.DesignRef {
-			_, _ = fmt.Fprintf(out, "  %s\n", ref)
-		}
-		_, _ = fmt.Fprintln(out)
-	}
+	writeDescription(out, des.Description)
+	writeRefSections(out, refs.NewResolver(rootDir), "Design references", des.DesignRef)
 
 	if impls := implByID[des.ID]; len(impls) > 0 {
 		_, _ = fmt.Fprintln(out, "Implementing files:")

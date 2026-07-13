@@ -1,0 +1,24 @@
+id: ledger-prose
+branch: feature/ledger-prose
+status: completed
+specs: [SPEC-053, SPEC-054, SPEC-055, SPEC-056, SPEC-057, SPEC-058]
+designs: []
+adrs: [ADR-0019]
+tasks:
+  - {id: T-1, title: Add description to the ledger models, status: done}
+  - {id: T-2, title: Make the ledger decoder strict, status: done}
+  - {id: T-3, title: Extract prose sections from path#heading refs, status: done}
+  - {id: T-4, title: "Render prose in the CLI: req detail, spec, des", status: done}
+  - {id: T-5, title: Render prose in the web detail views, status: done}
+  - {id: T-6, title: Add the membership-restricted source viewer, status: done}
+  - {id: T-7, title: Update the CLI reference and ledger docs, status: done}
+notes: |
+  requirements.yaml carried a description on all 15 entries and the model had
+  no field for it, so yaml.v3 dropped every one at load time. The prose reached
+  no surface — not the CLI, not the dashboard, not tdm json. Fixing the field
+  alone would leave the class of bug intact, so the loader is now strict
+  (ADR-0019): a key the model cannot hold is an error, not a silent drop.
+
+  The source viewer resolves an entry ID to a path and never accepts a path as
+  input. A file inside the repository that TDM did not link is as unreachable
+  as one outside it — membership, not containment.

@@ -1,6 +1,6 @@
 package web
 
-// Implements: DES-014
+// Implements: DES-014, SPEC-057
 
 const allTemplates = `
 {{define "head"}}
@@ -91,13 +91,73 @@ const allTemplates = `
   <tbody>
   {{range .}}
   <tr>
-    <td>{{.Req.ID}}</td>
+    <td><a href="/req?id={{.Req.ID}}">{{.Req.ID}}</a></td>
     <td>{{.Req.Phase}}</td>
     <td>{{.Req.Title}}</td>
     <td><span class="badge badge-{{.Req.Status}}">{{.Req.Status}}</span></td>
     <td>{{.SpecCount}}</td>
     <td>{{.ImplCount}}</td>
     <td>{{.TestCount}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{template "foot"}}
+{{end}}
+
+{{define "prose"}}{{if .}}<div class="prose">{{.}}</div>{{end}}{{end}}
+
+{{define "sections"}}
+{{if .}}
+<h2>References</h2>
+{{range .}}
+<section class="refsec">
+  <h3><a href="/source?file={{.File}}">{{.Ref}}</a></h3>
+  {{if .Error}}<p class="reftext-missing">{{.Error}}</p>{{else}}<pre>{{.Body}}</pre>{{end}}
+</section>
+{{end}}
+{{end}}
+{{end}}
+
+{{define "req-detail"}}
+{{template "head" map "Title" .Req.ID}}
+<h1>{{.Req.ID}}: {{.Req.Title}}</h1>
+<dl>
+  <dt>Status</dt><dd><span class="badge badge-{{.Req.Status}}">{{.Req.Status}}</span></dd>
+  <dt>Phase</dt><dd>{{.Req.Phase}}</dd>
+</dl>
+
+{{template "prose" .Req.Description}}
+{{template "sections" .Sections}}
+
+<h2>Specs</h2>
+{{if .Specs}}
+<table>
+  <thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Tested</th></tr></thead>
+  <tbody>
+  {{range .Specs}}
+  <tr>
+    <td><a href="/spec?id={{.Spec.ID}}">{{.Spec.ID}}</a></td>
+    <td>{{.Spec.Title}}</td>
+    <td><span class="badge badge-{{.Spec.Status}}">{{.Spec.Status}}</span></td>
+    <td>{{if .Tested}}&#10003;{{end}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}<p>None — this requirement is uncovered.</p>{{end}}
+{{template "foot"}}
+{{end}}
+
+{{define "source"}}
+{{template "head" map "Title" .File}}
+<h1>{{.File}}</h1>
+<table class="source">
+  <tbody>
+  {{range .Lines}}
+  <tr{{if .Linked}} class="src-linked"{{else if .Heading}} class="src-heading"{{end}}>
+    <td class="src-n">{{.N}}</td>
+    <td class="src-t"><pre>{{.Text}}</pre></td>
   </tr>
   {{end}}
   </tbody>
@@ -134,17 +194,16 @@ const allTemplates = `
   {{if .Spec.ManualProcedure}}<dt>Manual Procedure</dt><dd><pre>{{.Spec.ManualProcedure}}</pre></dd>{{end}}
 </dl>
 
+{{template "prose" .Spec.Description}}
+
 <h2>Requirements</h2>
 {{if .Reqs}}
 <ul>
-{{range .Reqs}}<li><strong>{{.ID}}</strong> — {{.Title}}</li>{{end}}
+{{range .Reqs}}<li><a href="/req?id={{.ID}}"><strong>{{.ID}}</strong></a> — {{.Title}}</li>{{end}}
 </ul>
 {{else}}<p>None linked.</p>{{end}}
 
-{{if .Spec.DesignRef}}
-<h2>Design References</h2>
-<ul>{{range .Spec.DesignRef}}<li>{{.}}</li>{{end}}</ul>
-{{end}}
+{{template "sections" .Sections}}
 
 {{if .Designs}}
 <h2>Designs</h2>
@@ -168,7 +227,7 @@ const allTemplates = `
 <table>
   <thead><tr><th>File</th><th>Function</th></tr></thead>
   <tbody>
-  {{range .Tests}}<tr><td>{{.File}}</td><td>{{.Func}}</td></tr>{{end}}
+  {{range .Tests}}<tr><td><a href="/source?file={{.File}}">{{.File}}</a></td><td>{{.Func}}</td></tr>{{end}}
   </tbody>
 </table>
 {{else}}<p>No test links found.</p>{{end}}
@@ -206,14 +265,12 @@ const allTemplates = `
   <dt>Verify</dt><dd>{{.Design.Verify}}</dd>
 </dl>
 
-{{if .Design.DesignRef}}
-<h2>Design References</h2>
-<ul>{{range .Design.DesignRef}}<li>{{.}}</li>{{end}}</ul>
-{{end}}
+{{template "prose" .Design.Description}}
+{{template "sections" .Sections}}
 
 <h2>Implementing Files</h2>
 {{if .ImplFiles}}
-<ul>{{range .ImplFiles}}<li>{{.}}</li>{{end}}</ul>
+<ul>{{range .ImplFiles}}<li><a href="/source?file={{.}}">{{.}}</a></li>{{end}}</ul>
 {{else}}<p>No implementation links found.</p>{{end}}
 
 <h2>Tests</h2>
@@ -221,7 +278,7 @@ const allTemplates = `
 <table>
   <thead><tr><th>File</th><th>Function</th></tr></thead>
   <tbody>
-  {{range .Tests}}<tr><td>{{.File}}</td><td>{{.Func}}</td></tr>{{end}}
+  {{range .Tests}}<tr><td><a href="/source?file={{.File}}">{{.File}}</a></td><td>{{.Func}}</td></tr>{{end}}
   </tbody>
 </table>
 {{else}}<p>No test links found.</p>{{end}}

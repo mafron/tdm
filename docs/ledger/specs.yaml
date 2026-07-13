@@ -353,6 +353,69 @@ specs:
     verify: test
     status: implemented
 
+  # --- Ledger prose (REQ-F-012, ADR-0019) ---
+
+  - id: SPEC-053
+    title: Ledger entries carry description prose
+    description: >
+      Requirement, Spec, and Design each hold an optional description: the
+      author's rationale for the entry, held next to the entry it explains.
+    requirements: [REQ-F-012]
+    verify: test
+    status: implemented
+
+  - id: SPEC-054
+    title: Strict ledger decoding
+    description: >
+      The ledger decoder rejects any key the model cannot represent. An unknown or
+      misspelled field is a load error naming the file and the key, not a silent
+      drop — which is how 15 requirement descriptions went unseen.
+    requirements: [REQ-F-012]
+    verify: test
+    status: implemented
+
+  - id: SPEC-055
+    title: Prose section extraction from path#heading references
+    description: >
+      Given a path#heading reference, return the prose under that heading up to
+      the next heading of the same or higher level, so source and design_ref
+      targets can be read rather than merely checked to exist.
+    requirements: [REQ-F-012]
+    verify: test
+    status: implemented
+
+  - id: SPEC-056
+    title: CLI renders ledger prose
+    description: >
+      tdm req <ID> shows a requirement's prose, its source sections, and its specs
+      — matching tdm spec <ID> and tdm des <ID>, which also render description and
+      the prose behind each reference.
+    requirements: [REQ-F-012, REQ-F-004]
+    verify: test
+    status: implemented
+
+  - id: SPEC-057
+    title: Web detail views render prose and reference sections
+    description: >
+      The dashboard gains a requirement detail view — requirements were the only
+      ledger entity without one — and the spec and design views render description
+      and the prose under each resolved reference.
+    requirements: [REQ-F-004, REQ-F-012]
+    verify: test
+    status: implemented
+
+  - id: SPEC-058
+    title: Source viewer restricted to ledger-or-scanner paths
+    description: >
+      A file is viewable only if TDM already derived it: a ledger source or
+      design_ref target, or a file the scanner linked via Verifies/Implements.
+      The query string is a key into that set, never a path — so traversal has
+      nothing to traverse with, and an unlinked file inside the repository is as
+      unreachable as one outside it. Displayed paths are repository-relative.
+    requirements: [REQ-F-004]
+    verify: test
+    status: implemented
+
   # --- Release pipeline (REQ-N-001) ---
 
   - id: SPEC-052

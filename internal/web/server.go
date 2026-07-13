@@ -1,7 +1,7 @@
 // Package web はダッシュボードの HTTP サーバを担う。
 package web
 
-// Implements: DES-012, SPEC-026, SPEC-032
+// Implements: DES-012, SPEC-026, SPEC-032, SPEC-058
 
 import (
 	"encoding/json"
@@ -53,6 +53,12 @@ type projectData struct {
 	DesignMap  map[string]model.Design
 	// DesignsBySpec は親 SPEC ID ごとの DES 一覧。
 	DesignsBySpec map[string][]model.Design
+	// Viewable は /source が開いてよいファイルの、リポジトリ相対パスから
+	// ディスク上の絶対パスへの対応 (SPEC-058)。スキャナが Verifies/Implements で
+	// 紐づけたファイルと、台帳の source / design_ref が指すファイルだけが要素になる。
+	// クエリ文字列は鍵として引かれるだけで、読む先は常にこの表の値 — traversal を
+	// 濾すのではなく、辿れる先を TDM 自身が導いた集合に閉じる (ADR-0019)。
+	Viewable map[string]string
 }
 
 // templateFuncs はテンプレートから呼ぶヘルパー群。NewServer のクロージャに
@@ -147,6 +153,7 @@ func NewServer(root string, cfg config.Config) (*Server, error) {
 	s.mux.HandleFunc("/matrix", s.handleMatrix)
 	s.mux.HandleFunc("/work", s.handleWork)
 	s.mux.HandleFunc("/impact", s.handleImpact)
+	s.mux.HandleFunc("/source", s.handleSource)
 	s.mux.HandleFunc("/metrics", s.handleMetrics)
 	s.mux.HandleFunc("/metrics/chart.svg", s.handleMetricsChart)
 	s.mux.HandleFunc("/adr/graph.svg", s.handleADRGraph)
@@ -199,6 +206,33 @@ func (s *Server) loadDataUncached() (*projectData, error) {
 
 	prog, _ := progress.LoadFromWorkDir(filepath.Join(s.root, s.cfg.WorkDir))
 
+	// スキャナは絶対パスを返す。ダッシュボードに出るのは運用者のホームディレクトリ
+	// ではなくリポジトリ相対パスであるべきで、/source の membership 判定もこの
+	// 表記を鍵にする (SPEC-058)。
+	for i := range links {
+		links[i].File = s.relPath(links[i].File)
+	}
+	for i := range implLinks {
+		implLinks[i].File = s.relPath(implLinks[i].File)
+	}
+
+	viewable := map[string]string{}
+	for _, link := range links {
+		addViewable(viewable, s.root, link.File)
+	}
+	for _, link := range implLinks {
+		addViewable(viewable, s.root, link.File)
+	}
+	for _, r := range l.Requirements {
+		addRefTargets(viewable, s.root, r.Source)
+	}
+	for _, sp := range l.Specs {
+		addRefTargets(viewable, s.root, sp.DesignRef)
+	}
+	for _, d := range l.Designs {
+		addRefTargets(viewable, s.root, d.DesignRef)
+	}
+
 	testedSet := map[string]bool{}
 	for _, link := range links {
 		for _, id := range link.SpecIDs {
@@ -237,6 +271,7 @@ func (s *Server) loadDataUncached() (*projectData, error) {
 	}
 
 	return &projectData{
+		Viewable:      viewable,
 		Ledger:        l,
 		Links:         links,
 		ImplLinks:     implLinks,
