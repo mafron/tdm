@@ -8,7 +8,8 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 GREMLINS ?= github.com/go-gremlins/gremlins/cmd/gremlins@v0.5.0
 MUTATION_PKGS ?= ./internal/checker ./internal/worklint ./internal/commitlint ./internal/work ./internal/coverage \
 	./internal/refs ./internal/model ./internal/ledger ./internal/impact ./internal/config ./internal/mutation \
-	./internal/adr ./internal/adrlint ./internal/doclint ./internal/progress ./internal/scanner ./internal/snapshot
+	./internal/adr ./internal/adrlint ./internal/doclint ./internal/progress ./internal/scanner ./internal/snapshot \
+	./cmd/tdm
 
 build:
 	go build -ldflags '-X main.version=$(VERSION)' -o bin/tdm ./cmd/tdm
