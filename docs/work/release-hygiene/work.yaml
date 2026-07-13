@@ -1,0 +1,13 @@
+id: release-hygiene
+branch: chore/release-hygiene
+status: in-progress
+specs: []
+designs: []
+adrs: []
+tasks:
+  - {id: T-1, title: Remove stale internal documents, status: todo}
+  - {id: T-2, title: Remove unrelated agent assets and dead hook branches, status: todo}
+notes: |
+  Removes documents that leak local absolute paths and carry facts
+  invalidated by the CI/release work (ADR-0017). Distribution archives
+  are unaffected — goreleaser ships the binary only.
