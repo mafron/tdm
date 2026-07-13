@@ -1,11 +1,11 @@
 id: coverage-ratchet
 branch: chore/coverage-ratchet
-status: planned
+status: in-progress
 specs: []
 designs: []
 adrs: [ADR-0008, ADR-0012]
 tasks:
-  - {id: T-1, title: Cover the matrix command until DES-006 clears 75, status: todo}
+  - {id: T-1, title: Cover the matrix command until DES-006 clears 75, status: done}
   - {id: T-2, title: Cover commitlint until it clears 88, status: todo}
   - {id: T-3, title: "Raise the floors: default 87, cmd/tdm 78, by-design 75", status: todo}
 notes: |
