@@ -1,6 +1,6 @@
 ## Background
 
-Claude Code configuration files were copied from agent-wrapper and need adaptation for TDM. Existing design decisions (extraction, scanner architecture, doc strategy) lack ADR records.
+Claude Code configuration files were copied from the predecessor project and need adaptation for TDM. Existing design decisions (extraction, scanner architecture, doc strategy) lack ADR records.
 
 ## Approach
 

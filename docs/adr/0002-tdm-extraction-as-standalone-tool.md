@@ -14,15 +14,15 @@ Accepted
 
 ## Context
 
-Traceability enforcement logic was originally embedded in the agent-wrapper project. As the tool matured, it became clear that traceability checking is a general-purpose concern applicable to any project, not specific to agent-wrapper's domain.
+Traceability enforcement logic was originally embedded in the predecessor project. As the tool matured, it became clear that traceability checking is a general-purpose concern applicable to any project, not specific to the predecessor project's domain.
 
-Continuing to couple traceability tooling with agent-wrapper would limit adoption, conflate release cycles, and make it harder to dogfood the tool on itself.
+Continuing to couple traceability tooling with the predecessor project would limit adoption, conflate release cycles, and make it harder to dogfood the tool on itself.
 
 ## Alternatives Considered
 
 | Option | Summary | Why not chosen |
 |--------|---------|----------------|
-| Keep embedded in agent-wrapper | Simpler, no extraction effort | Limits reuse; couples release cycles |
+| Keep embedded in the predecessor project | Simpler, no extraction effort | Limits reuse; couples release cycles |
 | Extract as a library | Import as a Go module | CLI UX matters; library alone insufficient for CI and developer workflow |
 | **Extract as standalone CLI** | Single binary, own repo | ← adopted |
 | Build as a platform service | Web API with database | Over-engineering for file-based traceability |
@@ -39,13 +39,13 @@ Extract TDM as a standalone CLI tool with its own repository. Key design choices
 ## Consequences
 
 ### Easier
-- Any project can adopt TDM without importing agent-wrapper
+- Any project can adopt TDM without importing the predecessor project
 - TDM can dogfood itself (manage its own development with TDM)
 - Independent release cycle and versioning
 
 ### Harder / Trade-offs
 - Must maintain two repositories instead of one
-- Agent-wrapper loses integrated traceability (must install TDM separately)
+- The predecessor project loses integrated traceability (must install TDM separately)
 - Template files must be kept in sync with actual TDM behavior
 
 ## Enforcement

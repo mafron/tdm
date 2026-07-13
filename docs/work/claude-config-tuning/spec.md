@@ -2,7 +2,7 @@
 
 ## Scope
 
-Adapt Claude Code configuration files (`.claude/`, `CLAUDE.md`, `docs/adr/template.md`) copied from agent-wrapper to TDM. Write up existing design decisions as ADRs.
+Adapt Claude Code configuration files (`.claude/`, `CLAUDE.md`, `docs/adr/template.md`) copied from the predecessor project to TDM. Write up existing design decisions as ADRs.
 
 ## Specs
 
