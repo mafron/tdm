@@ -181,7 +181,7 @@ tdm lint-commits       Validate commit trailers (--range REV..REV)
 tdm lint-docs          Validate CLI reference docs against commands
 tdm mutation-diff      Diff gremlins report against accepted-mutant baseline
 tdm coverage           Coverage per package (--gate) or per ledger entry (--by-design)
-tdm serve [--port N]   Start web dashboard
+tdm serve [--port N]   Start web dashboard (127.0.0.1; --host to expose)
 tdm json               Dump all data as JSON
 tdm init [--level N]   Initialize TDM in a project
 tdm version            Show version

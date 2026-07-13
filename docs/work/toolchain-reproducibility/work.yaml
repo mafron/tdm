@@ -1,0 +1,31 @@
+id: toolchain-reproducibility
+branch: chore/toolchain-reproducibility
+status: completed
+specs: [SPEC-059]
+designs: []
+adrs: [ADR-0020]
+tasks:
+  - {id: T-1, title: Commit flake.lock so the dev shell is reproducible, status: done}
+  - {id: T-2, title: Move the linter set into .golangci.yml, status: done}
+  - {id: T-3, title: Close the mutation gap in the refs root guard, status: done}
+  - {id: T-4, title: Bind the dashboard to loopback by default, status: done}
+notes: |
+  Three defects that share a shape: a rule that was stated in one place and
+  enforced in another, or not enforced at all.
+
+  flake.lock was gitignored, so flake.nix pinned nothing — a dev shell that
+  cannot be reproduced is not a dev shell.
+
+  The linter set was a flag string duplicated across the Makefile and CI, and
+  the bare `golangci-lint run ./...` that CLAUDE.md documents ran a weaker set
+  than the gate (ADR-0020).
+
+  The refs root guard had a lived mutant: the escape test aimed at
+  /etc/passwd, which the sandbox cannot read, so it passed whether or not the
+  guard fired. The replacement escapes to a readable file outside the root, and
+  fails if the guard is removed — verified by hand against both negations.
+
+  tdm serve listened on every interface while printing "localhost" (SPEC-059).
+  The dashboard has no authentication and reads out the whole ledger, so the
+  default is now loopback and --host is what opens it — with a banner that
+  says so.

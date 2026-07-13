@@ -180,9 +180,6 @@ func TestSection_errors(t *testing.T) {
 	}{
 		{"missing heading", "doc.md#Nope", `heading "Nope" not found`},
 		{"missing file", "gone.md#Context", "file gone.md not found"},
-		// 台帳が root の外を指しても読ませない。Web 層の membership 判定とは別の、
-		// resolver 自身の防壁。
-		{"escaping the root", "../../../etc/passwd", "not found"},
 	}
 
 	for _, tc := range cases {
@@ -195,5 +192,54 @@ func TestSection_errors(t *testing.T) {
 				t.Errorf("error for %q = %v, want it to contain %q", tc.ref, err, tc.want)
 			}
 		})
+	}
+}
+
+// Verifies: SPEC-055
+//
+// 脱出先は「実在して読めるファイル」でなければならない。/etc/passwd を狙うテストは
+// サンドボックスで読めないだけで通ってしまい、ガードを外しても落ちない —
+// 正しい理由で通っていないテストは、ガードを検証していない。
+func TestSection_refusesToEscapeTheRoot(t *testing.T) {
+	outside := t.TempDir()
+	secret := filepath.Join(outside, "secret.md")
+	if err := os.WriteFile(secret, []byte("# Secret\n\nnot yours to read\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	root := t.TempDir()
+	escape, err := filepath.Rel(root, secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(escape, "..") {
+		t.Fatalf("the fixture must actually escape the root, got %q", escape)
+	}
+
+	// ガードが無ければ os.ReadFile はこのファイルを読み切り、本文を返す。
+	// よってこのテストは、ガードの有無を確実に見分ける。
+	body, err := NewResolver(root).Section(escape)
+	if err == nil {
+		t.Fatalf("Section(%q) escaped the root and returned %q", escape, body)
+	}
+	if strings.Contains(body, "not yours to read") {
+		t.Errorf("Section leaked the contents of a file outside the root")
+	}
+}
+
+// Verifies: SPEC-055
+//
+// root そのものへの参照 (path が "") は脱出ではない。resolvePath の
+// full != root の枝を、境界の内側から押さえる。
+func TestSection_rootItselfIsNotAnEscape(t *testing.T) {
+	root := t.TempDir()
+	// ディレクトリなので読み込みには失敗するが、"escapes the repository root"
+	// ではなく "not found" になる — ガードが root 自身を弾いていない証拠。
+	_, err := NewResolver(root).Section("")
+	if err == nil {
+		t.Fatal("want an error for an empty ref")
+	}
+	if strings.Contains(err.Error(), "escapes") {
+		t.Errorf("the root itself must not be treated as an escape, got: %v", err)
 	}
 }

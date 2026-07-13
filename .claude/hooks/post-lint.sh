@@ -10,15 +10,10 @@ case "$file" in
     # 1. フォーマット（gofumpt: gofmt の厳格版）
     gofumpt -w "$file" >/dev/null 2>&1 || true
     # 2. Lint 自動修正 + 残存違反取得（golangci-lint）
-    #    推奨リンター: staticcheck, gosec, errcheck, revive, govet,
-    #                  gofumpt, gci, modernize
+    #    リンター集合は .golangci.yml が単一の出所 (ADR-0020)。
     dir="$(dirname "$file")"
-    golangci-lint run --fix \
-      --enable staticcheck,gosec,errcheck,revive,govet \
-      "$dir" >/dev/null 2>&1 || true
-    diag="$(golangci-lint run \
-      --enable staticcheck,gosec,errcheck,revive,govet \
-      "$dir" 2>&1 | head -20)" || true
+    golangci-lint run --fix "$dir" >/dev/null 2>&1 || true
+    diag="$(golangci-lint run "$dir" 2>&1 | head -20)" || true
     if [ -n "$diag" ]; then
       jq -Rn --arg msg "$diag" '{
         hookSpecificOutput: {

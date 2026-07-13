@@ -59,7 +59,7 @@ tdm lint-commits       Validate commit trailers (--range REV..REV)
 tdm lint-docs          Validate CLI reference docs against commands
 tdm mutation-diff      Diff gremlins report against accepted-mutant baseline
 tdm coverage           Coverage per package (--gate) or per ledger entry (--by-design)
-tdm serve [--port N]   Start web dashboard (default: 8080)
+tdm serve [--port N]   Start web dashboard (127.0.0.1:8080; --host to expose)
 tdm json               Dump all data as JSON
 tdm init [--level N]   Initialize TDM in a project
 tdm version            Show version
@@ -74,6 +74,8 @@ tdm serve --port 8080
 Opens a local web UI with nine views: dashboard, requirements, specs, designs, ADRs (with SVG dependency graph), traceability matrix, work packages, impact analysis, and metrics (with SVG trend chart). All views support `?format=json` for programmatic access.
 
 Requirement, spec, and design detail pages render the entry's `description` and the prose behind each `source` / `design_ref` reference, and link to the source of every test and implementation file. A file is viewable only if TDM already derived it — a ledger reference target, or a file the scanner linked via `Verifies:` / `Implements:` (ADR-0019).
+
+The dashboard binds `127.0.0.1` and has no authentication. `--host 0.0.0.0` exposes it — every requirement, spec, ADR, and linked source file — to anyone who can reach the port.
 
 ## Traceability Chain
 
