@@ -32,7 +32,8 @@ jobs:
         with:
           version: v2.12.2
           install-mode: goinstall
-          args: --enable staticcheck,gosec,errcheck,revive,govet ./...
+          # Linters come from .golangci.yml, not from flags (ADR-0020).
+          args: ./...
 
       - name: Test
         run: make test

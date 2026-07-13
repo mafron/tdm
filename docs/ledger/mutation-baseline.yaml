@@ -29,16 +29,31 @@ accepted:
       override keys are unspecified by map iteration order, so both
       mutations are observationally equivalent.
   - file: internal/refs/refs.go
-    line: 58
+    line: 145
     type: ARITHMETIC_BASE
     reason: >
       scanner.Buffer sizing constants (64*1024 initial capacity and
       1024*1024 max token) on one line — both mutate to ARITHMETIC_BASE at
-      refs.go:58, indistinguishable to the diff (column is not tracked).
+      the same line, indistinguishable to the diff (column is not tracked).
       maxTokenSize is max(maxArg, cap(buf)): shrinking either constant
       leaves an effective limit >= 64KB, and the scanner grows on demand,
       so neither changes behaviour for any line under 64KB (equivalent
-      mutants).
+      mutants). Relocated from refs.go:58 by the Section addition
+      (ADR-0019); the code is unchanged.
+  - file: internal/refs/refs.go
+    line: 74
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      Section's "start < 0" (heading not yet found) vs "<= 0". start is either
+      its -1 sentinel or i+1 for a line index i >= 0, so it is never 0 and the
+      two predicates agree on every reachable value (equivalent mutant,
+      classified 2026-07-13).
+  - file: internal/refs/refs.go
+    line: 84
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      The same "start < 0" sentinel test after the scan loop. 0 is unreachable
+      for the same reason (equivalent mutant).
 
   # --- Wave B (adr, adrlint, scanner), classified 2026-07-13 ---
 
@@ -116,13 +131,13 @@ accepted:
       zero, so it is always >= 1 here and both conditions always hold
       (equivalent mutant).
   - file: internal/web/server.go
-    line: 64
+    line: 70
     type: ARITHMETIC_BASE
     reason: >
       make(map[string]any, len(pairs)/2) — a capacity hint only. Any capacity
       yields the same map contents; Go grows it on demand (equivalent mutant).
   - file: internal/web/server.go
-    line: 165
+    line: 172
     type: CONDITIONALS_BOUNDARY
     reason: >
       Cache freshness time.Since(cacheTime) < CacheTTL vs <=. The two differ
