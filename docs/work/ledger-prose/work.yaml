@@ -1,6 +1,6 @@
 id: ledger-prose
 branch: feature/ledger-prose
-status: in-progress
+status: completed
 specs: [SPEC-053, SPEC-054, SPEC-055, SPEC-056, SPEC-057, SPEC-058]
 designs: []
 adrs: [ADR-0019]
