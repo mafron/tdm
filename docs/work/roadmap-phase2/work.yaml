@@ -1,0 +1,25 @@
+id: roadmap-phase2
+branch: feature/roadmap-phase2
+status: completed
+adrs: [ADR-0015]
+tasks:
+  - {id: T-1, title: Register the remaining Phase 2 requirements, status: done}
+notes: |
+  Ledger-only. Records the two requirement-level gaps left after the v0.1.0
+  release and the mutation expansion, as deferred phase-2 REQs per ADR-0015
+  (no speculative specs; activate at pick-up).
+
+  REQ-N-005 package-manager distribution: REQ-N-004 now produces reproducible
+  tag-driven artifacts, but only as GitHub release archives. A Homebrew tap
+  and a container image are what actually reach teams that do not build from
+  source — the premise the language-agnostic positioning rests on.
+
+  REQ-F-013 contribution scaffolding: no CONTRIBUTING, no issue templates,
+  bus factor 1. Separate from REQ-F-010 (evaluating and adopting the tool);
+  this is about being able to change it.
+
+  Not registered here, deliberately: raising the coverage floors after the
+  Wave D test additions, and lifting the thin by-design entries (DES-006 sits
+  at 70.3% against a floor of 70). Both are ongoing work under the already
+  active REQ-N-003, not new requirements — they need a spec and a work package
+  at pick-up, not a roadmap entry.
