@@ -86,3 +86,46 @@ accepted:
       len(lines) to a variable that already equals it, so the mutation is a
       no-op (equivalent mutant). The CONDITIONALS_NEGATION mutant on the same
       line is real and is killed by TestFindNextFunc_windowIsBounded.
+
+  # --- Wave D (web), classified 2026-07-13 ---
+
+  - file: internal/web/metrics_chart.go
+    line: 58
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      Max-finding comparator > vs >=. Replacing the running maximum on a tie
+      stores the same value, so the result is identical (equivalent mutant).
+  - file: internal/web/metrics_chart.go
+    line: 116
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      n > maxLabels vs >=. The two forms differ only at n == maxLabels, where
+      the guarded branch computes labelStep = (10+10-1)/10 = 1 — exactly the
+      value it would have kept by skipping the branch (equivalent mutant).
+  - file: internal/web/metrics_chart.go
+    line: 125
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      len(label) >= 10 vs > 10. They differ only at length 10, where the
+      guarded slice label[:10] returns the label unchanged (equivalent mutant).
+  - file: internal/web/metrics_chart.go
+    line: 158
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      maxViolations > 0 vs >= 0. maxViolations is forced to 1 when it would be
+      zero, so it is always >= 1 here and both conditions always hold
+      (equivalent mutant).
+  - file: internal/web/server.go
+    line: 64
+    type: ARITHMETIC_BASE
+    reason: >
+      make(map[string]any, len(pairs)/2) — a capacity hint only. Any capacity
+      yields the same map contents; Go grows it on demand (equivalent mutant).
+  - file: internal/web/server.go
+    line: 165
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      Cache freshness time.Since(cacheTime) < CacheTTL vs <=. The two differ
+      only when the elapsed time equals the TTL to the nanosecond, which no
+      test can reliably provoke and which has no observable consequence beyond
+      one extra reload (equivalent mutant).

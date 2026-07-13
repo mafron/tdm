@@ -1,0 +1,43 @@
+id: mutation-wave-d
+branch: feature/mutation-wave-d
+status: completed
+specs: [SPEC-047]
+adrs: [ADR-0014]
+tasks:
+  - {id: T-1, title: Pin the SVG geometry in metrics_chart and graph, status: done}
+  - {id: T-2, title: Pin the dashboard counters and detail views, status: done}
+  - {id: T-3, title: Extract and test the template helpers and cache, status: done}
+  - {id: T-4, title: Baseline the equivalents and add web to MUTATION_PKGS, status: done}
+notes: |
+  Final wave (SPEC-047, ADR-0008/0014). internal/web audited at 21.7% with
+  166 lived mutants — by far the weakest package. The cause was uniform: the
+  tests only asserted that a page or an SVG was produced, never what was in
+  it, so every coordinate expression, counter and predicate behind the render
+  was free to be mutated. Hardening the tests takes it to 97.2% (208 killed,
+  6 lived, and the 2 NOT COVERED gone).
+
+  What the mutants exposed, and the inputs that discriminate:
+  - metrics_chart/graph: the geometry is deterministic, so the tests now
+    assert the actual coordinates. Several faults only show up on carefully
+    chosen sizes: with two points xStep's divisor n-1 is 1, which makes
+    division and multiplication agree, so a three-point case is needed; the
+    ceiling (n + max - 1)/max reads the same for -1 and +1 at n=25, so n=20 is
+    the discriminating case (step 2, eleven labels — not step 3 and eight);
+    likewise the graph's row ceiling is only wrong at exactly perRow ADRs.
+  - handlers: the dashboard counters were never asserted. The fixture gives
+    each a distinct value — and deliberately makes implemented designs (2)
+    differ from unimplemented (3), because with 2 and 2 negating the predicate
+    returns the same count and the mutant survives.
+  - server: the template helpers were closures inside NewServer, reachable
+    only through a rendered page, so their arithmetic was untestable. They are
+    now a package-level templateFuncs() and tested directly. The cache TTL and
+    the JSON encode-error path are pinned too.
+
+  Accepted as equivalent (6): a map capacity hint; a max-finding comparator;
+  three conditions whose two forms agree on every reachable value (labelStep
+  is 1 either way at n == maxLabels; slicing a 10-char label at [:10] is a
+  no-op; maxViolations is forced to >= 1 before it is compared to 0); and a
+  cache-TTL boundary that only differs when the elapsed time equals the TTL
+  exactly.
+
+  With web in, all 19 packages are under mutation testing.
