@@ -166,3 +166,52 @@ requirements:
       tool; this is about being able to change it.
     status: deferred
     phase: 2
+
+  - id: REQ-N-006
+    title: Mutation baseline survives code motion
+    description: >
+      Key the accepted-mutant baseline on something that does not move when
+      unrelated code does. Today it is keyed on file and line (ADR-0014), so
+      inserting a function above an accepted mutant reports it as new: the
+      SPEC-055 work shifted three known-equivalent mutants and produced four
+      false positives with the code unchanged. A baseline that cries wolf on
+      every edit is a baseline that gets rubber-stamped, which is the one
+      failure mode it exists to prevent.
+    status: deferred
+    phase: 2
+
+  - id: REQ-F-014
+    title: Documentation drift check covers flags and prose
+    description: >
+      Extend the CLI reference drift check (ADR-0013) past command names. It
+      compares the command registry to the reference block and nothing else, so
+      a flag can be added without being documented, and prose can contradict the
+      code outright — the README claimed the dashboard had eight views while the
+      server registered nine, and the check passed. Widens REQ-F-009.
+    status: deferred
+    phase: 2
+
+  - id: REQ-F-015
+    title: Work package manifests resist the flow-style comma trap
+    description: >
+      Stop the scaffolded task syntax from turning a comma in a title into a
+      YAML key. `{id: T-1, title: Render prose in the CLI (req, spec), status:
+      todo}` is a flow mapping, so "spec)" parses as a field name and the load
+      fails with a message naming a key nobody wrote. Two of this session's
+      task lists hit it. The template ships to every adopter through `tdm init`,
+      so the trap ships with it — the fix is the scaffolded example, a lint
+      message that names the real cause, or both.
+    status: deferred
+    phase: 2
+
+  - id: REQ-N-007
+    title: Deprecated surfaces are retired on a schedule
+    description: >
+      Give a deprecated flag or config key a stated removal version and remove
+      it there. `tdm check --spec-dir` has called itself a deprecated alias
+      since ADR-0009 and still ships; v0.2.0 carried a breaking change to the
+      ledger loader and would have been the moment to drop it, but nothing
+      connected the two. A deprecation with no scheduled end is a permanent
+      feature wearing a warning label.
+    status: deferred
+    phase: 2

@@ -1,0 +1,31 @@
+id: backlog-registration
+branch: docs/backlog-registration
+status: completed
+specs: []
+designs: []
+adrs: [ADR-0015]
+tasks:
+  - {id: T-1, title: Register the defects found during the v0.2.0 work as deferred REQs, status: done}
+  - {id: T-2, title: Plan the coverage ratchet work package, status: done}
+notes: |
+  Ledger-only. Records what the v0.2.0 work turned up but did not fix, as
+  deferred phase-2 REQs per ADR-0015 — no speculative specs; each activates
+  when it is picked up.
+
+  REQ-N-006 mutation baseline keyed on line numbers: the SPEC-055 work moved
+  three accepted mutants and the diff called four of them new, with the code
+  unchanged. A baseline that cries wolf gets rubber-stamped.
+
+  REQ-F-014 docs drift check sees only command names: the README claimed eight
+  dashboard views against nine registered routes and lint-docs passed.
+
+  REQ-F-015 work.yaml flow-style comma trap: hit twice while writing this
+  session's own task lists, and the trap is scaffolded into every adopter's
+  project by tdm init.
+
+  REQ-N-007 deprecated surfaces never retired: --spec-dir has called itself
+  deprecated since ADR-0009 and rode through v0.2.0's breaking change untouched.
+
+  coverage-ratchet is planned rather than deferred because ADR-0008 already
+  specifies the gate — the floors simply have not been raised since they were
+  set, so the ratchet currently permits the regression it exists to catch.
