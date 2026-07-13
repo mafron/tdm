@@ -145,3 +145,24 @@ requirements:
       gap between Go and the other supported languages.
     status: deferred
     phase: 2
+
+  - id: REQ-N-005
+    title: Package-manager distribution
+    description: >
+      Reach users through the channels they already install from — a Homebrew
+      tap and a container image — rather than only GitHub release archives.
+      REQ-N-004 delivers reproducible artifacts; this carries them the last
+      mile to teams that do not build from source, which is what the
+      language-agnostic positioning rests on.
+    status: deferred
+    phase: 2
+
+  - id: REQ-F-012
+    title: Contribution scaffolding
+    description: >
+      Provide a contribution path — CONTRIBUTING guidance and issue templates
+      — so the project is not dependent on a single maintainer's context.
+      Distinct from REQ-F-010, which is about evaluating and adopting the
+      tool; this is about being able to change it.
+    status: deferred
+    phase: 2
