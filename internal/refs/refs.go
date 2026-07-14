@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/mafron/tdm/internal/pathutil"
 )
 
 var headingPattern = regexp.MustCompile(`^#{1,4}[ \t]+(.+?)[ \t]*$`)
@@ -88,13 +90,14 @@ func (r *Resolver) Section(ref string) (string, error) {
 }
 
 // resolvePath は root 相対の参照を絶対パスにし、root の外を指す参照を拒む。
+// 封じ込め判定は pathutil.Contained に集約する (ADR-0021)。
 func (r *Resolver) resolvePath(path string) (string, error) {
 	root, err := filepath.Abs(r.root)
 	if err != nil {
 		return "", err
 	}
-	full := filepath.Join(root, path)
-	if full != root && !strings.HasPrefix(full, root+string(filepath.Separator)) {
+	full, ok := pathutil.Contained(root, path)
+	if !ok {
 		return "", fmt.Errorf("ref %s escapes the repository root", path)
 	}
 	return full, nil

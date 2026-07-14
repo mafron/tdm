@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/mafron/tdm/internal/model"
+	"github.com/mafron/tdm/internal/pathutil"
 )
 
 // relPath はスキャナが返す絶対パスをリポジトリ相対に直す。root の外にある
@@ -22,13 +23,19 @@ func (s *Server) relPath(file string) string {
 }
 
 // addViewable はリポジトリ相対パスを、ディスク上の絶対パスへの対応として登録する。
-// 値を先に確定させておくことで、/source が読むパスはクエリ文字列由来ではなく
-// TDM 自身が組み立てたものになる。
+// 集合が「閉じている」のは、その要素が root 配下に収まっているときだけ。よって
+// 値を確定させる前に pathutil.Contained で封じ込めを検証し、root を脱出する参照は
+// そもそも集合へ入れない (ADR-0021)。".." で始まらなくても Join が root の外へ
+// 畳み込む台帳参照 (例 "docs/../../secret") はここで弾かれる。
 func addViewable(set map[string]string, root, rel string) {
-	if rel == "" || strings.HasPrefix(rel, "..") {
+	if rel == "" {
 		return
 	}
-	set[rel] = filepath.Join(root, filepath.FromSlash(rel))
+	full, ok := pathutil.Contained(root, filepath.FromSlash(rel))
+	if !ok {
+		return
+	}
+	set[rel] = full
 }
 
 // addRefTargets は "path#heading" 参照のパス部分を閲覧可能集合に加える。
@@ -52,7 +59,10 @@ type sourceLine struct {
 // file パラメータはパスとして解釈されない。Viewable 集合の鍵として引かれるだけで、
 // 集合の要素でなければ 404 になる。よって "../../etc/passwd" も、リポジトリ内に
 // 実在するが TDM が紐づけていないファイルも、等しく開けない。traversal を濾すのでは
-// なく、辿れる先を TDM 自身が導いた集合に閉じることで防ぐ (ADR-0019)。
+// なく、辿れる先を TDM 自身が導いた集合に閉じることで防ぐ (ADR-0019)。ただし集合が
+// 閉じているのは、addViewable が要素を root 配下へ封じ込めたときに限る — 台帳参照は
+// ".." で始まらずとも root を脱出しうるため、集合の値そのものを構築時に検証する
+// (ADR-0021)。
 func (s *Server) handleSource(w http.ResponseWriter, r *http.Request) {
 	d, err := s.loadData()
 	if err != nil {
