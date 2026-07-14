@@ -111,6 +111,8 @@ func TestFoo(t *testing.T) {}
 	return dir
 }
 
+// runInDir は os.Chdir でプロセス全体の作業ディレクトリを移すため、これを呼ぶ
+// テストは t.Parallel() を使ってはならない (並列だと互いの cwd を奪い合う)。
 func runInDir(t *testing.T, dir string, args []string) (string, string, int) {
 	t.Helper()
 	orig, _ := os.Getwd()
@@ -710,6 +712,78 @@ func TestImpact(t *testing.T) {
 	}
 }
 
+// Verifies: DES-003
+func TestImpact_badFlag(t *testing.T) {
+	dir := setupProject(t)
+	_, _, code := runInDir(t, dir, []string{"impact", "-nope"})
+	if code != exitError {
+		t.Fatalf("want exit %d for unknown flag, got %d", exitError, code)
+	}
+}
+
+// Verifies: DES-003
+func TestImpact_missingFileArg(t *testing.T) {
+	dir := setupProject(t)
+	_, errOut, code := runInDir(t, dir, []string{"impact"})
+	if code != exitError {
+		t.Fatalf("want exit %d without a file arg, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "file path required") {
+		t.Errorf("want file-required error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-003
+func TestImpact_badConfig(t *testing.T) {
+	dir := setupProject(t)
+	writeBadConfig(t, dir)
+	_, errOut, code := runInDir(t, dir, []string{"impact", "internal/foo_test.go"})
+	if code != exitError {
+		t.Fatalf("want exit %d for malformed .tdm.yaml, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm impact:") {
+		t.Errorf("want impact config error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-003
+func TestImpact_badLedger(t *testing.T) {
+	dir := setupProject(t)
+	writeBadLedger(t, dir)
+	_, errOut, code := runInDir(t, dir, []string{"impact", "internal/foo_test.go"})
+	if code != exitError {
+		t.Fatalf("want exit %d for malformed ledger, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm impact:") {
+		t.Errorf("want impact ledger error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-003
+func TestImpact_badTestScan(t *testing.T) {
+	dir := setupProject(t)
+	writeBadTestGo(t, dir)
+	_, errOut, code := runInDir(t, dir, []string{"impact", "internal/foo_test.go"})
+	if code != exitError {
+		t.Fatalf("want exit %d for unparseable test file, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm impact:") {
+		t.Errorf("want impact scan error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-003
+func TestImpact_noSpecsAffected(t *testing.T) {
+	dir := setupProject(t)
+	out, _, code := runInDir(t, dir, []string{"impact", "README.md"})
+	if code != 0 {
+		t.Fatalf("want exit 0 for an unlinked file, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "No specs affected") {
+		t.Errorf("want no-specs-affected message, got: %s", out)
+	}
+}
+
 // Verifies: DES-009
 func TestSnapshot(t *testing.T) {
 	dir := setupProject(t)
@@ -732,6 +806,68 @@ func TestSnapshot(t *testing.T) {
 	}
 	if !strings.Contains(string(data), `"design_count":1`) {
 		t.Errorf("want design_count in JSONL, got: %s", data)
+	}
+}
+
+// Verifies: DES-009
+func TestSnapshot_badFlag(t *testing.T) {
+	dir := setupProject(t)
+	_, _, code := runInDir(t, dir, []string{"snapshot", "-nope"})
+	if code != exitError {
+		t.Fatalf("want exit %d for unknown flag, got %d", exitError, code)
+	}
+}
+
+// Verifies: DES-009
+func TestSnapshot_badConfig(t *testing.T) {
+	dir := setupProject(t)
+	writeBadConfig(t, dir)
+	_, errOut, code := runInDir(t, dir, []string{"snapshot"})
+	if code != exitError {
+		t.Fatalf("want exit %d for malformed .tdm.yaml, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm snapshot:") {
+		t.Errorf("want snapshot config error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-009
+func TestSnapshot_badLedger(t *testing.T) {
+	dir := setupProject(t)
+	writeBadLedger(t, dir)
+	_, errOut, code := runInDir(t, dir, []string{"snapshot"})
+	if code != exitError {
+		t.Fatalf("want exit %d for malformed ledger, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm snapshot:") {
+		t.Errorf("want snapshot ledger error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-009
+func TestSnapshot_badTestScan(t *testing.T) {
+	dir := setupProject(t)
+	writeBadTestGo(t, dir)
+	_, errOut, code := runInDir(t, dir, []string{"snapshot"})
+	if code != exitError {
+		t.Fatalf("want exit %d for unparseable test file, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm snapshot:") {
+		t.Errorf("want snapshot scan error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-009
+func TestSnapshot_unwritablePath(t *testing.T) {
+	// A --file whose parent directory does not exist makes snapshot.Append fail.
+	dir := setupProject(t)
+	bad := filepath.Join(dir, "no", "such", "dir", "metrics.jsonl")
+	_, errOut, code := runInDir(t, dir, []string{"snapshot", "--file", bad})
+	if code != exitError {
+		t.Fatalf("want exit %d for unwritable output path, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm snapshot:") {
+		t.Errorf("want snapshot write error, got: %s", errOut)
 	}
 }
 
@@ -846,6 +982,50 @@ func TestInit_invalidLevel(t *testing.T) {
 	}
 	if !strings.Contains(errOut, "level must be 0-4") {
 		t.Errorf("want level error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-004
+func TestInit_badFlag(t *testing.T) {
+	dir := t.TempDir()
+	_, _, code := runInDir(t, dir, []string{"init", "-nope"})
+	if code != exitError {
+		t.Fatalf("want exit %d for unknown flag, got %d", exitError, code)
+	}
+}
+
+// Verifies: DES-004
+func TestInit_lowLevelsNextSteps(t *testing.T) {
+	for _, level := range []string{"0", "1"} {
+		dir := t.TempDir()
+		out, _, code := runInDir(t, dir, []string{"init", "-level", level})
+		if code != 0 {
+			t.Fatalf("level %s: want exit 0, got %d: %s", level, code, out)
+		}
+		if !strings.Contains(out, "tdm lint-adr") {
+			t.Errorf("level %s: want lint-adr next step, got: %s", level, out)
+		}
+		// Levels <=1 must not scaffold the ledger.
+		if _, err := os.Stat(filepath.Join(dir, "docs", "ledger", "specs.yaml")); !os.IsNotExist(err) {
+			t.Errorf("level %s must not scaffold the ledger", level)
+		}
+	}
+}
+
+// Verifies: DES-004
+func TestLevelName(t *testing.T) {
+	cases := map[int]string{
+		0: "Foundation",
+		1: "Decisions",
+		2: "Specifications",
+		3: "Work Packages",
+		4: "Full Process",
+		9: "Unknown",
+	}
+	for level, want := range cases {
+		if got := levelName(level); got != want {
+			t.Errorf("levelName(%d) = %q, want %q", level, got, want)
+		}
 	}
 }
 
@@ -1577,5 +1757,297 @@ func TestADR_graphNoEdges(t *testing.T) {
 	}
 	if strings.Contains(out, "-->") {
 		t.Errorf("single ADR without relations must render no edges, got: %s", out)
+	}
+}
+
+// writeBadTestGo drops a *_test.go file that fails to parse, forcing
+// scanner.CollectTestLinks to return an error.
+func writeBadTestGo(t *testing.T, dir string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, "internal", "broken_test.go"),
+		[]byte("package foo\nfunc {\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// writeBadLedger overwrites specs.yaml with malformed YAML so ledger.Load fails.
+func writeBadLedger(t *testing.T, dir string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, "docs", "ledger", "specs.yaml"),
+		[]byte("specs: [oops"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// writeBadConfig overwrites .tdm.yaml with malformed YAML so resolveConfig fails.
+func writeBadConfig(t *testing.T, dir string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, ".tdm.yaml"),
+		[]byte("ledger_dir: [oops"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Verifies: DES-001
+func TestFindRoot_walksToParent(t *testing.T) {
+	// From a subdirectory with no marker, findRoot must climb to the
+	// project root that holds .git.
+	dir := setupProject(t)
+	out, _, code := runInDir(t, filepath.Join(dir, "internal"), []string{"check"})
+	if code != 0 {
+		t.Fatalf("want exit 0 from subdir, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "OK") {
+		t.Errorf("want OK from subdir-resolved root, got: %s", out)
+	}
+}
+
+// Verifies: DES-001
+func TestFindRoot_noMarkerFallsBackToCwd(t *testing.T) {
+	// A bare directory with no .git/.tdm.yaml exercises findRoot's
+	// walk-to-filesystem-root fallback; ledger.Load then fails.
+	dir := t.TempDir()
+	_, errOut, code := runInDir(t, dir, []string{"check"})
+	if code != exitError {
+		t.Fatalf("want exit %d without a ledger, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm check:") {
+		t.Errorf("want check error on stderr, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-001
+func TestCheck_badFlag(t *testing.T) {
+	dir := setupProject(t)
+	_, _, code := runInDir(t, dir, []string{"check", "-nope"})
+	if code != exitError {
+		t.Fatalf("want exit %d for unknown flag, got %d", exitError, code)
+	}
+}
+
+// Verifies: DES-001
+func TestCheck_badConfig(t *testing.T) {
+	dir := setupProject(t)
+	writeBadConfig(t, dir)
+	_, errOut, code := runInDir(t, dir, []string{"check"})
+	if code != exitError {
+		t.Fatalf("want exit %d for malformed .tdm.yaml, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm check:") {
+		t.Errorf("want check config error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-001
+func TestCheck_badLedger(t *testing.T) {
+	dir := setupProject(t)
+	writeBadLedger(t, dir)
+	_, errOut, code := runInDir(t, dir, []string{"check"})
+	if code != exitError {
+		t.Fatalf("want exit %d for malformed ledger, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm check:") {
+		t.Errorf("want check ledger error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-001
+func TestCheck_badTestScan(t *testing.T) {
+	dir := setupProject(t)
+	writeBadTestGo(t, dir)
+	_, errOut, code := runInDir(t, dir, []string{"check"})
+	if code != exitError {
+		t.Fatalf("want exit %d for unparseable test file, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm check:") {
+		t.Errorf("want check scan error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-001
+func TestCheck_missingADRDirStillRuns(t *testing.T) {
+	// loadADRs must swallow a missing ADR directory and let check proceed.
+	dir := setupProject(t)
+	if err := os.RemoveAll(filepath.Join(dir, "docs", "adr")); err != nil {
+		t.Fatal(err)
+	}
+	out, _, code := runInDir(t, dir, []string{"check"})
+	if code != 0 {
+		t.Fatalf("want exit 0 without docs/adr, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "OK") {
+		t.Errorf("want OK without docs/adr, got: %s", out)
+	}
+}
+
+// Verifies: DES-001
+func TestLintADR_badFlag(t *testing.T) {
+	dir := setupProject(t)
+	_, _, code := runInDir(t, dir, []string{"lint-adr", "-nope"})
+	if code != exitError {
+		t.Fatalf("want exit %d for unknown flag, got %d", exitError, code)
+	}
+}
+
+// Verifies: DES-001
+func TestLintADR_badConfig(t *testing.T) {
+	dir := setupProject(t)
+	writeBadConfig(t, dir)
+	_, errOut, code := runInDir(t, dir, []string{"lint-adr"})
+	if code != exitError {
+		t.Fatalf("want exit %d for malformed .tdm.yaml, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm lint-adr:") {
+		t.Errorf("want lint-adr config error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-001
+func TestLintADR_missingDir(t *testing.T) {
+	dir := setupProject(t)
+	if err := os.RemoveAll(filepath.Join(dir, "docs", "adr")); err != nil {
+		t.Fatal(err)
+	}
+	_, errOut, code := runInDir(t, dir, []string{"lint-adr"})
+	if code != exitError {
+		t.Fatalf("want exit %d when ADR dir missing, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm lint-adr:") {
+		t.Errorf("want lint-adr dir error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-001
+func TestLintADR_reportsViolations(t *testing.T) {
+	dir := setupProject(t)
+	// An ADR missing all required sections/frontmatter yields errors.
+	if err := os.WriteFile(filepath.Join(dir, "docs", "adr", "0002-bad.md"),
+		[]byte("# ADR-0002: Bad\n\nno frontmatter, no sections\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, _, code := runInDir(t, dir, []string{"lint-adr"})
+	if code != exitViolations {
+		t.Fatalf("want exit %d for malformed ADR, got %d: %s", exitViolations, code, out)
+	}
+	if !strings.Contains(out, "FAILED") {
+		t.Errorf("want FAILED in lint-adr output, got: %s", out)
+	}
+}
+
+// Verifies: DES-001
+func TestJSON_badFlag(t *testing.T) {
+	dir := setupProject(t)
+	_, _, code := runInDir(t, dir, []string{"json", "-nope"})
+	if code != exitError {
+		t.Fatalf("want exit %d for unknown flag, got %d", exitError, code)
+	}
+}
+
+// Verifies: DES-001
+func TestJSON_badConfig(t *testing.T) {
+	dir := setupProject(t)
+	writeBadConfig(t, dir)
+	_, errOut, code := runInDir(t, dir, []string{"json"})
+	if code != exitError {
+		t.Fatalf("want exit %d for malformed .tdm.yaml, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm json:") {
+		t.Errorf("want json config error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-001
+func TestJSON_badLedger(t *testing.T) {
+	dir := setupProject(t)
+	writeBadLedger(t, dir)
+	_, errOut, code := runInDir(t, dir, []string{"json"})
+	if code != exitError {
+		t.Fatalf("want exit %d for malformed ledger, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm json:") {
+		t.Errorf("want json ledger error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-001
+func TestJSON_badTestScan(t *testing.T) {
+	dir := setupProject(t)
+	writeBadTestGo(t, dir)
+	_, errOut, code := runInDir(t, dir, []string{"json"})
+	if code != exitError {
+		t.Fatalf("want exit %d for unparseable test file, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm json:") {
+		t.Errorf("want json scan error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-001
+func TestDashboard_badConfig(t *testing.T) {
+	dir := setupProject(t)
+	writeBadConfig(t, dir)
+	_, errOut, code := runInDir(t, dir, nil)
+	if code != exitError {
+		t.Fatalf("want exit %d for malformed .tdm.yaml, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm:") {
+		t.Errorf("want dashboard config error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-001
+func TestDashboard_badTestScan(t *testing.T) {
+	dir := setupProject(t)
+	writeBadTestGo(t, dir)
+	_, errOut, code := runInDir(t, dir, nil)
+	if code != exitError {
+		t.Fatalf("want exit %d for unparseable test file, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm:") {
+		t.Errorf("want dashboard scan error, got: %s", errOut)
+	}
+}
+
+// Verifies: DES-001
+func TestDashboard_zeroDenominatorPercentages(t *testing.T) {
+	// No active requirements and no testable specs/designs drives every
+	// pct() call through its divide-by-zero (100%) branch.
+	dir := setupProject(t)
+	if err := os.WriteFile(filepath.Join(dir, "docs", "ledger", "requirements.yaml"), []byte(`
+requirements:
+  - id: REQ-F-001
+    title: Deferred requirement
+    status: deferred
+    phase: 1
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "docs", "ledger", "specs.yaml"), []byte(`
+specs:
+  - id: SPEC-001
+    title: Manual spec
+    verify: manual
+    status: implemented
+    requirements: [REQ-F-001]
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "docs", "ledger", "designs.yaml"), []byte(`
+designs:
+  - id: DES-001
+    title: Manual design
+    spec: SPEC-001
+    verify: manual
+    status: implemented
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	out, errOut, code := runInDir(t, dir, nil)
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s / %s", code, out, errOut)
+	}
+	if !strings.Contains(out, "(100%)") {
+		t.Errorf("want 100%% for zero-denominator coverage, got: %s", out)
 	}
 }
