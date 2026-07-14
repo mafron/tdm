@@ -62,7 +62,6 @@ designs:
 // 位置引数が要求 ID そのものなら、一覧のフィルタではなく詳細を出す。
 // tdm spec <ID> / tdm des <ID> と対の振る舞い。
 func TestCmdReq_detail(t *testing.T) {
-	t.Parallel()
 	out, errOut, code := runInDir(t, setupProseProject(t), []string{"req", "REQ-F-001"})
 	if code != exitOK {
 		t.Fatalf("exit = %d, stderr = %s", code, errOut)
@@ -89,7 +88,6 @@ func TestCmdReq_detail(t *testing.T) {
 //
 // ID に一致しない位置引数は、従来どおり一覧の絞り込みとして働く。
 func TestCmdReq_nonIDArgStillFilters(t *testing.T) {
-	t.Parallel()
 	out, _, code := runInDir(t, setupProseProject(t), []string{"req", "requirement"})
 	if code != exitOK {
 		t.Fatalf("exit = %d", code)
@@ -104,7 +102,6 @@ func TestCmdReq_nonIDArgStillFilters(t *testing.T) {
 
 // Verifies: SPEC-056
 func TestCmdSpecAndDes_renderProse(t *testing.T) {
-	t.Parallel()
 	dir := setupProseProject(t)
 
 	cases := []struct {
