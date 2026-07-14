@@ -225,6 +225,20 @@ specs:
     verify: test
     status: implemented
 
+  - id: SPEC-062
+    title: Matrix mark and untested filter honor tested-via-designs on every surface
+    description: >
+      A verify=test spec decomposed into designs is satisfied once its
+      verify=test designs are all tested — the checker's untested-spec rule and
+      the CLI matrix [++] mark already treat it so. The dashboard matrix and the
+      CLI's `matrix --untested` filter looked only at direct test links, so a
+      spec green in `tdm matrix` and raising no violation rendered red on the
+      dashboard and was listed as untested. All three surfaces now agree; the
+      checker and the CLI mark are the reference.
+    requirements: [REQ-F-007]
+    verify: test
+    status: implemented
+
   # --- Design layer (REQ-F-008) ---
 
   - id: SPEC-033

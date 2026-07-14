@@ -371,6 +371,42 @@ func TestMatrix_HTML(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-062
+//
+// A spec whose only coverage is a tested design must render on the dashboard
+// matrix with the tested class, not untested — matching the checker's
+// untested-spec rule and the CLI's [++] mark.
+func TestMatrix_marksSpecTestedViaDesigns(t *testing.T) {
+	dir, cfg := setupTestProject(t)
+
+	// SPEC-001's only coverage is DES-001 (still tested); drop its direct link.
+	if err := os.WriteFile(filepath.Join(dir, "internal", "foo_test.go"), []byte(`package foo
+// Verifies: DES-001
+func TestFoo(t *testing.T) {}
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	srv, err := NewServer(dir, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest("GET", "/matrix", nil)
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w.Code)
+	}
+	body := w.Body.String()
+	if !strings.Contains(body, `mark-tested" title="SPEC-001`) {
+		t.Errorf("SPEC-001 tested via DES-001 must render with the tested class, got: %s", body)
+	}
+	if strings.Contains(body, `mark-untested" title="SPEC-001`) {
+		t.Error("SPEC-001 tested via its designs must not render as untested")
+	}
+}
+
 // Verifies: DES-013
 func TestWork_HTML(t *testing.T) {
 	srv := newTestServer(t)

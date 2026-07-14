@@ -496,6 +496,67 @@ func TestFoo(t *testing.T) {}
 	}
 }
 
+// Verifies: SPEC-062
+//
+// The --untested filter must honor tested-via-designs exactly as the [++] mark
+// does: a spec decomposed into a tested design is satisfied and must not be
+// listed, while a genuinely untested spec must be.
+func TestMatrix_untestedHonorsDesigns(t *testing.T) {
+	dir := setupProject(t)
+
+	// REQ-F-001 owns SPEC-001 (direct test) and SPEC-020 (tested only via
+	// DES-001), so its whole block is satisfied. REQ-F-002 owns SPEC-099,
+	// which is genuinely untested.
+	_ = os.WriteFile(filepath.Join(dir, "docs", "ledger", "requirements.yaml"), []byte(`
+requirements:
+  - id: REQ-F-001
+    title: Test requirement
+    status: active
+    phase: 1
+  - id: REQ-F-002
+    title: Second requirement
+    status: active
+    phase: 1
+`), 0o600)
+
+	_ = os.WriteFile(filepath.Join(dir, "docs", "ledger", "specs.yaml"), []byte(`
+specs:
+  - id: SPEC-001
+    title: Test spec
+    verify: test
+    status: implemented
+    requirements: [REQ-F-001]
+  - id: SPEC-020
+    title: CLI dispatch
+    verify: test
+    status: implemented
+    requirements: [REQ-F-001]
+  - id: SPEC-099
+    title: Genuinely untested spec
+    verify: test
+    status: implemented
+    requirements: [REQ-F-002]
+`), 0o600)
+
+	// SPEC-020 keeps DES-001 (tested) but loses its direct test link.
+	_ = os.WriteFile(filepath.Join(dir, "internal", "foo_test.go"), []byte(`package foo
+// Verifies: SPEC-001
+// Verifies: DES-001
+func TestFoo(t *testing.T) {}
+`), 0o600)
+
+	out, _, code := runInDir(t, dir, []string{"matrix", "--untested"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if strings.Contains(out, "SPEC-020") {
+		t.Errorf("SPEC-020 is tested via its designs and must not be listed as untested, got: %s", out)
+	}
+	if !strings.Contains(out, "SPEC-099") {
+		t.Errorf("genuinely untested SPEC-099 must appear under --untested, got: %s", out)
+	}
+}
+
 // Verifies: DES-001
 func TestDashboard(t *testing.T) {
 	dir := setupProject(t)
