@@ -1,0 +1,15 @@
+id: ci-gate-enforcement
+branch: chore/ci-gate-enforcement
+status: completed
+specs: []
+designs: []
+adrs: [ADR-0008, ADR-0017, ADR-0020]
+tasks:
+  - {id: T-1, title: Make make-ci the single gate source of truth and run it in CI and release, status: done}
+  - {id: T-2, title: Populate empty enforces on ADR-0017 and ADR-0019 and fix the CLAUDE.md test command, status: done}
+notes: |
+  Operating existing gates, not adding capability, so no new SPEC. TDM
+  defined gofumpt, check --strict, lint-work/commits/docs and the release
+  gates but CI/release/Makefile did not run them; ADR-0017/0020 claimed
+  automation that ran nowhere. All were verified green on origin/main
+  before being enforced.

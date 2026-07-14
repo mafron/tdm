@@ -1,4 +1,4 @@
-.PHONY: build test lint fmt check ci coverage-gate lint-adr mutation
+.PHONY: build test lint fmt fmt-check check check-strict ci coverage-gate lint-adr lint-work lint-commits lint-docs mutation
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
@@ -23,13 +23,28 @@ lint:
 fmt:
 	gofumpt -w .
 
+fmt-check:
+	gofumpt -l . | tee /dev/stderr | (! read)
+
 check:
 	go run ./cmd/tdm check
+
+check-strict:
+	go run ./cmd/tdm check --strict
 
 lint-adr:
 	go run ./cmd/tdm lint-adr
 
-ci: lint test coverage-gate
+lint-work:
+	go run ./cmd/tdm lint-work
+
+lint-commits:
+	go run ./cmd/tdm lint-commits --range origin/main..HEAD
+
+lint-docs:
+	go run ./cmd/tdm lint-docs
+
+ci: fmt-check lint test coverage-gate check-strict lint-adr lint-work lint-commits lint-docs
 
 coverage-gate:
 	go run ./cmd/tdm coverage --profile coverage.out --gate

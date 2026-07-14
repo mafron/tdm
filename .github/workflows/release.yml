@@ -20,8 +20,25 @@ jobs:
         with:
           go-version: "1.26.x"
 
-      - name: Traceability check
-        run: go run ./cmd/tdm check
+      - name: Lint
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.12.2
+          install-mode: goinstall
+          # Linters come from .golangci.yml, not from flags (ADR-0020).
+          args: ./...
+
+      - name: Gates
+        run: make ci
+
+      - name: golangci-lint config verify (ADR-0020)
+        run: golangci-lint config verify
+
+      - name: goreleaser config check (ADR-0017)
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: check
 
       - uses: goreleaser/goreleaser-action@v6
         with:
