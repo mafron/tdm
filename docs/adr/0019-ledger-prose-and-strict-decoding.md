@@ -1,10 +1,10 @@
 ---
-last-validated: 2026-07-13
+last-validated: 2026-07-14
 phase: current
 depends-on: ADR-0001
 supersedes:
 see-also: ADR-0004, ADR-0007
-enforces:
+enforces: SPEC-053, SPEC-054, SPEC-055, SPEC-056, SPEC-057, SPEC-058
 ---
 
 # ADR-0019: Ledger Prose and Strict Decoding

@@ -96,3 +96,65 @@ func TestLint_invalidPattern(t *testing.T) {
 		t.Fatal("Lint accepted an invalid pattern")
 	}
 }
+
+// Verifies: SPEC-042
+func TestViolation_String(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		v    Violation
+		want string
+	}{
+		{
+			name: "full sha is shortened",
+			v:    Violation{Rule: RuleTrailer, Hash: "0123456789abcdef0123456789abcdef01234567", Detail: "no trailer"},
+			want: "commit-trailer: 0123456: no trailer",
+		},
+		{
+			name: "short hash is kept",
+			v:    Violation{Rule: RuleTask, Hash: "abc1234", Detail: `task "T-99" is not defined in work package "my-work"`},
+			want: `commit-task: abc1234: task "T-99" is not defined in work package "my-work"`,
+		},
+		{
+			name: "empty hash",
+			v:    Violation{Rule: RuleTrailer, Hash: "", Detail: "detail"},
+			want: "commit-trailer: : detail",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := tt.v.String(); got != tt.want {
+				t.Errorf("String() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// Verifies: SPEC-042
+func TestShortHash(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{name: "empty", in: "", want: ""},
+		{name: "shorter than 7", in: "abc", want: "abc"},
+		{name: "exactly 7 is not truncated", in: "abc1234", want: "abc1234"},
+		{name: "8 is truncated", in: "abc12345", want: "abc1234"},
+		{
+			name: "40-char sha is truncated",
+			in:   "0123456789abcdef0123456789abcdef01234567",
+			want: "0123456",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := shortHash(tt.in); got != tt.want {
+				t.Errorf("shortHash(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}

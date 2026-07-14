@@ -1,10 +1,10 @@
 ---
-last-validated: 2026-07-12
+last-validated: 2026-07-14
 phase: current
 depends-on: ADR-0002
 supersedes:
 see-also: ADR-0004
-enforces:
+enforces: SPEC-052
 ---
 
 # ADR-0017: Release and Distribution Policy

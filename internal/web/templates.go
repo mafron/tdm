@@ -318,6 +318,7 @@ const allTemplates = `
   <span class="mark-untested">&#9632; Untested</span>
 </div>
 {{$tested := .TestedSet}}
+{{$designs := .DesignsBySpec}}
 {{range .Rows}}
 <div class="matrix-req">
   <h3>{{.Req.ID}} (phase {{.Req.Phase}})</h3>
@@ -325,7 +326,7 @@ const allTemplates = `
   {{if .Specs}}
   <div class="matrix-specs">
   {{range .Specs}}
-    <span class="matrix-cell mark-{{matrixMark . $tested}}" title="{{.ID}}: {{.Title}}">{{.ID}}</span>
+    <span class="matrix-cell mark-{{matrixMark . $tested $designs}}" title="{{.ID}}: {{.Title}}">{{.ID}}</span>
   {{end}}
   </div>
   {{else}}

@@ -1,6 +1,8 @@
 package coverage
 
-// Implements: SPEC-048
+// Implements: SPEC-048, SPEC-060
+
+import "sort"
 
 // IDGateResult は台帳エントリ1件のゲート判定結果。
 type IDGateResult struct {
@@ -28,4 +30,27 @@ func GateByID(ids []IDCoverage, def float64, overrides map[string]float64) ([]ID
 		results = append(results, IDGateResult{IDCoverage: c, Floor: floor, Pass: pass})
 	}
 	return results, ok
+}
+
+// UnmatchedFloorsByID は overrides のうち ids のどのエントリにも一致しない
+// キーを昇順で返す。by-design floor は完全一致のみ (パッケージ floor と違い
+// サフィックス照合はしない) なので、キーはエントリ ID と等しいときだけ一致する。
+// 一致しないキーはカバレッジを出さない台帳エントリに対する floor であり、
+// GateByID はそれを黙って無視してしまう — ゲートはこれを失敗として扱う。
+func UnmatchedFloorsByID(ids []IDCoverage, overrides map[string]float64) []string {
+	var unmatched []string
+	for key := range overrides {
+		matched := false
+		for _, c := range ids {
+			if c.ID == key {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			unmatched = append(unmatched, key)
+		}
+	}
+	sort.Strings(unmatched)
+	return unmatched
 }

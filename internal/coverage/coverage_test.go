@@ -132,6 +132,42 @@ func TestGate(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-060
+func TestUnmatchedFloors(t *testing.T) {
+	pkgs := []PackageCoverage{
+		{Package: "example.com/mod/cmd/tdm", Statements: 100, Covered: 90},
+		{Package: "example.com/mod/internal/checker", Statements: 100, Covered: 90},
+	}
+
+	// A floor keyed to a package absent from the profile is orphaned: the
+	// ratchet would silently ignore it. It must be reported.
+	got := UnmatchedFloors(pkgs, map[string]float64{
+		"cmd/tdm":          78,
+		"internal/gone":    90, // no package matches this
+		"internal/missing": 80, // nor this
+	})
+	want := []string{"internal/gone", "internal/missing"}
+	if len(got) != len(want) {
+		t.Fatalf("UnmatchedFloors = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("UnmatchedFloors = %v, want %v (sorted)", got, want)
+		}
+	}
+
+	// Every override key matches a package: nothing is orphaned, so a valid
+	// config must not produce a false failure.
+	if got := UnmatchedFloors(pkgs, map[string]float64{"cmd/tdm": 78, "checker": 80}); len(got) != 0 {
+		t.Errorf("all keys matched, want no unmatched floors, got %v", got)
+	}
+
+	// The default floor is not an override key and can never be orphaned.
+	if got := UnmatchedFloors(pkgs, nil); len(got) != 0 {
+		t.Errorf("nil overrides, want no unmatched floors, got %v", got)
+	}
+}
+
 // Verifies: SPEC-037
 func TestParseProfile_realFormat(t *testing.T) {
 	// A line copied from a real go test -coverprofile output.

@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/mafron/tdm/internal/adr"
 	"github.com/mafron/tdm/internal/adrlint"
 	"github.com/mafron/tdm/internal/checker"
 	"github.com/mafron/tdm/internal/config"
@@ -186,22 +185,12 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 		_, _ = fmt.Fprintf(errOut, "tdm check: %v\n", err)
 		return exitError
 	}
-	adrs, err := loadADRs(rootDir, cfg)
+	opts, err := checker.BuildOptions(rootDir, cfg, *strict, links, implLinks, sourceFiles)
 	if err != nil {
 		_, _ = fmt.Fprintf(errOut, "tdm check: %v\n", err)
 		return exitError
 	}
-
-	violations := checker.Check(l, checker.Options{
-		Strict:      *strict,
-		Root:        rootDir,
-		Links:       links,
-		ImplLinks:   implLinks,
-		SourceFiles: sourceFiles,
-		ADRs:        adrs,
-		Works:       loadWorks(rootDir, cfg),
-		HasWorkDir:  hasWorkDir(rootDir, cfg),
-	})
+	violations := checker.Check(l, opts)
 	errors := 0
 	for _, v := range violations {
 		if v.Severity == model.SeverityWarning {
@@ -221,29 +210,6 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 	}
 	_, _ = fmt.Fprintf(out, "tdm check FAILED: %d violation(s)\n", errors)
 	return exitViolations
-}
-
-// loadADRs は enforces 検証用に ADR を読み込む。ディレクトリ不在は空扱い
-// (ADR を持たないプロジェクトでも check は動く) だが、壊れた ADR
-// (frontmatter のパース失敗など) は握り潰さずエラーとして返す。
-func loadADRs(rootDir string, cfg config.Config) ([]adr.ADR, error) {
-	adrs, err := adr.LoadDir(filepath.Join(rootDir, cfg.ADRDir))
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, nil
-		}
-		return nil, err
-	}
-	return adrs, nil
-}
-
-// hasWorkDir は work dir の存在を返す (planned-without-work の有効化判定)。
-func hasWorkDir(rootDir string, cfg config.Config) bool {
-	if cfg.WorkDir == "" {
-		return false
-	}
-	info, err := os.Stat(filepath.Join(rootDir, cfg.WorkDir))
-	return err == nil && info.IsDir()
 }
 
 // loadWorks は strict 免除判定用に v2 work manifest を読み込む。
@@ -335,16 +301,12 @@ func cmdJSON(args []string, out, errOut io.Writer) int {
 		_, _ = fmt.Fprintf(errOut, "tdm json: %v\n", err)
 		return exitError
 	}
-	adrs, err := loadADRs(rootDir, cfg)
+	opts, err := checker.BuildOptions(rootDir, cfg, false, links, implLinks, sourceFiles)
 	if err != nil {
 		_, _ = fmt.Fprintf(errOut, "tdm json: %v\n", err)
 		return exitError
 	}
-
-	violations := checker.Check(l, checker.Options{
-		Root: rootDir, Links: links, ImplLinks: implLinks, SourceFiles: sourceFiles,
-		ADRs: adrs,
-	})
+	violations := checker.Check(l, opts)
 
 	data := struct {
 		Requirements []model.Requirement `json:"requirements"`
@@ -397,16 +359,12 @@ func cmdDashboard(out, errOut io.Writer) int {
 		_, _ = fmt.Fprintf(errOut, "tdm: %v\n", err)
 		return exitError
 	}
-	adrs, err := loadADRs(rootDir, cfg)
+	opts, err := checker.BuildOptions(rootDir, cfg, false, links, implLinks, sourceFiles)
 	if err != nil {
 		_, _ = fmt.Fprintf(errOut, "tdm: %v\n", err)
 		return exitError
 	}
-
-	violations := checker.Check(l, checker.Options{
-		Root: rootDir, Links: links, ImplLinks: implLinks, SourceFiles: sourceFiles,
-		ADRs: adrs,
-	})
+	violations := checker.Check(l, opts)
 
 	activeReqs := 0
 	coveredReqs := 0

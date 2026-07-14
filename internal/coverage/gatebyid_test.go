@@ -70,6 +70,32 @@ func TestGateByID_zeroFloorPasses(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-060
+func TestUnmatchedFloorsByID(t *testing.T) {
+	ids := []IDCoverage{
+		{ID: "DES-001", Statements: 100, Covered: 90, Files: 1},
+		{ID: "SPEC-046", Statements: 100, Covered: 90, Files: 2},
+	}
+
+	// By-design floors are exact-match (no suffix rule), so a key for an
+	// entry with no coverage is orphaned and must be reported.
+	got := UnmatchedFloorsByID(ids, map[string]float64{
+		"DES-001":  80,
+		"DES-999":  90, // no entry matches
+		"SPEC-046": 90,
+	})
+	if len(got) != 1 || got[0] != "DES-999" {
+		t.Fatalf("UnmatchedFloorsByID = %v, want [DES-999]", got)
+	}
+
+	if got := UnmatchedFloorsByID(ids, map[string]float64{"DES-001": 80}); len(got) != 0 {
+		t.Errorf("all keys matched, want no unmatched floors, got %v", got)
+	}
+	if got := UnmatchedFloorsByID(ids, nil); len(got) != 0 {
+		t.Errorf("nil overrides, want no unmatched floors, got %v", got)
+	}
+}
+
 // Verifies: SPEC-048
 func TestGateByID_zeroStatementsPass(t *testing.T) {
 	ids := []IDCoverage{

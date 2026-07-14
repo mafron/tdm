@@ -237,6 +237,20 @@ specs:
     verify: test
     status: implemented
 
+  - id: SPEC-062
+    title: Matrix mark and untested filter honor tested-via-designs on every surface
+    description: >
+      A verify=test spec decomposed into designs is satisfied once its
+      verify=test designs are all tested — the checker's untested-spec rule and
+      the CLI matrix [++] mark already treat it so. The dashboard matrix and the
+      CLI's `matrix --untested` filter looked only at direct test links, so a
+      spec green in `tdm matrix` and raising no violation rendered red on the
+      dashboard and was listed as untested. All three surfaces now agree; the
+      checker and the CLI mark are the reference.
+    requirements: [REQ-F-007]
+    verify: test
+    status: implemented
+
   # --- Design layer (REQ-F-008) ---
 
   - id: SPEC-033
@@ -360,6 +374,19 @@ specs:
     verify: test
     status: implemented
 
+  - id: SPEC-060
+    title: Coverage gate fails when a configured floor matches no package
+    description: >
+      The ratchet gate iterates the coverage profile, so a floor configured for
+      a package (or by-design entry) that emits no coverage was silently
+      ignored — the exact regression the ratchet exists to catch. A configured
+      override key that matches no result now fails the gate, naming the
+      orphaned key. The default floor applies to every present package and
+      cannot be orphaned; only override keys are checked.
+    requirements: [REQ-N-003]
+    verify: test
+    status: implemented
+
   - id: SPEC-049
     title: CLI reference docs drift check (lint-docs)
     requirements: [REQ-F-009]
@@ -374,6 +401,25 @@ specs:
 
   - id: SPEC-051
     title: Property-based tests for core invariants
+    requirements: [REQ-N-003]
+    verify: test
+    status: implemented
+
+  - id: SPEC-065
+    title: Mutation baseline match rejects ambiguous basename collisions
+    description: >
+      The SPEC-050 diff silences a lived mutant when a baseline entry matches
+      by Type+Line and either an exact path or a basename suffix. gremlins
+      reports package-relative paths (often a bare basename), so a genuinely
+      new lived mutant suffix-matches an accepted entry of the same Type+Line
+      in a different package that happens to share the basename — and is
+      classified Known (accepted), passing the gate built to catch it. This
+      hardens the match: a suffix match may only accept a mutant when exactly
+      one distinct baseline File suffix-matches; two or more colliding files
+      fail closed to New. Exact path matches stay accepted; Stale stays
+      informational. Targeted fix for the false-negative facet of the deferred
+      REQ-N-006 (baseline path-keying), which addresses the false-positive
+      facet of the same file:line keying.
     requirements: [REQ-N-003]
     verify: test
     status: implemented
@@ -466,4 +512,20 @@ specs:
       On a real release, push a 'v*' tag; the release workflow runs the
       same build and publishes the GitHub release. Run 'make mutation'
       first, per SPEC-047's before-each-release cadence.
+    status: implemented
+
+  # --- Checker surface parity (REQ-F-001) ---
+
+  - id: SPEC-061
+    title: Check runs the full rule set on every surface (CLI, web, snapshot)
+    description: >
+      Every surface that runs checker.Check builds a complete Options via a
+      single checker.BuildOptions helper, so the same rules fire everywhere.
+      The web dashboard and tdm snapshot used to build partial Options omitting
+      ADRs, works, and the work-dir flag, so adr-dangling-enforces and
+      planned-without-work never fired there — the dashboard under-reported and
+      every snapshot trend point recorded a wrong violation_count. One Options
+      builder now keeps CLI, web, and snapshot in lockstep.
+    requirements: [REQ-F-001]
+    verify: test
     status: implemented

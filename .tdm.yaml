@@ -21,10 +21,10 @@ mutation_baseline: docs/ledger/mutation-baseline.yaml
 
 # Quality gates (ADR-0008): statement-coverage ratchet floors (%).
 # Floors may only be raised; lowering requires a superseding ADR.
-coverage_default_floor: 85
+coverage_default_floor: 87
 coverage_floors:
-  cmd/tdm: 75
+  cmd/tdm: 78
 
 # Per-ledger-entry floor (ADR-0012), same raise-only ratchet.
-# Measured minimum at introduction: DES-006 70.3% (2026-07-12).
-coverage_by_design_floor: 70
+# Measured minimum after the 2026-07-14 lift: DES-007 76.7%.
+coverage_by_design_floor: 75
