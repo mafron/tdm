@@ -1,0 +1,13 @@
+id: coverage-gate-missing
+branch: fix/coverage-gate-missing
+status: completed
+specs: [SPEC-060]
+designs: []
+adrs: []
+tasks:
+  - {id: T-1, title: Fail the coverage gate when a configured floor matches no package, status: done}
+notes: |
+  Bug fix closing a hole in SPEC-037's ratchet: Gate iterated only
+  packages present in the profile, so a floor for a package that stopped
+  emitting coverage was silently ignored — the exact regression the
+  ratchet exists to catch.

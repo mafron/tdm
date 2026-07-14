@@ -335,6 +335,19 @@ specs:
     verify: test
     status: implemented
 
+  - id: SPEC-060
+    title: Coverage gate fails when a configured floor matches no package
+    description: >
+      The ratchet gate iterates the coverage profile, so a floor configured for
+      a package (or by-design entry) that emits no coverage was silently
+      ignored — the exact regression the ratchet exists to catch. A configured
+      override key that matches no result now fails the gate, naming the
+      orphaned key. The default floor applies to every present package and
+      cannot be orphaned; only override keys are checked.
+    requirements: [REQ-N-003]
+    verify: test
+    status: implemented
+
   - id: SPEC-049
     title: CLI reference docs drift check (lint-docs)
     requirements: [REQ-F-009]

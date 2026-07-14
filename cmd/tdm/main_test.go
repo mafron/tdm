@@ -401,6 +401,50 @@ example.com/mod/internal/high/high.go:5.1,7.2 5 0
 	}
 }
 
+// Verifies: SPEC-060
+func TestCoverage_gateFloorMatchesNoPackage(t *testing.T) {
+	dir := setupProject(t)
+	// internal/gone has a floor but emits no coverage: the ratchet would
+	// silently ignore it, so the gate must fail and name the orphaned key.
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+ledger_dir: docs/ledger
+adr_dir: docs/adr
+test_patterns: ["*_test.go"]
+coverage_default_floor: 50
+coverage_floors:
+  internal/gone: 90
+`), 0o600)
+	profile := writeCoverProfile(t, dir, `mode: set
+example.com/mod/internal/high/high.go:1.1,3.2 10 9
+`)
+
+	out, _, code := runInDir(t, dir, []string{"coverage", "--profile", profile, "--gate"})
+	if code != exitViolations {
+		t.Fatalf("want exit %d for orphaned floor, got %d: %s", exitViolations, code, out)
+	}
+	if !strings.Contains(out, `floor set for "internal/gone" but no package matched it`) {
+		t.Errorf("want orphaned-floor message naming internal/gone, got: %s", out)
+	}
+
+	// Control: with the floor keyed to a present package, the same profile
+	// passes — no false failure.
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+ledger_dir: docs/ledger
+adr_dir: docs/adr
+test_patterns: ["*_test.go"]
+coverage_default_floor: 50
+coverage_floors:
+  internal/high: 80
+`), 0o600)
+	out, _, code = runInDir(t, dir, []string{"coverage", "--profile", profile, "--gate"})
+	if code != exitOK {
+		t.Fatalf("want exit 0 when every floor matches a package, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "OK") {
+		t.Errorf("want OK, got: %s", out)
+	}
+}
+
 // Verifies: DES-019
 func TestCoverage_gateWithoutFloors(t *testing.T) {
 	dir := setupProject(t)
@@ -1379,13 +1423,14 @@ func TestMutationDiff_missingReport(t *testing.T) {
 // Verifies: SPEC-048
 func TestCoverage_byDesignGate(t *testing.T) {
 	dir := setupProject(t)
+	// Phase 1: default floor only. An override for an entry with no coverage
+	// would be an orphaned floor and fail the gate (SPEC-060), so it is added
+	// only in phase 2 where DES-002 exists.
 	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
 ledger_dir: docs/ledger
 adr_dir: docs/adr
 test_patterns: ["*_test.go"]
 coverage_by_design_floor: 40
-coverage_by_design_floors:
-  DES-002: 80
 `), 0o600)
 	if err := os.WriteFile(filepath.Join(dir, "internal", "foo.go"), []byte(`package foo
 // Implements: DES-001
@@ -1406,7 +1451,16 @@ example.com/proj/internal/foo.go:7.1,9.2 4 0
 		t.Errorf("want OK and ok line in gate output, got: %s", out)
 	}
 
-	// Per-ID override raises the floor above measured coverage.
+	// Phase 2: per-ID override raises the floor above DES-002's measured
+	// coverage. DES-002 now has a linked file, so the override is matched.
+	_ = os.WriteFile(filepath.Join(dir, ".tdm.yaml"), []byte(`
+ledger_dir: docs/ledger
+adr_dir: docs/adr
+test_patterns: ["*_test.go"]
+coverage_by_design_floor: 40
+coverage_by_design_floors:
+  DES-002: 80
+`), 0o600)
 	if err := os.WriteFile(filepath.Join(dir, "internal", "bar.go"), []byte(`package foo
 // Implements: DES-002
 func Bar() {}
