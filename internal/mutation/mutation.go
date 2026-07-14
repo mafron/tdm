@@ -1,7 +1,7 @@
 // Package mutation は gremlins レポートと accepted-mutant baseline の差分検出を担う (ADR-0014)。
 package mutation
 
-// Implements: SPEC-050
+// Implements: SPEC-050, SPEC-065
 
 import (
 	"bufio"
@@ -91,20 +91,52 @@ type DiffResult struct {
 }
 
 // Diff は lived mutant を baseline と突合する。レポートのパスはパッケージ
-// 相対なので、リポジトリ相対の baseline パスとはサフィックスで照合する。
+// 相対 (多くは裸のベース名) なので、リポジトリ相対の baseline パスとは
+// サフィックスで照合する。ただしサフィックス照合は識別が一意なときだけ
+// accept する: 同一 Type+Line で 2 つ以上の異なる baseline File がベース名に
+// 一致した場合、その lived mutant が既知のどれなのか証明できないため
+// fail-closed で New に分類する (ベース名衝突による false-negative の回避)。
+// 完全一致 (e.File == m.File) は常に一意とみなす。
 // Stale は別パッケージのレポートでも出るため fail 条件にはしない。
 func Diff(lived []Mutant, base Baseline) DiffResult {
 	var d DiffResult
 	seen := make([]bool, len(base.Accepted))
 	for _, m := range lived {
-		matched := false
+		// Type+Line が一致する候補を、完全一致とサフィックス一致に分ける。
+		// サフィックス一致は distinct な baseline File ごとに index を束ねる。
+		var exact []int
+		suffix := map[string][]int{}
 		for i, e := range base.Accepted {
-			if e.Type == m.Type && e.Line == m.Line &&
-				(e.File == m.File || strings.HasSuffix(e.File, "/"+m.File)) {
-				seen[i] = true
-				matched = true
-				break
+			if e.Type != m.Type || e.Line != m.Line {
+				continue
 			}
+			switch {
+			case e.File == m.File:
+				exact = append(exact, i)
+			case strings.HasSuffix(e.File, "/"+m.File):
+				suffix[e.File] = append(suffix[e.File], i)
+			}
+		}
+		matched := false
+		switch {
+		case len(exact) > 0:
+			// 完全一致は常に一意。
+			for _, i := range exact {
+				seen[i] = true
+			}
+			matched = true
+		case len(suffix) == 1:
+			// ちょうど 1 つの distinct な File だけがサフィックス一致: 一意。
+			for _, idxs := range suffix {
+				for _, i := range idxs {
+					seen[i] = true
+				}
+			}
+			matched = true
+		default:
+			// 一致なし、または 2 つ以上の distinct File がベース名で衝突。
+			// 既知のどれかを証明できないので fail-closed で New 扱いにする。
+			matched = false
 		}
 		if matched {
 			d.Known = append(d.Known, m)
