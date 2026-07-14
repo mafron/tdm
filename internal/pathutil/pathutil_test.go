@@ -54,6 +54,34 @@ func TestContained(t *testing.T) {
 
 // Verifies: SPEC-058
 //
+// 相対 root（`tdm serve --root .` や `--root sub/dir`）でも封じ込め判定が壊れて
+// はならない。Contained は内部で root を絶対パスへ正規化するため、呼び出し側が
+// Abs していなくても root 配下のファイルは contained、脱出参照は rejected になる。
+func TestContained_relativeRootIsNormalized(t *testing.T) {
+	t.Parallel()
+
+	for _, root := range []string{".", filepath.FromSlash("sub/dir")} {
+		absRoot, err := filepath.Abs(root)
+		if err != nil {
+			t.Fatalf("Abs(%q): %v", root, err)
+		}
+
+		full, ok := Contained(root, filepath.FromSlash("docs/x.md"))
+		if !ok {
+			t.Errorf("Contained(%q, docs/x.md) ok = false, want true (in-root file under a relative root)", root)
+		}
+		if want := filepath.Join(absRoot, filepath.FromSlash("docs/x.md")); full != want {
+			t.Errorf("Contained(%q, docs/x.md) full = %q, want absolute %q", root, full, want)
+		}
+
+		if _, ok := Contained(root, filepath.FromSlash("docs/../../secret.txt")); ok {
+			t.Errorf("Contained(%q, docs/../../secret.txt) ok = true, want false (escape under a relative root)", root)
+		}
+	}
+}
+
+// Verifies: SPEC-058
+//
 // root の接頭辞に一致するが別ディレクトリ (root-sibling) を、封じ込め済みと
 // 誤認してはならない。root+Separator を要求することでこの取り違えを防ぐ。
 func TestContained_siblingPrefixIsNotContained(t *testing.T) {
