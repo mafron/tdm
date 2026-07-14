@@ -109,7 +109,7 @@ func TestTemplateFunc_progressPct(t *testing.T) {
 // over the tested set.
 func TestTemplateFunc_matrixMark(t *testing.T) {
 	t.Parallel()
-	matrixMark := funcAs[func(model.Spec, map[string]bool) string](t, "matrixMark")
+	matrixMark := funcAs[func(model.Spec, map[string]bool, map[string][]model.Design) string](t, "matrixMark")
 
 	tested := map[string]bool{"SPEC-001": true}
 	cases := []struct {
@@ -123,9 +123,37 @@ func TestTemplateFunc_matrixMark(t *testing.T) {
 		{"implemented, no test link", model.Spec{ID: "SPEC-002", Status: "implemented", Verify: "test"}, "untested"},
 	}
 	for _, c := range cases {
-		if got := matrixMark(c.spec, tested); got != c.want {
+		if got := matrixMark(c.spec, tested, nil); got != c.want {
 			t.Errorf("%s: matrixMark = %q, want %q", c.name, got, c.want)
 		}
+	}
+}
+
+// Verifies: SPEC-062
+//
+// A spec whose only coverage is a tested design is satisfied on the dashboard
+// exactly as it is by the checker and the CLI [++] mark: matrixMark falls back
+// to its designs when no direct test link exists.
+func TestTemplateFunc_matrixMark_testedViaDesigns(t *testing.T) {
+	t.Parallel()
+	matrixMark := funcAs[func(model.Spec, map[string]bool, map[string][]model.Design) string](t, "matrixMark")
+
+	spec := model.Spec{ID: "SPEC-100", Status: "implemented", Verify: "test"}
+	tested := map[string]bool{"DES-001": true}
+	designs := map[string][]model.Design{
+		"SPEC-100": {{ID: "DES-001", Spec: "SPEC-100", Verify: "test"}},
+	}
+
+	if got := matrixMark(spec, tested, designs); got != "tested" {
+		t.Errorf("tested via designs: matrixMark = %q, want %q", got, "tested")
+	}
+
+	// An untested design leaves the spec untested.
+	untestedDesigns := map[string][]model.Design{
+		"SPEC-100": {{ID: "DES-002", Spec: "SPEC-100", Verify: "test"}},
+	}
+	if got := matrixMark(spec, map[string]bool{}, untestedDesigns); got != "untested" {
+		t.Errorf("untested design: matrixMark = %q, want %q", got, "untested")
 	}
 }
 

@@ -1,0 +1,26 @@
+id: matrix-tested-via-designs
+branch: fix/matrix-tested-via-designs
+status: completed
+specs: [SPEC-062]
+designs: []
+adrs: []
+tasks:
+  - {id: T-1, title: Honor tested-via-designs on the dashboard matrix and the --untested filter, status: done}
+notes: |
+  One rule stated in three places, enforced in only one. The checker's
+  untested-spec check counts a verify=test spec as satisfied when it is
+  decomposed into designs whose verify=test members are all tested
+  (checker_chain.go, decomposed[s.ID]), and the CLI matrix mark agrees via
+  testedViaDesigns — that pair is the reference behavior.
+
+  Two other surfaces disagreed by looking only at direct test links:
+    - the web dashboard's matrixMark rendered such a spec red "Untested"
+      while `tdm matrix` printed [++] and the checker raised no violation;
+    - `tdm matrix --untested` listed the same spec the command then marked
+      [++], so the filter contradicted its own output.
+
+  The fix makes both defer to the CLI/checker semantics: the --untested
+  predicate reuses testedViaDesigns, and the web matrixMark takes the
+  designs-by-spec map and applies the same fallback. The checker and the CLI
+  mark were left untouched — a green spec on one surface is now green on all
+  three.

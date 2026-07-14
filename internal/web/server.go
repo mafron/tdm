@@ -1,7 +1,7 @@
 // Package web はダッシュボードの HTTP サーバを担う。
 package web
 
-// Implements: DES-012, SPEC-026, SPEC-032, SPEC-058
+// Implements: DES-012, SPEC-026, SPEC-032, SPEC-058, SPEC-062
 
 import (
 	"encoding/json"
@@ -92,14 +92,17 @@ func templateFuncs() template.FuncMap {
 				return ""
 			}
 		},
-		"matrixMark": func(s model.Spec, tested map[string]bool) string {
+		// designsBySpec は親 SPEC ID ごとの DES 一覧。直接のテストリンクが無くても
+		// verify=test の全 DES がテスト済みなら SPEC は充足とみなす — checker の
+		// untested-spec と CLI の [++] と同じ判定を、ダッシュボードでも揃える (SPEC-062)。
+		"matrixMark": func(s model.Spec, tested map[string]bool, designsBySpec map[string][]model.Design) string {
 			if s.Status == "planned" {
 				return "planned"
 			}
 			if s.Verify == "manual" {
 				return "manual"
 			}
-			if tested[s.ID] {
+			if tested[s.ID] || testedViaDesigns(designsBySpec[s.ID], tested) {
 				return "tested"
 			}
 			return "untested"
@@ -127,6 +130,21 @@ func templateFuncs() template.FuncMap {
 		},
 		"join": strings.Join,
 	}
+}
+
+// testedViaDesigns は分解済み SPEC の充足判定 (checker の untested-spec、CLI の
+// matrix mark と同じ扱い): verify=test の全 DES がテスト済みなら真。DES が無ければ
+// 偽 — 直接リンクの有無は呼び出し側が別に見る (SPEC-062)。
+func testedViaDesigns(designs []model.Design, tested map[string]bool) bool {
+	if len(designs) == 0 {
+		return false
+	}
+	for _, d := range designs {
+		if d.Verify == "test" && !tested[d.ID] {
+			return false
+		}
+	}
+	return true
 }
 
 // NewServer はルーティングとテンプレートを初期化した Server を返す。

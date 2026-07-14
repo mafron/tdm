@@ -386,8 +386,9 @@ func (s *Server) handleMatrix(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.renderTemplate(w, "matrix", map[string]any{
-		"Rows":      rows,
-		"TestedSet": d.TestedSet,
+		"Rows":          rows,
+		"TestedSet":     d.TestedSet,
+		"DesignsBySpec": d.DesignsBySpec,
 	})
 }
 

@@ -1,6 +1,6 @@
 package main
 
-// Implements: DES-006
+// Implements: DES-006, SPEC-062
 
 import (
 	"flag"
@@ -88,7 +88,7 @@ func cmdMatrix(args []string, out, errOut io.Writer) int {
 		if *untested {
 			hasUntested := false
 			for _, s := range specs {
-				if s.Verify == "test" && !testedSet[s.ID] {
+				if s.Verify == "test" && !testedSet[s.ID] && !testedViaDesigns(designsBySpec[s.ID], testedSet) {
 					hasUntested = true
 					break
 				}
