@@ -1,7 +1,7 @@
 // Package coverage は Go カバレッジプロファイルの解析とラチェットゲート判定を担う。
 package coverage
 
-// Implements: SPEC-037
+// Implements: SPEC-037, SPEC-060
 
 import (
 	"bufio"
@@ -116,6 +116,30 @@ func FloorFor(pkg string, def float64, overrides map[string]float64) float64 {
 		}
 	}
 	return floor
+}
+
+// UnmatchedFloors は overrides のうち pkgs のどのパッケージにも一致しない
+// キーを昇順で返す。照合規則は FloorFor と同じ (完全一致か "/"+key サフィックス)。
+// そうしたキーはカバレッジを1行も出さないコードに対する floor であり、
+// Gate はプロファイルにあるパッケージしか走査しないため黙って無視されてしまう
+// — ラチェットが本来捕まえるべき退行そのもの。ゲートはこれを失敗として扱う。
+// def はすべての存在パッケージに適用されるので孤立し得ず、検査しない。
+func UnmatchedFloors(pkgs []PackageCoverage, overrides map[string]float64) []string {
+	var unmatched []string
+	for key := range overrides {
+		matched := false
+		for _, p := range pkgs {
+			if p.Package == key || strings.HasSuffix(p.Package, "/"+key) {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			unmatched = append(unmatched, key)
+		}
+	}
+	sort.Strings(unmatched)
+	return unmatched
 }
 
 // GateResult は1パッケージのゲート判定結果。

@@ -66,8 +66,20 @@ func cmdCoverage(args []string, out, errOut io.Writer) int {
 		}
 		_, _ = fmt.Fprintf(out, "%s %6.1f%%  (floor %.0f%%)  %s\n", mark, r.Percent(), r.Floor, r.Package)
 	}
-	if !ok {
-		_, _ = fmt.Fprintf(out, "tdm coverage FAILED: %d package(s) below floor\n", failed)
+	// A floor configured for a package that emits no coverage would be
+	// silently ignored — the ratchet iterates the profile — so an orphaned
+	// floor fails the gate (SPEC-060).
+	unmatched := coverage.UnmatchedFloors(pkgs, cfg.CoverageFloors)
+	for _, key := range unmatched {
+		_, _ = fmt.Fprintf(out, "coverage gate: floor set for %q but no package matched it\n", key)
+	}
+	if !ok || len(unmatched) > 0 {
+		if failed > 0 {
+			_, _ = fmt.Fprintf(out, "tdm coverage FAILED: %d package(s) below floor\n", failed)
+		}
+		if len(unmatched) > 0 {
+			_, _ = fmt.Fprintf(out, "tdm coverage FAILED: %d configured floor(s) matched no package\n", len(unmatched))
+		}
 		return exitViolations
 	}
 	_, _ = fmt.Fprintf(out, "tdm coverage OK (%d packages)\n", len(results))
@@ -133,8 +145,19 @@ func coverageByDesign(rootDir string, cfg config.Config, profile string, gate bo
 		}
 		_, _ = fmt.Fprintf(out, "%s %6.1f%%  (floor %.0f%%)  %-10s %s\n", mark, r.Percent(), r.Floor, r.ID, titles[r.ID])
 	}
-	if !ok {
-		_, _ = fmt.Fprintf(out, "tdm coverage FAILED: %d ledger entry(ies) below floor\n", failed)
+	// A by-design floor keyed to a ledger entry with no linked coverage would
+	// be silently ignored, so an orphaned floor fails the gate (SPEC-060).
+	unmatched := coverage.UnmatchedFloorsByID(ids, cfg.CoverageByDesignFloors)
+	for _, key := range unmatched {
+		_, _ = fmt.Fprintf(out, "coverage gate: floor set for %q but no ledger entry matched it\n", key)
+	}
+	if !ok || len(unmatched) > 0 {
+		if failed > 0 {
+			_, _ = fmt.Fprintf(out, "tdm coverage FAILED: %d ledger entry(ies) below floor\n", failed)
+		}
+		if len(unmatched) > 0 {
+			_, _ = fmt.Fprintf(out, "tdm coverage FAILED: %d configured floor(s) matched no ledger entry\n", len(unmatched))
+		}
 		return exitViolations
 	}
 	_, _ = fmt.Fprintf(out, "tdm coverage OK (%d ledger entries)\n", len(results))
