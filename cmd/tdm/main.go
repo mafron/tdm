@@ -16,6 +16,7 @@ import (
 	"github.com/mafron/tdm/internal/config"
 	"github.com/mafron/tdm/internal/ledger"
 	"github.com/mafron/tdm/internal/model"
+	"github.com/mafron/tdm/internal/pctutil"
 	"github.com/mafron/tdm/internal/scanner"
 	"github.com/mafron/tdm/internal/work"
 )
@@ -184,8 +185,12 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 		_, _ = fmt.Fprintf(errOut, "tdm check: %v\n", err)
 		return exitError
 	}
-
-	violations := checker.Check(l, checker.BuildOptions(rootDir, cfg, *strict, links, implLinks, sourceFiles))
+	opts, err := checker.BuildOptions(rootDir, cfg, *strict, links, implLinks, sourceFiles)
+	if err != nil {
+		_, _ = fmt.Fprintf(errOut, "tdm check: %v\n", err)
+		return exitError
+	}
+	violations := checker.Check(l, opts)
 	errors := 0
 	for _, v := range violations {
 		if v.Severity == model.SeverityWarning {
@@ -296,8 +301,12 @@ func cmdJSON(args []string, out, errOut io.Writer) int {
 		_, _ = fmt.Fprintf(errOut, "tdm json: %v\n", err)
 		return exitError
 	}
-
-	violations := checker.Check(l, checker.BuildOptions(rootDir, cfg, false, links, implLinks, sourceFiles))
+	opts, err := checker.BuildOptions(rootDir, cfg, false, links, implLinks, sourceFiles)
+	if err != nil {
+		_, _ = fmt.Fprintf(errOut, "tdm json: %v\n", err)
+		return exitError
+	}
+	violations := checker.Check(l, opts)
 
 	data := struct {
 		Requirements []model.Requirement `json:"requirements"`
@@ -350,8 +359,12 @@ func cmdDashboard(out, errOut io.Writer) int {
 		_, _ = fmt.Fprintf(errOut, "tdm: %v\n", err)
 		return exitError
 	}
-
-	violations := checker.Check(l, checker.BuildOptions(rootDir, cfg, false, links, implLinks, sourceFiles))
+	opts, err := checker.BuildOptions(rootDir, cfg, false, links, implLinks, sourceFiles)
+	if err != nil {
+		_, _ = fmt.Fprintf(errOut, "tdm: %v\n", err)
+		return exitError
+	}
+	violations := checker.Check(l, opts)
 
 	activeReqs := 0
 	coveredReqs := 0
@@ -394,7 +407,7 @@ func cmdDashboard(out, errOut io.Writer) int {
 	_, _ = fmt.Fprintln(out, "=== TDM Project Dashboard ===")
 	_, _ = fmt.Fprintln(out)
 	_, _ = fmt.Fprintf(out, "Requirements:  %d active, %d/%d covered (%.0f%%)\n",
-		activeReqs, coveredReqs, activeReqs, pct(coveredReqs, activeReqs))
+		activeReqs, coveredReqs, activeReqs, pctutil.Pct(coveredReqs, activeReqs))
 	_, _ = fmt.Fprintf(out, "Specs:         %d total, %d implemented, %d planned\n",
 		len(l.Specs), implementedSpecs, len(l.Specs)-implementedSpecs)
 	if len(l.Designs) > 0 {
@@ -413,10 +426,10 @@ func cmdDashboard(out, errOut io.Writer) int {
 			}
 		}
 		_, _ = fmt.Fprintf(out, "Designs:       %d total, %d implemented, %d/%d tested (%.0f%%)\n",
-			len(l.Designs), implementedDesigns, testedDesigns, testableDesigns, pct(testedDesigns, testableDesigns))
+			len(l.Designs), implementedDesigns, testedDesigns, testableDesigns, pctutil.Pct(testedDesigns, testableDesigns))
 	}
 	_, _ = fmt.Fprintf(out, "Test coverage: %d/%d testable specs verified (%.0f%%)\n",
-		testedSpecs, testableSpecs, pct(testedSpecs, testableSpecs))
+		testedSpecs, testableSpecs, pctutil.Pct(testedSpecs, testableSpecs))
 	_, _ = fmt.Fprintf(out, "Test links:    %d\n", len(links))
 	_, _ = fmt.Fprintf(out, "Review items:  %d\n", len(l.ReviewItems))
 
@@ -449,13 +462,6 @@ func resolveConfig(root string) (string, config.Config, error) {
 		return "", config.Config{}, err
 	}
 	return root, cfg, nil
-}
-
-func pct(n, d int) float64 {
-	if d == 0 {
-		return 100
-	}
-	return float64(n) / float64(d) * 100
 }
 
 func countADRFiles(dir string) int {

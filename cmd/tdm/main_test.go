@@ -162,6 +162,31 @@ specs:
 	}
 }
 
+// Verifies: SPEC-063
+func TestCheck_malformedADRSurfaces(t *testing.T) {
+	dir := setupProject(t)
+	// An ADR with unparseable frontmatter used to load as empty and pass
+	// silently; check must now report it and fail.
+	_ = os.WriteFile(filepath.Join(dir, "docs", "adr", "0009-broken.md"), []byte(`---
+phase: current
+enforces: [SPEC-001
+---
+
+# ADR-0009: Broken
+
+## Status
+Accepted
+`), 0o600)
+
+	out, errOut, code := runInDir(t, dir, []string{"check"})
+	if code == 0 {
+		t.Fatalf("want non-zero exit for malformed ADR, got 0: %s", out)
+	}
+	if !strings.Contains(errOut, "0009-broken.md") {
+		t.Errorf("want error naming the broken ADR on stderr, got: %s", errOut)
+	}
+}
+
 // Verifies: SPEC-035
 func TestCheck_warningOnlyExitsZero(t *testing.T) {
 	dir := setupProject(t)
@@ -814,6 +839,23 @@ func TestImpact(t *testing.T) {
 	}
 	if !strings.Contains(out, "SPEC-001") {
 		t.Errorf("want SPEC-001 in impact output, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-064
+func TestImpact_outsideRoot(t *testing.T) {
+	dir := setupProject(t)
+	// A path that escapes the repository root must be rejected, not analyzed as
+	// an unmatched in-root path and printed as "No specs affected" (clean).
+	out, errOut, code := runInDir(t, dir, []string{"impact", "../outside.go"})
+	if code == 0 {
+		t.Fatalf("want non-zero exit for out-of-root path, got 0: %s", out)
+	}
+	if strings.Contains(out, "No specs affected") {
+		t.Errorf("out-of-root path reported as clean: %s", out)
+	}
+	if !strings.Contains(errOut, "outside the repository root") {
+		t.Errorf("want out-of-root error on stderr, got: %s", errOut)
 	}
 }
 

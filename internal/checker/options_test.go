@@ -52,7 +52,10 @@ Accepted
 	implLinks := []model.ImplLink{{SpecIDs: []string{"SPEC-001"}}}
 	sourceFiles := []string{"internal/foo.go"}
 
-	opts := BuildOptions(dir, cfg, true, links, implLinks, sourceFiles)
+	opts, err := BuildOptions(dir, cfg, true, links, implLinks, sourceFiles)
+	if err != nil {
+		t.Fatalf("BuildOptions: %v", err)
+	}
 
 	if !opts.Strict {
 		t.Error("Strict not passed through")
@@ -96,7 +99,10 @@ func TestBuildOptions_noWorkDir(t *testing.T) {
 	dir := t.TempDir()
 
 	cfg := config.Config{ADRDir: "docs/adr", WorkDir: ""}
-	opts := BuildOptions(dir, cfg, false, nil, nil, nil)
+	opts, err := BuildOptions(dir, cfg, false, nil, nil, nil)
+	if err != nil {
+		t.Fatalf("BuildOptions: %v", err)
+	}
 
 	if opts.Works != nil {
 		t.Errorf("Works = %+v, want nil", opts.Works)

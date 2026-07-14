@@ -18,26 +18,37 @@ import (
 // ADR and work-layer inputs that adr-dangling-enforces and planned-without-work
 // depend on are loaded here, in one place, so the surfaces cannot silently drift
 // into building a partial Options that suppresses those rules.
-func BuildOptions(root string, cfg config.Config, strict bool, links []model.TestLink, implLinks []model.ImplLink, sourceFiles []string) Options {
+// ADR ディレクトリ不在は空扱い (ADR を持たないプロジェクトでも check は動く)
+// だが、壊れた ADR (frontmatter のパース失敗など) は握り潰さずエラーとして返す
+// (SPEC-063)。
+func BuildOptions(root string, cfg config.Config, strict bool, links []model.TestLink, implLinks []model.ImplLink, sourceFiles []string) (Options, error) {
+	adrs, err := loadADRs(root, cfg)
+	if err != nil {
+		return Options{}, err
+	}
 	return Options{
 		Strict:      strict,
 		Root:        root,
 		Links:       links,
 		ImplLinks:   implLinks,
 		SourceFiles: sourceFiles,
-		ADRs:        loadADRs(root, cfg),
+		ADRs:        adrs,
 		Works:       loadWorks(root, cfg),
 		HasWorkDir:  hasWorkDir(root, cfg),
-	}
+	}, nil
 }
 
-// loadADRs は enforces 検証用に ADR を読み込む。ディレクトリ不在などは空扱い。
-func loadADRs(root string, cfg config.Config) []adr.ADR {
+// loadADRs は enforces 検証用に ADR を読み込む。ディレクトリ不在は空扱いだが、
+// パース失敗 (壊れた frontmatter など) はエラーとして返す (SPEC-063)。
+func loadADRs(root string, cfg config.Config) ([]adr.ADR, error) {
 	adrs, err := adr.LoadDir(filepath.Join(root, cfg.ADRDir))
 	if err != nil {
-		return nil
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
 	}
-	return adrs
+	return adrs, nil
 }
 
 // loadWorks は strict 免除判定用に v2 work manifest を読み込む。

@@ -47,7 +47,12 @@ func cmdSnapshot(args []string, out, errOut io.Writer) int {
 		return exitError
 	}
 
-	violations := checker.Check(l, checker.BuildOptions(rootDir, cfg, false, links, implLinks, sourceFiles))
+	opts, err := checker.BuildOptions(rootDir, cfg, false, links, implLinks, sourceFiles)
+	if err != nil {
+		_, _ = fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
+		return exitError
+	}
+	violations := checker.Check(l, opts)
 
 	s := snapshot.Collect(l, links, violations)
 	s.Timestamp = time.Now().UTC().Format(time.RFC3339)

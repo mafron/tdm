@@ -1,12 +1,13 @@
 package main
 
-// Implements: DES-003
+// Implements: DES-003, SPEC-064
 
 import (
 	"flag"
 	"fmt"
 	"io"
 	"path/filepath"
+	"strings"
 
 	"github.com/mafron/tdm/internal/impact"
 	"github.com/mafron/tdm/internal/ledger"
@@ -48,8 +49,9 @@ func cmdImpact(args []string, out, errOut io.Writer) int {
 
 	absFile, _ := filepath.Abs(file)
 	relFile, _ := filepath.Rel(rootDir, absFile)
-	if relFile == "" {
-		relFile = file
+	if relFile == ".." || strings.HasPrefix(relFile, ".."+string(filepath.Separator)) {
+		_, _ = fmt.Fprintf(errOut, "tdm impact: %s: file is outside the repository root\n", file)
+		return exitError
 	}
 
 	relLinks := make([]model.TestLink, len(links))

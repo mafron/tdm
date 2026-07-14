@@ -1,9 +1,41 @@
 package pathutil
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
+
+// Verifies: SPEC-058
+//
+// root を絶対パスへ解決できないとき (相対 root で os.Getwd が失敗する = 作業
+// ディレクトリが消えている) は fail-closed で contained=false を返す。作業
+// ディレクトリを削除して Getwd を失敗させ、その分岐を突く。
+func TestContained_unresolvableRelativeRootFailsClosed(t *testing.T) {
+	dir := t.TempDir()
+	gone := filepath.Join(dir, "gone")
+	if err := os.Mkdir(gone, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	orig, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = os.Chdir(orig) }()
+	if err := os.Chdir(gone); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(gone); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Getwd(); err == nil {
+		t.Skip("os.Getwd still resolves a removed cwd on this platform")
+	}
+
+	if full, ok := Contained(".", "x"); ok {
+		t.Errorf("unresolvable relative root must fail closed, got ok=true full=%q", full)
+	}
+}
 
 // Verifies: SPEC-058
 func TestContained(t *testing.T) {
