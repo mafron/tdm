@@ -102,6 +102,58 @@ func TestDiff_typeAndLineMustMatch(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-065
+//
+// gremlins reports a package-relative path (often a bare basename), so a
+// basename that suffix-matches TWO distinct baseline files at the same
+// Type+Line is ambiguous: the diff cannot prove the lived mutant is one of
+// the accepted ones. It must fail closed and classify the mutant New — the
+// false-negative this guard exists to prevent (REQ-N-006's inverse facet).
+func TestDiff_ambiguousBasenameCollisionIsNew(t *testing.T) {
+	lived := []Mutant{{Type: "CONDITIONALS_BOUNDARY", File: "handlers.go", Line: 10}}
+	base := Baseline{Accepted: []BaselineEntry{
+		{File: "internal/web/handlers.go", Line: 10, Type: "CONDITIONALS_BOUNDARY", Reason: "equivalent"},
+		{File: "internal/webapi/handlers.go", Line: 10, Type: "CONDITIONALS_BOUNDARY", Reason: "equivalent"},
+	}}
+	d := Diff(lived, base)
+	if len(d.New) != 1 || len(d.Known) != 0 {
+		t.Errorf("colliding basename must be New (fail closed), got New=%+v Known=%+v", d.New, d.Known)
+	}
+}
+
+// Verifies: SPEC-065
+//
+// A basename that suffix-matches exactly one distinct baseline file is
+// unambiguous and stays Known, even when another baseline file shares the
+// basename but differs in line (so it is not a candidate).
+func TestDiff_uniqueSuffixMatchIsKnown(t *testing.T) {
+	lived := []Mutant{{Type: "CONDITIONALS_BOUNDARY", File: "handlers.go", Line: 10}}
+	base := Baseline{Accepted: []BaselineEntry{
+		{File: "internal/web/handlers.go", Line: 10, Type: "CONDITIONALS_BOUNDARY", Reason: "equivalent"},
+		{File: "internal/webapi/handlers.go", Line: 20, Type: "CONDITIONALS_BOUNDARY", Reason: "different line"},
+	}}
+	d := Diff(lived, base)
+	if len(d.Known) != 1 || len(d.New) != 0 {
+		t.Errorf("unique suffix match must be Known, got New=%+v Known=%+v", d.New, d.Known)
+	}
+}
+
+// Verifies: SPEC-065
+//
+// An exact path match is always unambiguous and stays Known, even when a
+// second baseline file collides on the basename at the same Type+Line.
+func TestDiff_exactMatchWinsOverCollision(t *testing.T) {
+	lived := []Mutant{{Type: "CONDITIONALS_BOUNDARY", File: "handlers.go", Line: 10}}
+	base := Baseline{Accepted: []BaselineEntry{
+		{File: "handlers.go", Line: 10, Type: "CONDITIONALS_BOUNDARY", Reason: "exact"},
+		{File: "internal/web/handlers.go", Line: 10, Type: "CONDITIONALS_BOUNDARY", Reason: "suffix collision"},
+	}}
+	d := Diff(lived, base)
+	if len(d.Known) != 1 || len(d.New) != 0 {
+		t.Errorf("exact match must be Known despite a basename collision, got New=%+v Known=%+v", d.New, d.Known)
+	}
+}
+
 // Verifies: SPEC-050
 func TestLoadBaseline(t *testing.T) {
 	dir := t.TempDir()

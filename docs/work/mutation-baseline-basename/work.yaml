@@ -1,0 +1,32 @@
+id: mutation-baseline-basename
+branch: fix/mutation-baseline-basename
+status: completed
+specs: [SPEC-065]
+designs: []
+adrs: [ADR-0014]
+tasks:
+  - {id: T-1, title: "Reject ambiguous basename collisions in baseline matching (TDD)", status: done}
+notes: |
+  Defect (mutation gate false-negative). The SPEC-050 Diff matched a lived
+  mutant against the accepted baseline on Type+Line plus either an exact path
+  or strings.HasSuffix(e.File, "/"+m.File). gremlins reports package-relative
+  paths (in practice a bare basename like handlers.go), so a genuinely NEW
+  lived mutant at internal/webapi/handlers.go:10 suffix-matched an accepted
+  entry internal/web/handlers.go:10 of the same type and was silently
+  classified Known (accepted) — it passed the make mutation gate (SPEC-047 /
+  ADR-0014) that exists to catch it.
+
+  Fix (ambiguity guard, fail-closed). A suffix match may only silence a lived
+  mutant when the (Type, Line, File) identification is unambiguous: exactly one
+  distinct baseline File suffix-matches the reported basename. If two or more
+  distinct baseline File values collide on the basename at the same Type+Line,
+  the diff cannot prove the mutant is the known one, so it fails closed and
+  classifies it New. Exact e.File == m.File matches are always accepted; Stale
+  stays information-only. The real repo's baseline has no colliding basenames,
+  so make mutation's current pass/fail is unchanged.
+
+  Scope: a targeted hardening of the existing ADR-0014 match rule — no new
+  decision, so no ADR. This addresses the false-NEGATIVE facet of the deferred
+  REQ-N-006 (baseline keyed on file:line, which also cries wolf on code motion,
+  the false-positive facet). REQ-N-006 remains deferred for the fuller
+  path-keying rework.

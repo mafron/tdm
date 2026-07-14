@@ -366,6 +366,25 @@ specs:
     verify: test
     status: implemented
 
+  - id: SPEC-065
+    title: Mutation baseline match rejects ambiguous basename collisions
+    description: >
+      The SPEC-050 diff silences a lived mutant when a baseline entry matches
+      by Type+Line and either an exact path or a basename suffix. gremlins
+      reports package-relative paths (often a bare basename), so a genuinely
+      new lived mutant suffix-matches an accepted entry of the same Type+Line
+      in a different package that happens to share the basename — and is
+      classified Known (accepted), passing the gate built to catch it. This
+      hardens the match: a suffix match may only accept a mutant when exactly
+      one distinct baseline File suffix-matches; two or more colliding files
+      fail closed to New. Exact path matches stay accepted; Stale stays
+      informational. Targeted fix for the false-negative facet of the deferred
+      REQ-N-006 (baseline path-keying), which addresses the false-positive
+      facet of the same file:line keying.
+    requirements: [REQ-N-003]
+    verify: test
+    status: implemented
+
   # --- Ledger prose (REQ-F-012, ADR-0019) ---
 
   - id: SPEC-053
