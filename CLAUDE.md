@@ -3,7 +3,7 @@
 ## Quick Start
 
 ### Go
-- `CGO_ENABLED=0 go test ./...` — Run tests
+- `make test`                  — Run tests (race-enabled; requires cgo)
 - `golangci-lint run ./...`    — Lint
 - `gofumpt -w ./...`           — Format
 
