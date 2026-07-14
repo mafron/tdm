@@ -1,0 +1,13 @@
+id: web-source-traversal
+branch: fix/web-source-traversal
+status: completed
+specs: [SPEC-058]
+designs: []
+adrs: [ADR-0021]
+tasks:
+  - {id: T-1, title: Extract a shared root-containment helper and enforce it in the source viewer, status: done}
+notes: |
+  Bug fix. SPEC-058 already promises the source viewer is restricted to
+  ledger-or-scanner paths; addViewable did not containment-check set
+  members, so a `..`-bearing ref escaped root. refs.resolvePath already
+  had the correct check (finding 5) — this unifies both on one helper.
