@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/mafron/tdm/internal/adr"
 	"github.com/mafron/tdm/internal/adrlint"
 	"github.com/mafron/tdm/internal/checker"
 	"github.com/mafron/tdm/internal/config"
@@ -186,16 +185,7 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 		return exitError
 	}
 
-	violations := checker.Check(l, checker.Options{
-		Strict:      *strict,
-		Root:        rootDir,
-		Links:       links,
-		ImplLinks:   implLinks,
-		SourceFiles: sourceFiles,
-		ADRs:        loadADRs(rootDir, cfg),
-		Works:       loadWorks(rootDir, cfg),
-		HasWorkDir:  hasWorkDir(rootDir, cfg),
-	})
+	violations := checker.Check(l, checker.BuildOptions(rootDir, cfg, *strict, links, implLinks, sourceFiles))
 	errors := 0
 	for _, v := range violations {
 		if v.Severity == model.SeverityWarning {
@@ -215,24 +205,6 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 	}
 	_, _ = fmt.Fprintf(out, "tdm check FAILED: %d violation(s)\n", errors)
 	return exitViolations
-}
-
-// loadADRs は enforces 検証用に ADR を読み込む。ディレクトリ不在などは空扱い。
-func loadADRs(rootDir string, cfg config.Config) []adr.ADR {
-	adrs, err := adr.LoadDir(filepath.Join(rootDir, cfg.ADRDir))
-	if err != nil {
-		return nil
-	}
-	return adrs
-}
-
-// hasWorkDir は work dir の存在を返す (planned-without-work の有効化判定)。
-func hasWorkDir(rootDir string, cfg config.Config) bool {
-	if cfg.WorkDir == "" {
-		return false
-	}
-	info, err := os.Stat(filepath.Join(rootDir, cfg.WorkDir))
-	return err == nil && info.IsDir()
 }
 
 // loadWorks は strict 免除判定用に v2 work manifest を読み込む。
@@ -325,10 +297,7 @@ func cmdJSON(args []string, out, errOut io.Writer) int {
 		return exitError
 	}
 
-	violations := checker.Check(l, checker.Options{
-		Root: rootDir, Links: links, ImplLinks: implLinks, SourceFiles: sourceFiles,
-		ADRs: loadADRs(rootDir, cfg),
-	})
+	violations := checker.Check(l, checker.BuildOptions(rootDir, cfg, false, links, implLinks, sourceFiles))
 
 	data := struct {
 		Requirements []model.Requirement `json:"requirements"`
@@ -382,10 +351,7 @@ func cmdDashboard(out, errOut io.Writer) int {
 		return exitError
 	}
 
-	violations := checker.Check(l, checker.Options{
-		Root: rootDir, Links: links, ImplLinks: implLinks, SourceFiles: sourceFiles,
-		ADRs: loadADRs(rootDir, cfg),
-	})
+	violations := checker.Check(l, checker.BuildOptions(rootDir, cfg, false, links, implLinks, sourceFiles))
 
 	activeReqs := 0
 	coveredReqs := 0

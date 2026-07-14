@@ -197,9 +197,10 @@ func (s *Server) loadDataUncached() (*projectData, error) {
 		return nil, err
 	}
 
-	violations := checker.Check(l, checker.Options{
-		Root: s.root, Links: links, ImplLinks: implLinks, SourceFiles: sourceFiles,
-	})
+	// BuildOptions で完全な Options を組み立てる。ここで adr-dangling-enforces と
+	// planned-without-work も含む全ルールが動く。links の相対パス化はこの後で行う
+	// ため、checker には CLI と同じ絶対パスの links が渡る (SPEC-061)。
+	violations := checker.Check(l, checker.BuildOptions(s.root, s.cfg, false, links, implLinks, sourceFiles))
 
 	adrs, _ := adr.LoadDir(filepath.Join(s.root, s.cfg.ADRDir))
 	edges := adr.BuildGraph(adrs)

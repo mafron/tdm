@@ -1,0 +1,14 @@
+id: checker-under-report
+branch: fix/checker-under-report
+status: completed
+specs: [SPEC-061]
+designs: []
+adrs: []
+tasks:
+  - {id: T-1, title: Run the full checker rule set on the web and snapshot surfaces, status: done}
+notes: |
+  Bug fix. tdm check builds a complete checker.Options; the web dashboard
+  and tdm snapshot built partial ones, so adr-dangling-enforces and
+  planned-without-work never fired there — the dashboard under-reported
+  and every snapshot trend point recorded a wrong violation_count. A
+  single Options builder now keeps the three surfaces in lockstep.

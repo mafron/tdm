@@ -455,3 +455,19 @@ specs:
       same build and publishes the GitHub release. Run 'make mutation'
       first, per SPEC-047's before-each-release cadence.
     status: implemented
+
+  # --- Checker surface parity (REQ-F-001) ---
+
+  - id: SPEC-061
+    title: Check runs the full rule set on every surface (CLI, web, snapshot)
+    description: >
+      Every surface that runs checker.Check builds a complete Options via a
+      single checker.BuildOptions helper, so the same rules fire everywhere.
+      The web dashboard and tdm snapshot used to build partial Options omitting
+      ADRs, works, and the work-dir flag, so adr-dangling-enforces and
+      planned-without-work never fired there — the dashboard under-reported and
+      every snapshot trend point recorded a wrong violation_count. One Options
+      builder now keeps CLI, web, and snapshot in lockstep.
+    requirements: [REQ-F-001]
+    verify: test
+    status: implemented
