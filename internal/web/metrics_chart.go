@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/mafron/tdm/internal/pctutil"
 	"github.com/mafron/tdm/internal/snapshot"
 )
 
@@ -168,8 +169,5 @@ func renderMetricsChartSVG(snapshots []snapshot.Snapshot) string {
 }
 
 func pctVal(n, d int) float64 {
-	if d == 0 {
-		return 100
-	}
-	return math.Round(float64(n) / float64(d) * 100)
+	return math.Round(pctutil.Pct(n, d))
 }

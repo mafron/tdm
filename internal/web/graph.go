@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/mafron/tdm/internal/adr"
+	"github.com/mafron/tdm/internal/textutil"
 )
 
 func (s *Server) handleADRGraph(w http.ResponseWriter, _ *http.Request) {
@@ -127,10 +128,7 @@ func renderADRGraphSVG(adrs []adr.ADR, edges []adr.Edge) string {
 			class = "deprecated"
 		}
 
-		title := a.Title
-		if len(title) > 20 {
-			title = title[:17] + "..."
-		}
+		title := textutil.Truncate(a.Title, 20)
 
 		fmt.Fprintf(&sb, `<g class="node %s" transform="translate(%.0f,%.0f)">`, class, p.x, p.y)
 		fmt.Fprintf(&sb, `<rect width="%d" height="%d"/>`, nodeW, nodeH)

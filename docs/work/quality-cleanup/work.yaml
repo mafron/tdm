@@ -1,0 +1,33 @@
+id: quality-cleanup
+branch: chore/quality-cleanup
+status: completed
+specs: [SPEC-063, SPEC-064]
+designs: []
+adrs: []
+tasks:
+  - {id: T-1, title: Surface ADR frontmatter parse errors instead of swallowing them, status: done}
+  - {id: T-2, title: Reject a tdm impact path outside the repository root, status: done}
+  - {id: T-3, title: Unify the n/d*100 percent helper into internal/pctutil, status: done}
+  - {id: T-4, title: Rune-safe truncation via internal/textutil, status: done}
+notes: |
+  Four audit loose-ends bundled into one cleanup.
+
+  Two are correctness fixes and carry SPECs:
+  - SPEC-063 (T-1): adr.parseADR discarded a yaml.Unmarshal error and continued
+    with empty frontmatter, so a malformed ADR silently lost its enforces /
+    depends-on / phase / last-validated. It now returns the error named by file;
+    check surfaces it (loadADRs distinguishes a missing ADR dir from a broken
+    ADR) and lint-adr already propagated it.
+  - SPEC-064 (T-2): tdm impact treated a FILE outside the root as an unmatched
+    in-root path (filepath.Rel never returns ""), printing "No specs affected"
+    as if it were clean. It now rejects a "../"-escaping path to stderr and exits
+    non-zero.
+
+  Two are pure refactors with no behavior change and need no SPEC:
+  - T-3: the "n/d*100, d==0 => 100" helper was reimplemented in three places.
+    Extracted to internal/pctutil.Pct (unrounded). main.go and the web funcMap
+    stay unrounded; metrics_chart's pctVal keeps math.Round around the shared
+    result.
+  - T-4: byte-slice truncation split multibyte runes (em-dash, Japanese).
+    internal/textutil.Truncate truncates on []rune. graph.go calls it directly;
+    cmd_matrix's truncate keeps its newline-stripping and delegates the cut.

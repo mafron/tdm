@@ -1,7 +1,7 @@
 // Package adr は ADR ファイルのパースと関係グラフ構築を担う。
 package adr
 
-// Implements: SPEC-019, SPEC-036
+// Implements: SPEC-019, SPEC-036, SPEC-063
 
 import (
 	"fmt"
@@ -98,14 +98,15 @@ func parseADR(dir, name string) (ADR, error) {
 
 	if fmEnd > 0 {
 		var fm frontmatter
-		if err := yaml.Unmarshal([]byte(strings.Join(lines[1:fmEnd], "\n")), &fm); err == nil {
-			a.Phase = fm.Phase
-			a.LastValid = fm.LastValidated
-			a.DependsOn = toStringSlice(fm.DependsOn)
-			a.Supersedes = toStringSlice(fm.Supersedes)
-			a.SeeAlso = toStringSlice(fm.SeeAlso)
-			a.Enforces = toIDList(fm.Enforces)
+		if err := yaml.Unmarshal([]byte(strings.Join(lines[1:fmEnd], "\n")), &fm); err != nil {
+			return ADR{}, fmt.Errorf("%s: malformed frontmatter: %w", name, err)
 		}
+		a.Phase = fm.Phase
+		a.LastValid = fm.LastValidated
+		a.DependsOn = toStringSlice(fm.DependsOn)
+		a.Supersedes = toStringSlice(fm.Supersedes)
+		a.SeeAlso = toStringSlice(fm.SeeAlso)
+		a.Enforces = toIDList(fm.Enforces)
 		lines = lines[fmEnd+1:]
 	}
 

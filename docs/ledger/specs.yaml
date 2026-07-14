@@ -71,6 +71,18 @@ specs:
     verify: test
     status: implemented
 
+  - id: SPEC-064
+    title: impact rejects a path outside the repository root
+    description: >
+      tdm impact <file> resolves its argument against the repository root; a path
+      that escapes the root (filepath.Rel yields ".." or a "../"-prefixed path)
+      is reported to stderr as outside the repository and exits non-zero, instead
+      of being silently analyzed as an unmatched in-root path and printed as
+      "No specs affected" — which read as if the out-of-root file were clean.
+    requirements: [REQ-F-005]
+    verify: test
+    status: implemented
+
   # --- Metrics (REQ-F-004) ---
 
   - id: SPEC-012
@@ -247,6 +259,19 @@ specs:
 
   - id: SPEC-036
     title: ADR enforces frontmatter linkage
+    requirements: [REQ-F-008]
+    verify: test
+    status: implemented
+
+  - id: SPEC-063
+    title: ADR frontmatter parse failures are surfaced, not swallowed
+    description: >
+      When an ADR's YAML frontmatter fails to parse, the loader returns an error
+      naming the file rather than discarding it and continuing with an empty
+      frontmatter. A dropped frontmatter would silently vanish that ADR's
+      enforces/depends-on/phase/last-validated — making adr-dangling-enforces and
+      the relationship graph edges disappear for it — so the failure now surfaces
+      through lint-adr and check instead of passing as clean.
     requirements: [REQ-F-008]
     verify: test
     status: implemented

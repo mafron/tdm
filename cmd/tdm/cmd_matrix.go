@@ -12,6 +12,7 @@ import (
 	"github.com/mafron/tdm/internal/ledger"
 	"github.com/mafron/tdm/internal/model"
 	"github.com/mafron/tdm/internal/scanner"
+	"github.com/mafron/tdm/internal/textutil"
 )
 
 func cmdMatrix(args []string, out, errOut io.Writer) int {
@@ -161,9 +162,5 @@ func desMark(d model.Design, testedSet, implSet map[string]bool) string {
 }
 
 func truncate(s string, n int) string {
-	s = strings.ReplaceAll(s, "\n", " ")
-	if len(s) <= n {
-		return s
-	}
-	return s[:n-3] + "..."
+	return textutil.Truncate(strings.ReplaceAll(s, "\n", " "), n)
 }

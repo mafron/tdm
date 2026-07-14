@@ -19,6 +19,7 @@ import (
 	"github.com/mafron/tdm/internal/config"
 	"github.com/mafron/tdm/internal/ledger"
 	"github.com/mafron/tdm/internal/model"
+	"github.com/mafron/tdm/internal/pctutil"
 	"github.com/mafron/tdm/internal/progress"
 	"github.com/mafron/tdm/internal/scanner"
 )
@@ -75,12 +76,7 @@ func templateFuncs() template.FuncMap {
 			}
 			return m
 		},
-		"pct": func(n, d int) float64 {
-			if d == 0 {
-				return 100
-			}
-			return float64(n) / float64(d) * 100
-		},
+		"pct": pctutil.Pct,
 		"sub": func(a, b int) int { return a - b },
 		"statusClass": func(s string) string {
 			switch s {

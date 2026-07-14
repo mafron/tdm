@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -288,5 +289,34 @@ func TestLoadDir_emptyDir(t *testing.T) {
 	}
 	if len(adrs) != 0 {
 		t.Errorf("want 0 ADRs from empty dir, got %d", len(adrs))
+	}
+}
+
+// Verifies: SPEC-063
+func TestLoadDir_malformedFrontmatterSurfaces(t *testing.T) {
+	dir := t.TempDir()
+	// Unterminated flow sequence in enforces -> yaml.Unmarshal fails. Before the
+	// fix this error was discarded and the ADR loaded with empty frontmatter,
+	// silently dropping its enforces/depends-on/phase.
+	writeADR(t, dir, "0009-broken.md", `---
+phase: current
+enforces: [SPEC-001
+---
+
+# ADR-0009: Broken
+
+## Status
+Accepted
+`)
+
+	adrs, err := LoadDir(dir)
+	if err == nil {
+		t.Fatalf("want error for malformed frontmatter, got nil (adrs=%v)", adrs)
+	}
+	if !strings.Contains(err.Error(), "0009-broken.md") {
+		t.Errorf("want error naming the ADR file, got: %v", err)
+	}
+	if !strings.Contains(err.Error(), "frontmatter") {
+		t.Errorf("want error mentioning frontmatter, got: %v", err)
 	}
 }

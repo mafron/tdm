@@ -17,6 +17,7 @@ import (
 	"github.com/mafron/tdm/internal/config"
 	"github.com/mafron/tdm/internal/ledger"
 	"github.com/mafron/tdm/internal/model"
+	"github.com/mafron/tdm/internal/pctutil"
 	"github.com/mafron/tdm/internal/scanner"
 	"github.com/mafron/tdm/internal/work"
 )
@@ -185,6 +186,11 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 		_, _ = fmt.Fprintf(errOut, "tdm check: %v\n", err)
 		return exitError
 	}
+	adrs, err := loadADRs(rootDir, cfg)
+	if err != nil {
+		_, _ = fmt.Fprintf(errOut, "tdm check: %v\n", err)
+		return exitError
+	}
 
 	violations := checker.Check(l, checker.Options{
 		Strict:      *strict,
@@ -192,7 +198,7 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 		Links:       links,
 		ImplLinks:   implLinks,
 		SourceFiles: sourceFiles,
-		ADRs:        loadADRs(rootDir, cfg),
+		ADRs:        adrs,
 		Works:       loadWorks(rootDir, cfg),
 		HasWorkDir:  hasWorkDir(rootDir, cfg),
 	})
@@ -217,13 +223,18 @@ func cmdCheck(args []string, out, errOut io.Writer) int {
 	return exitViolations
 }
 
-// loadADRs は enforces 検証用に ADR を読み込む。ディレクトリ不在などは空扱い。
-func loadADRs(rootDir string, cfg config.Config) []adr.ADR {
+// loadADRs は enforces 検証用に ADR を読み込む。ディレクトリ不在は空扱い
+// (ADR を持たないプロジェクトでも check は動く) だが、壊れた ADR
+// (frontmatter のパース失敗など) は握り潰さずエラーとして返す。
+func loadADRs(rootDir string, cfg config.Config) ([]adr.ADR, error) {
 	adrs, err := adr.LoadDir(filepath.Join(rootDir, cfg.ADRDir))
 	if err != nil {
-		return nil
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
 	}
-	return adrs
+	return adrs, nil
 }
 
 // hasWorkDir は work dir の存在を返す (planned-without-work の有効化判定)。
@@ -324,10 +335,15 @@ func cmdJSON(args []string, out, errOut io.Writer) int {
 		_, _ = fmt.Fprintf(errOut, "tdm json: %v\n", err)
 		return exitError
 	}
+	adrs, err := loadADRs(rootDir, cfg)
+	if err != nil {
+		_, _ = fmt.Fprintf(errOut, "tdm json: %v\n", err)
+		return exitError
+	}
 
 	violations := checker.Check(l, checker.Options{
 		Root: rootDir, Links: links, ImplLinks: implLinks, SourceFiles: sourceFiles,
-		ADRs: loadADRs(rootDir, cfg),
+		ADRs: adrs,
 	})
 
 	data := struct {
@@ -381,10 +397,15 @@ func cmdDashboard(out, errOut io.Writer) int {
 		_, _ = fmt.Fprintf(errOut, "tdm: %v\n", err)
 		return exitError
 	}
+	adrs, err := loadADRs(rootDir, cfg)
+	if err != nil {
+		_, _ = fmt.Fprintf(errOut, "tdm: %v\n", err)
+		return exitError
+	}
 
 	violations := checker.Check(l, checker.Options{
 		Root: rootDir, Links: links, ImplLinks: implLinks, SourceFiles: sourceFiles,
-		ADRs: loadADRs(rootDir, cfg),
+		ADRs: adrs,
 	})
 
 	activeReqs := 0
@@ -428,7 +449,7 @@ func cmdDashboard(out, errOut io.Writer) int {
 	_, _ = fmt.Fprintln(out, "=== TDM Project Dashboard ===")
 	_, _ = fmt.Fprintln(out)
 	_, _ = fmt.Fprintf(out, "Requirements:  %d active, %d/%d covered (%.0f%%)\n",
-		activeReqs, coveredReqs, activeReqs, pct(coveredReqs, activeReqs))
+		activeReqs, coveredReqs, activeReqs, pctutil.Pct(coveredReqs, activeReqs))
 	_, _ = fmt.Fprintf(out, "Specs:         %d total, %d implemented, %d planned\n",
 		len(l.Specs), implementedSpecs, len(l.Specs)-implementedSpecs)
 	if len(l.Designs) > 0 {
@@ -447,10 +468,10 @@ func cmdDashboard(out, errOut io.Writer) int {
 			}
 		}
 		_, _ = fmt.Fprintf(out, "Designs:       %d total, %d implemented, %d/%d tested (%.0f%%)\n",
-			len(l.Designs), implementedDesigns, testedDesigns, testableDesigns, pct(testedDesigns, testableDesigns))
+			len(l.Designs), implementedDesigns, testedDesigns, testableDesigns, pctutil.Pct(testedDesigns, testableDesigns))
 	}
 	_, _ = fmt.Fprintf(out, "Test coverage: %d/%d testable specs verified (%.0f%%)\n",
-		testedSpecs, testableSpecs, pct(testedSpecs, testableSpecs))
+		testedSpecs, testableSpecs, pctutil.Pct(testedSpecs, testableSpecs))
 	_, _ = fmt.Fprintf(out, "Test links:    %d\n", len(links))
 	_, _ = fmt.Fprintf(out, "Review items:  %d\n", len(l.ReviewItems))
 
@@ -483,13 +504,6 @@ func resolveConfig(root string) (string, config.Config, error) {
 		return "", config.Config{}, err
 	}
 	return root, cfg, nil
-}
-
-func pct(n, d int) float64 {
-	if d == 0 {
-		return 100
-	}
-	return float64(n) / float64(d) * 100
 }
 
 func countADRFiles(dir string) int {
