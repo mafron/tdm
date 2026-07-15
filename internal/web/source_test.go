@@ -71,7 +71,7 @@ specs:
 	return root, escaped, cfg
 }
 
-// Verifies: SPEC-058
+// Verifies: DES-022
 //
 // 閉じた集合は、その要素が root 配下に収まっているときにだけ閉じている。
 // addViewable が要素を containment 検証しなければ、".." で始まらないのに
@@ -99,7 +99,7 @@ func TestSource_refuseEscapingRefAtSetConstruction(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-058
+// Verifies: DES-022
 //
 // containment 判定は相対 root でも成立しなければならない。`tdm serve --root .`
 // のように resolveConfig が相対パスをそのまま渡すと、正規化しない封じ込めは

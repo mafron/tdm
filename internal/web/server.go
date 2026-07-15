@@ -1,7 +1,7 @@
 // Package web はダッシュボードの HTTP サーバを担う。
 package web
 
-// Implements: DES-012, SPEC-026, SPEC-032, SPEC-058, SPEC-062
+// Implements: DES-012, SPEC-026, SPEC-032, DES-022, SPEC-062
 
 import (
 	"encoding/json"
@@ -55,7 +55,7 @@ type projectData struct {
 	// DesignsBySpec は親 SPEC ID ごとの DES 一覧。
 	DesignsBySpec map[string][]model.Design
 	// Viewable は /source が開いてよいファイルの、リポジトリ相対パスから
-	// ディスク上の絶対パスへの対応 (SPEC-058)。スキャナが Verifies/Implements で
+	// ディスク上の絶対パスへの対応 (DES-022)。スキャナが Verifies/Implements で
 	// 紐づけたファイルと、台帳の source / design_ref が指すファイルだけが要素になる。
 	// クエリ文字列は鍵として引かれるだけで、読む先は常にこの表の値 — traversal を
 	// 濾すのではなく、辿れる先を TDM 自身が導いた集合に閉じる (ADR-0019)。

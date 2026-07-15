@@ -1,6 +1,6 @@
 package web
 
-// Implements: SPEC-058
+// Implements: DES-022
 
 import (
 	"net/http"
