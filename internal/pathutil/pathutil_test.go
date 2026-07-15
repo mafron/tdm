@@ -25,8 +25,10 @@ func TestContained_unresolvableRelativeRootFailsClosed(t *testing.T) {
 	if err := os.Chdir(gone); err != nil {
 		t.Fatal(err)
 	}
+	// Removing the current working directory is a Unix trick; Windows locks the
+	// cwd and refuses, so skip there rather than fail on a supported target.
 	if err := os.Remove(gone); err != nil {
-		t.Fatal(err)
+		t.Skipf("cannot remove the working directory on this platform: %v", err)
 	}
 	if _, err := os.Getwd(); err == nil {
 		t.Skip("os.Getwd still resolves a removed cwd on this platform")
