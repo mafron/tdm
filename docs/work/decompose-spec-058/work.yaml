@@ -1,0 +1,14 @@
+id: decompose-spec-058
+branch: refactor/decompose-spec-058
+status: completed
+specs: [SPEC-058]
+designs: [DES-022, DES-023]
+adrs: []
+tasks:
+  - {id: T-1, title: Decompose SPEC-058 into DES-022 (viewer) and DES-023 (containment), status: done}
+notes: |
+  The granularity-gap rule flagged SPEC-058: three implementation files
+  and no designs. Decomposed into DES-022 (closed viewable set — source.go,
+  server.go) and DES-023 (root-containment primitive — pathutil). The impl
+  and test directives moved from SPEC-058 to the DES ids so the design
+  layer is not bypassed (design-bypass would otherwise fire under --strict).

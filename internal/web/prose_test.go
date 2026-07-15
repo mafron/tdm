@@ -188,7 +188,7 @@ func TestDetailViews_renderProseInHTML(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-058
+// Verifies: DES-022
 //
 // 閲覧可否は containment ではなく membership で決まる。リポジトリ内に実在しても
 // TDM が紐づけていないファイルは、リポジトリ外のファイルと同じく開けない。
@@ -221,7 +221,7 @@ func TestSource_onlyServesLedgerOrScannerPaths(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-058
+// Verifies: DES-022
 func TestSource_marksDirectiveLines(t *testing.T) {
 	t.Parallel()
 	var detail struct {
@@ -254,7 +254,7 @@ func TestSource_marksDirectiveLines(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-058
+// Verifies: DES-022
 //
 // スキャナは絶対パスを返す。ダッシュボードに運用者のホームディレクトリを
 // 出さないため、表示されるパスはリポジトリ相対でなければならない。

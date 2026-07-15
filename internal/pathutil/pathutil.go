@@ -1,7 +1,7 @@
 // Package pathutil は root 配下への封じ込め判定を一箇所に集める。
 package pathutil
 
-// Implements: SPEC-058
+// Implements: DES-023
 
 import (
 	"path/filepath"

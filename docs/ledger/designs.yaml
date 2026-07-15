@@ -129,3 +129,17 @@ designs:
     spec: SPEC-039
     verify: test
     status: implemented
+
+  # --- SPEC-058: source viewer containment ---
+
+  - id: DES-022
+    title: Closed viewable set construction and serving (source viewer)
+    spec: SPEC-058
+    verify: test
+    status: implemented
+
+  - id: DES-023
+    title: Root-containment primitive for viewer and ref resolution
+    spec: SPEC-058
+    verify: test
+    status: implemented

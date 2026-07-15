@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Verifies: SPEC-058
+// Verifies: DES-023
 //
 // root を絶対パスへ解決できないとき (相対 root で os.Getwd が失敗する = 作業
 // ディレクトリが消えている) は fail-closed で contained=false を返す。作業
@@ -39,7 +39,7 @@ func TestContained_unresolvableRelativeRootFailsClosed(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-058
+// Verifies: DES-023
 func TestContained(t *testing.T) {
 	t.Parallel()
 	root := filepath.FromSlash("/home/u/repo")
@@ -86,7 +86,7 @@ func TestContained(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-058
+// Verifies: DES-023
 //
 // 相対 root（`tdm serve --root .` や `--root sub/dir`）でも封じ込め判定が壊れて
 // はならない。Contained は内部で root を絶対パスへ正規化するため、呼び出し側が
@@ -114,7 +114,7 @@ func TestContained_relativeRootIsNormalized(t *testing.T) {
 	}
 }
 
-// Verifies: SPEC-058
+// Verifies: DES-023
 //
 // root の接頭辞に一致するが別ディレクトリ (root-sibling) を、封じ込め済みと
 // 誤認してはならない。root+Separator を要求することでこの取り違えを防ぐ。
