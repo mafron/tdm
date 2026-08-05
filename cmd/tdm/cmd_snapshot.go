@@ -1,12 +1,13 @@
 package main
 
-// Implements: DES-009
+// Implements: DES-009, SPEC-066
 
 import (
 	"flag"
 	"fmt"
 	"io"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/mafron/tdm/internal/checker"
@@ -19,6 +20,7 @@ func cmdSnapshot(args []string, out, errOut io.Writer) int {
 	fs := flag.NewFlagSet("snapshot", flag.ContinueOnError)
 	root := fs.String("root", "", "repository root")
 	file := fs.String("file", "", "output file (default: docs/tdm-metrics.jsonl)")
+	gate := fs.Bool("gate", false, "compare against last snapshot and fail on regression (does not append)")
 	if err := fs.Parse(args); err != nil {
 		return exitError
 	}
@@ -62,6 +64,10 @@ func cmdSnapshot(args []string, out, errOut io.Writer) int {
 		outPath = filepath.Join(rootDir, "docs", "tdm-metrics.jsonl")
 	}
 
+	if *gate {
+		return snapshotGate(outPath, s, out, errOut)
+	}
+
 	if err := snapshot.Append(outPath, s); err != nil {
 		_, _ = fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
 		return exitError
@@ -77,5 +83,41 @@ func cmdSnapshot(args []string, out, errOut io.Writer) int {
 	_, _ = fmt.Fprintf(out, "  Test coverage: %d/%d testable specs\n", s.TestedSpecs, s.TestableSpecs)
 	_, _ = fmt.Fprintf(out, "  Violations: %d\n", s.ViolationCount)
 
+	return exitOK
+}
+
+// snapshotGate は current を JSONL 最終行と比較する。追記はしない:
+// 赤い実行が自分の baseline を進めてしまうと ratchet が自壊する。
+func snapshotGate(path string, current snapshot.Snapshot, out, errOut io.Writer) int {
+	snaps, err := snapshot.LoadAll(path)
+	if err != nil {
+		_, _ = fmt.Fprintf(errOut, "tdm snapshot: %v\n", err)
+		return exitError
+	}
+	if len(snaps) == 0 {
+		_, _ = fmt.Fprintf(out, "tdm snapshot SKIP (no baseline at %s)\n", path)
+		return exitOK
+	}
+
+	baseline := snaps[len(snaps)-1]
+	deltas := snapshot.GatedDeltas(baseline, current)
+
+	regressed := 0
+	parts := make([]string, 0, len(deltas))
+	for _, d := range deltas {
+		part := fmt.Sprintf("%s %d→%d", d.Name, d.Baseline, d.Current)
+		if d.Regressed {
+			part += " REGRESS"
+			regressed++
+		}
+		parts = append(parts, part)
+	}
+	_, _ = fmt.Fprintln(out, strings.Join(parts, ", "))
+
+	if regressed > 0 {
+		_, _ = fmt.Fprintf(out, "tdm snapshot FAILED: %d metric(s) regressed (baseline %s)\n", regressed, baseline.Timestamp)
+		return exitViolations
+	}
+	_, _ = fmt.Fprintf(out, "tdm snapshot OK (no regression since %s)\n", baseline.Timestamp)
 	return exitOK
 }

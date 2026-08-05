@@ -1,4 +1,4 @@
-.PHONY: build test lint fmt fmt-check check check-strict ci coverage-gate lint-adr lint-work lint-commits lint-docs mutation
+.PHONY: build test lint fmt fmt-check check check-strict ci coverage-gate snapshot-gate lint-adr lint-work lint-commits lint-docs mutation
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
@@ -44,11 +44,16 @@ lint-commits:
 lint-docs:
 	go run ./cmd/tdm lint-docs
 
-ci: fmt-check lint test coverage-gate check-strict lint-adr lint-work lint-commits lint-docs
+ci: fmt-check lint test coverage-gate snapshot-gate check-strict lint-adr lint-work lint-commits lint-docs
 
 coverage-gate:
 	go run ./cmd/tdm coverage --profile coverage.out --gate
 	go run ./cmd/tdm coverage --profile coverage.out --by-design --gate
+
+# SKIPs until a baseline line is committed to docs/tdm-metrics.jsonl
+# (ADR-0022: activation is a deliberate act).
+snapshot-gate:
+	go run ./cmd/tdm snapshot --gate
 
 # --workers 1: parallel workers starve mutant test runs and misreport
 # them as TIMED OUT (observed with gremlins v0.5.0 / go1.26).

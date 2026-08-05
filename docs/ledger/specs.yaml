@@ -424,6 +424,24 @@ specs:
     verify: test
     status: implemented
 
+  - id: SPEC-066
+    title: Snapshot regression gate (snapshot --gate)
+    description: >
+      snapshot --gate recomputes current metrics and compares them against
+      the last line of the metrics JSONL without appending a new line.
+      Monotonic metrics (covered_reqs, impl_specs, tested_specs,
+      impl_designs, tested_designs) must not shrink and violation_count
+      must not grow; any regression prints the per-metric delta line and
+      fails the gate. Design-layer fields absent from pre-design baseline
+      lines decode as zero and cannot fail the gate. A missing or empty
+      metrics file skips the gate (exit 0). Gate mode never writes: a red
+      run must not advance the baseline, or the ratchet defeats itself.
+      Legitimate regressions are recorded by deliberately re-running plain
+      snapshot and committing the new baseline line (ADR-0022).
+    requirements: [REQ-N-003]
+    verify: test
+    status: implemented
+
   # --- Ledger prose (REQ-F-012, ADR-0019) ---
 
   - id: SPEC-053

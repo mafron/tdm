@@ -175,7 +175,7 @@ tdm matrix [--phase N] Traceability matrix (REQ x SPEC x Test)
 tdm des [ID]           List designs or show detail
 tdm work [NAME]        Work package list or detail
 tdm impact FILE        Change impact analysis
-tdm snapshot           Save metrics snapshot to JSONL
+tdm snapshot [--gate]  Save metrics snapshot to JSONL (--gate: fail on regression)
 tdm lint-work [NAME]   Validate work package structure
 tdm lint-commits       Validate commit trailers (--range REV..REV)
 tdm lint-docs          Validate CLI reference docs against commands
@@ -186,6 +186,17 @@ tdm json               Dump all data as JSON
 tdm init [--level N]   Initialize TDM in a project
 tdm version            Show version
 ```
+
+### Metrics Ratchet
+
+`tdm snapshot` appends the current metrics to `docs/tdm-metrics.jsonl`;
+`tdm snapshot --gate` compares fresh metrics against the last committed
+line and fails when a monotonic metric regresses (covered requirements,
+implemented/tested specs and designs shrink; violations grow) without
+appending anything. There is no override flag: a legitimate regression
+is accepted by deliberately re-running plain `tdm snapshot` and
+committing the new baseline line, keeping the dip auditable in the
+metrics history (ADR-0022).
 
 ## Commit Convention
 

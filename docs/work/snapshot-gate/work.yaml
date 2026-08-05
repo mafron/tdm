@@ -1,0 +1,20 @@
+id: snapshot-gate
+branch: feat/snapshot-gate
+status: completed
+specs: [SPEC-066]
+designs: []
+adrs: [ADR-0022]
+tasks:
+  - {id: T-1, title: "Register ledger entries and ADR-0022; GatedDeltas comparison in internal/snapshot (TDD)", status: done}
+  - {id: T-2, title: "snapshot --gate CLI wiring with SKIP and exit codes", status: done}
+  - {id: T-3, title: "Docs, Makefile snapshot-gate target in ci, status flips", status: done}
+notes: |
+  Issue #43. Gate compares the freshly collected metrics against the
+  last line of docs/tdm-metrics.jsonl and fails on monotonic regressions
+  (covered_reqs, impl_specs, tested_specs, impl_designs, tested_designs
+  shrink; violation_count grows). Compare-only: gate mode never appends,
+  otherwise a red run would advance its own baseline. Missing/empty
+  baseline file SKIPs (exit 0). No --allow-regress flag: a legitimate
+  regression is accepted by deliberately re-running plain snapshot and
+  committing the new line (ADR-0022). This repo has no committed metrics
+  file, so the ci target SKIPs until a baseline line is committed.

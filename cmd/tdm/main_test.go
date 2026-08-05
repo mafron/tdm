@@ -1018,6 +1018,97 @@ func TestSnapshot_unwritablePath(t *testing.T) {
 	}
 }
 
+// Verifies: SPEC-066
+func TestSnapshotGate_skipWithoutBaseline(t *testing.T) {
+	dir := setupProject(t)
+	if err := os.MkdirAll(filepath.Join(dir, "docs"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	out, _, code := runInDir(t, dir, []string{"snapshot", "--gate"})
+	if code != 0 {
+		t.Fatalf("want exit 0 without a baseline, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "tdm snapshot SKIP") {
+		t.Errorf("want SKIP line, got: %s", out)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "docs", "tdm-metrics.jsonl")); !os.IsNotExist(err) {
+		t.Error("gate mode must not create the metrics file")
+	}
+}
+
+// Verifies: SPEC-066
+func TestSnapshotGate_ok(t *testing.T) {
+	dir := setupProject(t)
+	if err := os.MkdirAll(filepath.Join(dir, "docs"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, code := runInDir(t, dir, []string{"snapshot"}); code != 0 {
+		t.Fatalf("baseline snapshot failed with exit %d", code)
+	}
+	out, _, code := runInDir(t, dir, []string{"snapshot", "--gate"})
+	if code != 0 {
+		t.Fatalf("want exit 0 for unchanged metrics, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "tdm snapshot OK") {
+		t.Errorf("want OK line, got: %s", out)
+	}
+	if !strings.Contains(out, "covered_reqs") {
+		t.Errorf("want per-metric delta line, got: %s", out)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "docs", "tdm-metrics.jsonl")) //nolint:gosec // test reads from t.TempDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(data), "\n"); n != 1 {
+		t.Errorf("gate mode must not append: want 1 JSONL line, got %d", n)
+	}
+}
+
+// Verifies: SPEC-066
+func TestSnapshotGate_regression(t *testing.T) {
+	// 手書き baseline で covered_reqs と tested_specs を到達不能な値に
+	// 膨らませ、現在値との比較が後退として検出されることを確認する。
+	dir := setupProject(t)
+	if err := os.MkdirAll(filepath.Join(dir, "docs"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	baseline := `{"timestamp":"2026-01-01T00:00:00Z","covered_reqs":999,"tested_specs":999}` + "\n"
+	if err := os.WriteFile(filepath.Join(dir, "docs", "tdm-metrics.jsonl"), []byte(baseline), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, _, code := runInDir(t, dir, []string{"snapshot", "--gate"})
+	if code != exitViolations {
+		t.Fatalf("want exit %d for regression, got %d: %s", exitViolations, code, out)
+	}
+	if !strings.Contains(out, "REGRESS") {
+		t.Errorf("want REGRESS marker, got: %s", out)
+	}
+	if !strings.Contains(out, "tdm snapshot FAILED: 2 metric(s) regressed") {
+		t.Errorf("want FAILED line with count, got: %s", out)
+	}
+	if !strings.Contains(out, "2026-01-01T00:00:00Z") {
+		t.Errorf("want baseline timestamp in output, got: %s", out)
+	}
+}
+
+// Verifies: SPEC-066
+func TestSnapshotGate_corruptBaseline(t *testing.T) {
+	dir := setupProject(t)
+	if err := os.MkdirAll(filepath.Join(dir, "docs"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "docs", "tdm-metrics.jsonl"), []byte("not json\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, errOut, code := runInDir(t, dir, []string{"snapshot", "--gate"})
+	if code != exitError {
+		t.Fatalf("want exit %d for corrupt baseline, got %d", exitError, code)
+	}
+	if !strings.Contains(errOut, "tdm snapshot:") {
+		t.Errorf("want snapshot parse error, got: %s", errOut)
+	}
+}
+
 // Verifies: DES-005
 func TestLintWork_emptyWorkDir(t *testing.T) {
 	dir := setupProject(t)
