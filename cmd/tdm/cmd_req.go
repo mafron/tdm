@@ -1,6 +1,6 @@
 package main
 
-// Implements: DES-007, SPEC-056
+// Implements: DES-007, SPEC-056, DES-025
 
 import (
 	"flag"
@@ -19,7 +19,7 @@ func cmdReq(args []string, out, errOut io.Writer) int {
 	fs := flag.NewFlagSet("req", flag.ContinueOnError)
 	root := fs.String("root", "", "repository root")
 	phase := fs.Int("phase", 0, "filter by phase (0 = all)")
-	status := fs.String("status", "", "filter by status (active|deferred|dropped)")
+	status := fs.String("status", "", "filter by status (planned|active|deferred|dropped)")
 	uncovered := fs.Bool("uncovered", false, "show only uncovered requirements")
 	if err := fs.Parse(args); err != nil {
 		return exitError
@@ -105,6 +105,8 @@ func cmdReq(args []string, out, errOut io.Writer) int {
 
 func fmtStatus(s string) string {
 	switch s {
+	case "planned":
+		return "[planned] "
 	case "active":
 		return "[active]  "
 	case "deferred":

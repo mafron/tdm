@@ -261,6 +261,37 @@ func TestReq(t *testing.T) {
 	}
 }
 
+// Verifies: DES-025
+func TestReq_plannedFilterAndBadge(t *testing.T) {
+	dir := setupMatrixProject(t)
+	out, _, code := runInDir(t, dir, []string{"req", "--status", "planned"})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	if !strings.Contains(out, "REQ-F-004") || !strings.Contains(out, "[planned]") {
+		t.Errorf("want planned requirement with [planned] badge, got: %s", out)
+	}
+	if strings.Contains(out, "REQ-F-001") {
+		t.Errorf("status filter must exclude active requirements, got: %s", out)
+	}
+}
+
+// Verifies: DES-025
+func TestStatus_plannedCount(t *testing.T) {
+	dir := setupMatrixProject(t)
+	out, _, code := runInDir(t, dir, []string{})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d: %s", code, out)
+	}
+	// planned は別カウント、coverage 分母は active のみ (2 active / 1 planned)。
+	if !strings.Contains(out, "2 active, 1 planned") {
+		t.Errorf("want planned count in dashboard, got: %s", out)
+	}
+	if !strings.Contains(out, "1/2 covered") {
+		t.Errorf("coverage denominator must stay active-only, got: %s", out)
+	}
+}
+
 // Verifies: DES-010
 func TestSpec_list(t *testing.T) {
 	dir := setupProject(t)
