@@ -15,6 +15,8 @@ func TestCollect(t *testing.T) {
 			{ID: "REQ-F-001", Status: "active"},
 			{ID: "REQ-F-002", Status: "active"},
 			{ID: "REQ-F-003", Status: "deferred"},
+			{ID: "REQ-F-004", Status: "planned"},
+			{ID: "REQ-F-005", Status: "planned"},
 		},
 		Specs: []model.Spec{
 			{ID: "SPEC-001", Verify: "test", Status: "implemented", Requirements: []string{"REQ-F-001"}},
@@ -37,11 +39,15 @@ func TestCollect(t *testing.T) {
 
 	s := Collect(ledger, links, violations)
 
-	if s.ReqCount != 3 {
-		t.Errorf("ReqCount = %d, want 3", s.ReqCount)
+	if s.ReqCount != 5 {
+		t.Errorf("ReqCount = %d, want 5", s.ReqCount)
 	}
+	// planned は別カウントされ、active の分子・分母を薄めない (DES-024)。
 	if s.ActiveReqCount != 2 {
 		t.Errorf("ActiveReqCount = %d, want 2", s.ActiveReqCount)
+	}
+	if s.PlannedReqCount != 2 {
+		t.Errorf("PlannedReqCount = %d, want 2", s.PlannedReqCount)
 	}
 	if s.CoveredReqs != 2 {
 		t.Errorf("CoveredReqs = %d, want 2", s.CoveredReqs)
@@ -99,6 +105,9 @@ func TestLoadAll_linesWithoutDesignFields(t *testing.T) {
 	}
 	if loaded[0].DesignCount != 0 || loaded[0].TestedDesigns != 0 {
 		t.Errorf("design fields must default to 0, got %+v", loaded[0])
+	}
+	if loaded[0].PlannedReqCount != 0 {
+		t.Errorf("planned_req_count must default to 0 on old lines, got %d", loaded[0].PlannedReqCount)
 	}
 }
 

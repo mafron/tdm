@@ -7,7 +7,7 @@ adrs: [ADR-0023]
 tasks:
   - {id: T-1, title: "Register work package, ledger entries, ADR-0023", status: todo}
   - {id: T-2, title: "Ledger enum accepts planned; uncovered-req exemption locked by test", status: done}
-  - {id: T-3, title: "Snapshot planned_req_count", status: todo}
+  - {id: T-3, title: "Snapshot planned_req_count", status: done}
   - {id: T-4, title: "CLI surfaces render planned (matrix, req, status)", status: todo}
   - {id: T-5, title: "Web surfaces render planned (matrix, dashboard, metrics table)", status: todo}
   - {id: T-6, title: "Migrate Phase-2 roadmap to planned; supersede ADR-0015; docs", status: todo}
