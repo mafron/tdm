@@ -1,7 +1,7 @@
 // tdm は REQ/SPEC/DES と実装・テストのトレーサビリティを管理する CLI。
 package main
 
-// Implements: DES-001, SPEC-025
+// Implements: DES-001, SPEC-025, DES-025
 
 import (
 	"encoding/json"
@@ -367,6 +367,7 @@ func cmdDashboard(out, errOut io.Writer) int {
 	violations := checker.Check(l, opts)
 
 	activeReqs := 0
+	plannedReqs := 0
 	coveredReqs := 0
 	coveredSet := map[string]bool{}
 	for _, s := range l.Specs {
@@ -375,11 +376,14 @@ func cmdDashboard(out, errOut io.Writer) int {
 		}
 	}
 	for _, r := range l.Requirements {
-		if r.Status == "active" {
+		switch r.Status {
+		case "active":
 			activeReqs++
 			if coveredSet[r.ID] {
 				coveredReqs++
 			}
+		case "planned":
+			plannedReqs++
 		}
 	}
 
@@ -406,8 +410,8 @@ func cmdDashboard(out, errOut io.Writer) int {
 
 	_, _ = fmt.Fprintln(out, "=== TDM Project Dashboard ===")
 	_, _ = fmt.Fprintln(out)
-	_, _ = fmt.Fprintf(out, "Requirements:  %d active, %d/%d covered (%.0f%%)\n",
-		activeReqs, coveredReqs, activeReqs, pctutil.Pct(coveredReqs, activeReqs))
+	_, _ = fmt.Fprintf(out, "Requirements:  %d active, %d planned, %d/%d covered (%.0f%%)\n",
+		activeReqs, plannedReqs, coveredReqs, activeReqs, pctutil.Pct(coveredReqs, activeReqs))
 	_, _ = fmt.Fprintf(out, "Specs:         %d total, %d implemented, %d planned\n",
 		len(l.Specs), implementedSpecs, len(l.Specs)-implementedSpecs)
 	if len(l.Designs) > 0 {

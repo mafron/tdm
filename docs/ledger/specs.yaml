@@ -547,3 +547,20 @@ specs:
     requirements: [REQ-F-001]
     verify: test
     status: implemented
+
+  # --- Requirement lifecycle (REQ-F-016) ---
+
+  - id: SPEC-067
+    title: Requirement status planned is a first-class lifecycle state
+    description: >
+      The ledger accepts planned|active|deferred|dropped for requirements,
+      symmetric with the spec/design planned|implemented split. A planned
+      requirement is registered but unclaimed backlog: it renders in the
+      matrix and dashboard (tagged, without the NO SPECS alarm), is counted
+      separately in snapshots as planned_req_count, is exempt from
+      uncovered-req, and never enters a coverage denominator — bulk-imported
+      backlogs must not dilute the coverage of work actually underway
+      (ADR-0023). deferred means paused-after-started only.
+    requirements: [REQ-F-016]
+    verify: test
+    status: implemented

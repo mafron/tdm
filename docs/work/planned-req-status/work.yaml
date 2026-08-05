@@ -1,0 +1,23 @@
+id: planned-req-status
+branch: feat/planned-req-status
+status: completed
+specs: [SPEC-067]
+designs: [DES-024, DES-025]
+adrs: [ADR-0023]
+tasks:
+  - {id: T-1, title: "Register work package, ledger entries, ADR-0023", status: done}
+  - {id: T-2, title: "Ledger enum accepts planned; uncovered-req exemption locked by test", status: done}
+  - {id: T-3, title: "Snapshot planned_req_count", status: done}
+  - {id: T-4, title: "CLI surfaces render planned (matrix, req, status)", status: done}
+  - {id: T-5, title: "Web surfaces render planned (matrix, dashboard, metrics table)", status: done}
+  - {id: T-6, title: "Migrate Phase-2 roadmap to planned; supersede ADR-0015; docs", status: done}
+notes: |
+  Issue #44. planned = registered, not yet claimed by work: exempt from
+  uncovered-req, rendered in matrix/dashboard with a planned tag and no
+  NO SPECS alarm, counted separately as planned_req_count, excluded from
+  every coverage denominator. deferred regains its paused-after-started
+  meaning; ADR-0023 supersedes ADR-0015 (deferred+phase roadmap).
+  The strict planned-req-without-work check floated in issue #44 is
+  deliberately rejected: work packages carry no requirements field, and
+  planned+unclaimed is the normal backlog state after bulk import — the
+  check would only spam warnings.

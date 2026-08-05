@@ -44,6 +44,8 @@ Work Packages → Tasks → Commits
 
 `--strict` applies untested-* to planned entries not claimed by an in-progress work package and upgrades design-bypass / planned-without-work from warning to error.
 
+uncovered-req applies to `active` requirements only: `planned` (registered backlog, ADR-0023), `deferred`, and `dropped` requirements are exempt in both modes.
+
 ## Verifies Directive
 
 The traceability link between tests and specs uses a comment directive placed immediately before the test function:
@@ -75,7 +77,7 @@ Requirements and specifications are stored in YAML ledgers under `docs/ledger/` 
 requirements:
   - id: REQ-F-001
     title: User can create an account
-    status: active        # active | deferred | dropped
+    status: active        # planned | active | deferred | dropped
     phase: 1
     source:
       - docs/design/overview.md#User Management

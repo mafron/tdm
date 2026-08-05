@@ -1,6 +1,6 @@
 package main
 
-// Implements: DES-006, SPEC-062
+// Implements: DES-006, SPEC-062, DES-025
 
 import (
 	"flag"
@@ -81,7 +81,7 @@ func cmdMatrix(args []string, out, errOut io.Writer) int {
 		if *phase > 0 && r.Phase != *phase {
 			continue
 		}
-		if r.Status != "active" {
+		if r.Status != "active" && r.Status != "planned" {
 			continue
 		}
 
@@ -99,8 +99,13 @@ func cmdMatrix(args []string, out, errOut io.Writer) int {
 			}
 		}
 
-		_, _ = fmt.Fprintf(out, "%s  (phase %d)  %s\n", r.ID, r.Phase, r.Title)
-		if len(specs) == 0 {
+		tag := ""
+		if r.Status == "planned" {
+			tag = "[planned]  "
+		}
+		_, _ = fmt.Fprintf(out, "%s  (phase %d)  %s%s\n", r.ID, r.Phase, tag, r.Title)
+		// spec を持たない planned はバックログの正常状態なので警告しない (ADR-0023)。
+		if len(specs) == 0 && r.Status == "active" {
 			_, _ = fmt.Fprintln(out, "  [!] NO SPECS")
 		}
 		for _, s := range specs {

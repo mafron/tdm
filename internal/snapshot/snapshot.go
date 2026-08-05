@@ -1,7 +1,7 @@
 // Package snapshot はメトリクスの JSONL 記録を担う。
 package snapshot
 
-// Implements: SPEC-012
+// Implements: SPEC-012, DES-024
 
 import (
 	"bufio"
@@ -17,13 +17,15 @@ type Snapshot struct {
 	Timestamp      string `json:"timestamp"`
 	ReqCount       int    `json:"req_count"`
 	ActiveReqCount int    `json:"active_req_count"`
-	CoveredReqs    int    `json:"covered_reqs"`
-	SpecCount      int    `json:"spec_count"`
-	ImplSpecs      int    `json:"impl_specs"`
-	TestableSpecs  int    `json:"testable_specs"`
-	TestedSpecs    int    `json:"tested_specs"`
-	LinkCount      int    `json:"link_count"`
-	ViolationCount int    `json:"violation_count"`
+	// planned req は登録済み未着手。導入前の JSONL 行ではゼロ値になる。
+	PlannedReqCount int `json:"planned_req_count"`
+	CoveredReqs     int `json:"covered_reqs"`
+	SpecCount       int `json:"spec_count"`
+	ImplSpecs       int `json:"impl_specs"`
+	TestableSpecs   int `json:"testable_specs"`
+	TestedSpecs     int `json:"tested_specs"`
+	LinkCount       int `json:"link_count"`
+	ViolationCount  int `json:"violation_count"`
 	// 設計層メトリクス。導入前の JSONL 行ではゼロ値になる。
 	DesignCount     int `json:"design_count"`
 	ImplDesigns     int `json:"impl_designs"`
@@ -41,13 +43,16 @@ func Collect(ledger *model.Ledger, links []model.TestLink, violations []model.Vi
 		}
 	}
 
-	activeReqs, coveredReqs := 0, 0
+	activeReqs, plannedReqs, coveredReqs := 0, 0, 0
 	for _, r := range ledger.Requirements {
-		if r.Status == "active" {
+		switch r.Status {
+		case "active":
 			activeReqs++
 			if coveredSet[r.ID] {
 				coveredReqs++
 			}
+		case "planned":
+			plannedReqs++
 		}
 	}
 
@@ -87,6 +92,7 @@ func Collect(ledger *model.Ledger, links []model.TestLink, violations []model.Vi
 	return Snapshot{
 		ReqCount:        len(ledger.Requirements),
 		ActiveReqCount:  activeReqs,
+		PlannedReqCount: plannedReqs,
 		CoveredReqs:     coveredReqs,
 		SpecCount:       len(ledger.Specs),
 		ImplSpecs:       implSpecs,

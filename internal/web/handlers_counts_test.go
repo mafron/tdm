@@ -15,7 +15,7 @@ import (
 // `x++` and every status predicate behind them can be mutated freely. This
 // fixture gives each counter a distinct, hand-checkable value:
 //
-//	requirements: 3 active (2 of them covered by a spec) + 1 deferred
+//	requirements: 3 active (2 of them covered by a spec) + 1 deferred + 1 planned
 //	specs:        5 total, 3 implemented, 4 verify=test, 2 of those tested
 //	designs:      4 total, 2 implemented, 3 verify=test, 1 of those tested
 func setupCountProject(t *testing.T) (string, config.Config) {
@@ -45,6 +45,7 @@ requirements:
   - {id: REQ-F-002, title: Covered two, status: active, phase: 1}
   - {id: REQ-F-003, title: Uncovered, status: active, phase: 1}
   - {id: REQ-N-001, title: Deferred, status: deferred, phase: 2}
+  - {id: REQ-F-005, title: Planned backlog, status: planned, phase: 2}
 `)
 
 	write(filepath.Join(dir, "docs", "spec", "specs.yaml"), `
@@ -122,7 +123,8 @@ func TestDashboard_counters(t *testing.T) {
 	got := dashboardJSON(t)
 
 	want := map[string]float64{
-		"ActiveReqs":      3, // the deferred requirement is not active
+		"ActiveReqs":      3, // the deferred and planned requirements are not active
+		"PlannedReqs":     1, // REQ-F-005 only — planned never dilutes coverage (DES-025)
 		"CoveredReqs":     2, // REQ-F-003 has no spec
 		"TotalSpecs":      5,
 		"ImplSpecs":       3, // 001, 002, 004
@@ -142,6 +144,45 @@ func TestDashboard_counters(t *testing.T) {
 		if v != w {
 			t.Errorf("%s = %v, want %v", k, v, w)
 		}
+	}
+}
+
+// Verifies: DES-025
+//
+// The matrix renders planned requirements alongside active ones; deferred
+// and dropped stay hidden.
+func TestMatrixView_plannedRowIncluded(t *testing.T) {
+	t.Parallel()
+	dir, cfg := setupCountProject(t)
+	srv, err := NewServer(dir, cfg)
+	if err != nil {
+		t.Fatalf("NewServer: %v", err)
+	}
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, httptest.NewRequest("GET", "/matrix?format=json", nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w.Code)
+	}
+
+	var rows []struct {
+		Req struct{ ID, Status string }
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &rows); err != nil {
+		t.Fatalf("decode: %v (body=%s)", err, w.Body.String())
+	}
+
+	statusByID := map[string]string{}
+	for _, r := range rows {
+		statusByID[r.Req.ID] = r.Req.Status
+	}
+	if statusByID["REQ-F-005"] != "planned" {
+		t.Errorf("planned requirement must render in the matrix, got rows %v", statusByID)
+	}
+	if _, ok := statusByID["REQ-N-001"]; ok {
+		t.Errorf("deferred requirement must stay hidden, got rows %v", statusByID)
+	}
+	if len(rows) != 4 {
+		t.Errorf("want 3 active + 1 planned rows, got %d: %v", len(rows), statusByID)
 	}
 }
 

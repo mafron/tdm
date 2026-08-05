@@ -1,7 +1,7 @@
 // Package ledger は spec_dir 配下の YAML 台帳の読み込みを担う。
 package ledger
 
-// Implements: SPEC-018, SPEC-033, SPEC-054
+// Implements: SPEC-018, SPEC-033, SPEC-054, DES-024
 
 import (
 	"bytes"
@@ -65,12 +65,12 @@ func Load(specDir string) (*model.Ledger, error) {
 }
 
 func validateEnums(l *model.Ledger) error {
-	validReqStatus := map[string]bool{"active": true, "deferred": true, "dropped": true}
+	validReqStatus := map[string]bool{"planned": true, "active": true, "deferred": true, "dropped": true}
 	validVerify := map[string]bool{"test": true, "manual": true}
 	validSpecStatus := map[string]bool{"planned": true, "implemented": true}
 	for _, r := range l.Requirements {
 		if !validReqStatus[r.Status] {
-			return fmt.Errorf("requirement %s: invalid status %q (want active|deferred|dropped)", r.ID, r.Status)
+			return fmt.Errorf("requirement %s: invalid status %q (want planned|active|deferred|dropped)", r.ID, r.Status)
 		}
 	}
 	for _, s := range l.Specs {

@@ -36,6 +36,10 @@ requirements:
     title: Dropped requirement
     status: dropped
     phase: 1
+  - id: REQ-F-004
+    title: Planned backlog requirement
+    status: planned
+    phase: 1
 `)
 
 	write("docs/ledger/specs.yaml", `
@@ -132,6 +136,28 @@ func TestMatrix_marksEverySpecState(t *testing.T) {
 	}
 	if !strings.Contains(out, "Untested spec with a deliberately long title that must be...") {
 		t.Errorf("long spec title must be truncated to 60\n---\n%s", out)
+	}
+}
+
+// Verifies: DES-025
+func TestMatrix_plannedReqRendered(t *testing.T) {
+	dir := setupMatrixProject(t)
+
+	out, errOut, code := runInDir(t, dir, []string{"matrix"})
+	if code != exitOK {
+		t.Fatalf("exit = %d, stderr = %s", code, errOut)
+	}
+
+	if !strings.Contains(out, "REQ-F-004  (phase 1)  [planned]  Planned backlog requirement") {
+		t.Errorf("planned requirement must render with a [planned] tag\n---\n%s", out)
+	}
+	// spec 無し planned はバックログの正常状態: NO SPECS は active (REQ-F-002) の 1 回だけ。
+	if n := strings.Count(out, "[!] NO SPECS"); n != 1 {
+		t.Errorf("NO SPECS alarm must fire only for the active spec-less requirement, got %d\n---\n%s", n, out)
+	}
+	// active 行のフォーマットは不変。
+	if !strings.Contains(out, "REQ-F-001  (phase 1)  Requirement carrying every spec state") {
+		t.Errorf("active requirement line format must be unchanged\n---\n%s", out)
 	}
 }
 

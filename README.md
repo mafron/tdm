@@ -102,6 +102,8 @@ Tests
 
 `--strict` additionally applies untested-* to planned entries (unless an in-progress work package claims them) and upgrades design-bypass / planned-without-work from warning to error.
 
+uncovered-req applies to `active` requirements only — `planned` requirements (registered backlog, ADR-0023) are exempt, so a day-one backlog import keeps `tdm check` green.
+
 ## Ledger Prose
 
 A ledger entry records *why* it exists, not just that it does. Requirements, specs, and designs each take an optional `description` — the irreducible rationale, in your words, held next to the entry it explains. Rationale that outgrows a sentence lives in a document, and the entry points at it:
