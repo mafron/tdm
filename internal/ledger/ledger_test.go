@@ -198,6 +198,27 @@ requirements:
 	}
 }
 
+// Verifies: DES-024
+func TestLoad_plannedReqStatus(t *testing.T) {
+	dir := t.TempDir()
+	writeYAML(t, dir, "requirements.yaml", `
+requirements:
+  - id: REQ-F-001
+    title: Registered backlog item
+    status: planned
+    phase: 2
+`)
+	writeYAML(t, dir, "specs.yaml", validSpecs)
+
+	l, err := Load(dir)
+	if err != nil {
+		t.Fatalf("planned requirement status must be accepted, got %v", err)
+	}
+	if l.Requirements[0].Status != "planned" {
+		t.Errorf("Status = %q, want planned", l.Requirements[0].Status)
+	}
+}
+
 // Verifies: SPEC-018
 func TestLoad_invalidVerify(t *testing.T) {
 	dir := t.TempDir()

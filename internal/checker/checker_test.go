@@ -51,6 +51,24 @@ func TestCheckUncoveredReq(t *testing.T) {
 	}
 }
 
+// Verifies: DES-024
+func TestCheckUncoveredReq_plannedExempt(t *testing.T) {
+	// planned は登録済み未着手のバックログ状態であり、spec を持たなくても
+	// uncovered-req を発火させない (ADR-0023)。--strict でも同様。
+	t.Parallel()
+	l := &model.Ledger{
+		Requirements: []model.Requirement{{ID: "REQ-F-001", Status: "planned"}},
+		Specs:        []model.Spec{},
+	}
+	for _, strict := range []bool{false, true} {
+		for _, v := range Check(l, Options{Strict: strict}) {
+			if v.Type == "uncovered-req" {
+				t.Errorf("strict=%v: planned requirement must be exempt from uncovered-req, got %+v", strict, v)
+			}
+		}
+	}
+}
+
 // Verifies: SPEC-003
 func TestCheckUntestedSpec(t *testing.T) {
 	t.Parallel()
