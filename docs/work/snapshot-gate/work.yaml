@@ -1,13 +1,13 @@
 id: snapshot-gate
 branch: feat/snapshot-gate
-status: in-progress
+status: completed
 specs: [SPEC-066]
 designs: []
 adrs: [ADR-0022]
 tasks:
   - {id: T-1, title: "Register ledger entries and ADR-0022; GatedDeltas comparison in internal/snapshot (TDD)", status: done}
   - {id: T-2, title: "snapshot --gate CLI wiring with SKIP and exit codes", status: done}
-  - {id: T-3, title: "Docs, Makefile snapshot-gate target in ci, status flips", status: todo}
+  - {id: T-3, title: "Docs, Makefile snapshot-gate target in ci, status flips", status: done}
 notes: |
   Issue #43. Gate compares the freshly collected metrics against the
   last line of docs/tdm-metrics.jsonl and fails on monotonic regressions

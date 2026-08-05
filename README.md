@@ -53,7 +53,7 @@ tdm adr [N] [--graph]  List ADRs, show detail, or dependency graph
 tdm matrix [--phase N] Traceability matrix (REQ x SPEC x Test)
 tdm work [NAME]        Work package list or detail
 tdm impact FILE        Change impact analysis (file -> SPEC -> REQ)
-tdm snapshot           Save metrics snapshot to JSONL
+tdm snapshot [--gate]  Save metrics snapshot to JSONL (--gate: fail on regression)
 tdm lint-work [NAME]   Validate work package structure
 tdm lint-commits       Validate commit trailers (--range REV..REV)
 tdm lint-docs          Validate CLI reference docs against commands

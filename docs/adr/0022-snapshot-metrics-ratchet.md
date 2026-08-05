@@ -10,7 +10,7 @@ enforces: SPEC-066
 # ADR-0022: Snapshot Metrics Ratchet — Compare-Only Gate Against the Last JSONL Line
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 The coverage gate (ADR-0008, ADR-0012) and the mutation baseline

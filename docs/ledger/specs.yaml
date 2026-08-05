@@ -440,7 +440,7 @@ specs:
       snapshot and committing the new baseline line (ADR-0022).
     requirements: [REQ-N-003]
     verify: test
-    status: planned
+    status: implemented
 
   # --- Ledger prose (REQ-F-012, ADR-0019) ---
 
