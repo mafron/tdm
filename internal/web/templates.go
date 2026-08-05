@@ -1,6 +1,6 @@
 package web
 
-// Implements: DES-014, SPEC-057
+// Implements: DES-014, SPEC-057, DES-025
 
 const allTemplates = `
 {{define "head"}}
@@ -43,6 +43,13 @@ const allTemplates = `
     <div class="card-value">{{.CoveredReqs}}/{{.ActiveReqs}}</div>
     <div class="card-sub">covered ({{printf "%.0f" (pct .CoveredReqs .ActiveReqs)}}%)</div>
   </div>
+  {{if .PlannedReqs}}
+  <div class="card">
+    <div class="card-label">Planned</div>
+    <div class="card-value">{{.PlannedReqs}}</div>
+    <div class="card-sub">registered, not started</div>
+  </div>
+  {{end}}
   <div class="card">
     <div class="card-label">Specs</div>
     <div class="card-value">{{.ImplSpecs}}/{{.TotalSpecs}}</div>
@@ -321,7 +328,7 @@ const allTemplates = `
 {{$designs := .DesignsBySpec}}
 {{range .Rows}}
 <div class="matrix-req">
-  <h3>{{.Req.ID}} (phase {{.Req.Phase}})</h3>
+  <h3>{{.Req.ID}} (phase {{.Req.Phase}}){{if eq .Req.Status "planned"}} <span class="badge badge-planned">planned</span>{{end}}</h3>
   <p>{{.Req.Title}}</p>
   {{if .Specs}}
   <div class="matrix-specs">
@@ -422,6 +429,7 @@ const allTemplates = `
     <tr>
       <th>Timestamp</th>
       <th>Reqs (active)</th>
+      <th>Planned</th>
       <th>Covered</th>
       <th>Specs</th>
       <th>Implemented</th>
@@ -435,6 +443,7 @@ const allTemplates = `
   <tr>
     <td>{{.Timestamp}}</td>
     <td>{{.ActiveReqCount}}</td>
+    <td>{{.PlannedReqCount}}</td>
     <td>{{.CoveredReqs}}</td>
     <td>{{.SpecCount}}</td>
     <td>{{.ImplSpecs}}</td>

@@ -1,6 +1,6 @@
 package web
 
-// Implements: DES-013, SPEC-057
+// Implements: DES-013, SPEC-057, DES-025
 
 import (
 	"net/http"
@@ -53,13 +53,16 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	activeReqs, coveredReqs := 0, 0
+	activeReqs, plannedReqs, coveredReqs := 0, 0, 0
 	for _, req := range d.Ledger.Requirements {
-		if req.Status == "active" {
+		switch req.Status {
+		case "active":
 			activeReqs++
 			if _, ok := d.SpecsByReq[req.ID]; ok {
 				coveredReqs++
 			}
+		case "planned":
+			plannedReqs++
 		}
 	}
 
@@ -91,6 +94,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 
 	type dashData struct {
 		ActiveReqs      int
+		PlannedReqs     int
 		CoveredReqs     int
 		TotalSpecs      int
 		ImplSpecs       int
@@ -107,6 +111,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 
 	dd := dashData{
 		ActiveReqs:      activeReqs,
+		PlannedReqs:     plannedReqs,
 		CoveredReqs:     coveredReqs,
 		TotalSpecs:      len(d.Ledger.Specs),
 		ImplSpecs:       implSpecs,
@@ -375,7 +380,7 @@ func (s *Server) handleMatrix(w http.ResponseWriter, r *http.Request) {
 	}
 	var rows []matrixRow
 	for _, req := range d.Ledger.Requirements {
-		if req.Status != "active" {
+		if req.Status != "active" && req.Status != "planned" {
 			continue
 		}
 		rows = append(rows, matrixRow{Req: req, Specs: d.SpecsByReq[req.ID]})
