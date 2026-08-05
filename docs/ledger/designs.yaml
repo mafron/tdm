@@ -150,10 +150,10 @@ designs:
     title: planned status in ledger validation and snapshot metrics
     spec: SPEC-067
     verify: test
-    status: planned
+    status: implemented
 
   - id: DES-025
     title: planned requirement rendering across CLI and web surfaces
     spec: SPEC-067
     verify: test
-    status: planned
+    status: implemented

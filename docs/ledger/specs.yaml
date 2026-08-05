@@ -563,4 +563,4 @@ specs:
       (ADR-0023). deferred means paused-after-started only.
     requirements: [REQ-F-016]
     verify: test
-    status: planned
+    status: implemented

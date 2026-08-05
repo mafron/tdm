@@ -10,7 +10,7 @@ enforces: SPEC-067
 # ADR-0023: `planned` Requirement Status — Registered Backlog as a First-Class State
 
 ## Status
-Proposed
+Accepted
 
 ## Context
 ADR-0015 represented roadmap items as `deferred` requirements carrying a
