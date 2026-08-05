@@ -76,7 +76,7 @@ func cliCommands() []cliCommand {
 		{name: "matrix", usage: "matrix", summary: "Traceability matrix (REQ x SPEC x Test)", run: cmdMatrix},
 		{name: "work", usage: "work [NAME]", summary: "Work package list or detail", run: cmdWork},
 		{name: "impact", usage: "impact FILE", summary: "Change impact analysis", run: cmdImpact},
-		{name: "snapshot", usage: "snapshot", summary: "Save metrics snapshot to JSONL", run: cmdSnapshot},
+		{name: "snapshot", usage: "snapshot", summary: "Save metrics snapshot to JSONL (--gate: fail on regression)", run: cmdSnapshot},
 		{name: "coverage", usage: "coverage", summary: "Report cover profile per package (--gate floors, --by-design per ledger entry)", run: cmdCoverage},
 		{name: "lint-work", usage: "lint-work", summary: "Validate work package structure", run: cmdLintWork},
 		{name: "lint-commits", usage: "lint-commits", summary: "Validate commit trailers (--range REV..REV)", run: cmdLintCommits},
