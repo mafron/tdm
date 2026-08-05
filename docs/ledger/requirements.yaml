@@ -117,7 +117,7 @@ requirements:
     status: active
     phase: 1
 
-  # --- Phase 2 roadmap (deferred; see ADR-0015) ---
+  # --- Phase 2 roadmap (planned; see ADR-0023) ---
 
   - id: REQ-N-004
     title: Release automation and distribution
@@ -135,7 +135,7 @@ requirements:
       Lower the on-ramp for new teams with worked examples, a getting-started
       tutorial, and a maintained comparison against adjacent traceability
       tools, so the methodology is evaluable without reading the source.
-    status: deferred
+    status: planned
     phase: 2
 
   - id: REQ-F-012
@@ -156,7 +156,7 @@ requirements:
       Raise non-Go test-link extraction from the regex plus fixed-lookahead
       heuristic (ADR-0003) toward AST-grade precision, closing the accuracy
       gap between Go and the other supported languages.
-    status: deferred
+    status: planned
     phase: 2
 
   - id: REQ-N-005
@@ -167,7 +167,7 @@ requirements:
       REQ-N-004 delivers reproducible artifacts; this carries them the last
       mile to teams that do not build from source, which is what the
       language-agnostic positioning rests on.
-    status: deferred
+    status: planned
     phase: 2
 
   - id: REQ-F-013
@@ -177,7 +177,7 @@ requirements:
       — so the project is not dependent on a single maintainer's context.
       Distinct from REQ-F-010, which is about evaluating and adopting the
       tool; this is about being able to change it.
-    status: deferred
+    status: planned
     phase: 2
 
   - id: REQ-N-006
@@ -190,7 +190,7 @@ requirements:
       false positives with the code unchanged. A baseline that cries wolf on
       every edit is a baseline that gets rubber-stamped, which is the one
       failure mode it exists to prevent.
-    status: deferred
+    status: planned
     phase: 2
 
   - id: REQ-F-014
@@ -201,7 +201,7 @@ requirements:
       a flag can be added without being documented, and prose can contradict the
       code outright — the README claimed the dashboard had eight views while the
       server registered nine, and the check passed. Widens REQ-F-009.
-    status: deferred
+    status: planned
     phase: 2
 
   - id: REQ-F-015
@@ -214,7 +214,7 @@ requirements:
       task lists hit it. The template ships to every adopter through `tdm init`,
       so the trap ships with it — the fix is the scaffolded example, a lint
       message that names the real cause, or both.
-    status: deferred
+    status: planned
     phase: 2
 
   - id: REQ-N-007
@@ -226,5 +226,5 @@ requirements:
       ledger loader and would have been the moment to drop it, but nothing
       connected the two. A deprecation with no scheduled end is a permanent
       feature wearing a warning label.
-    status: deferred
+    status: planned
     phase: 2

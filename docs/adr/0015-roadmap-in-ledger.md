@@ -1,6 +1,6 @@
 ---
-last-validated: 2026-07-12
-phase: current
+last-validated: 2026-08-05
+phase: superseded
 depends-on:
 supersedes:
 see-also: ADR-0001, ADR-0010
@@ -10,7 +10,7 @@ enforces:
 # ADR-0015: Roadmap Representation in the Ledger
 
 ## Status
-Accepted
+Superseded by ADR-0023
 
 ## Context
 The ledger records only work that is planned, in progress, or done: every
