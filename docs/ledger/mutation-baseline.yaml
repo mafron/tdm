@@ -29,7 +29,7 @@ accepted:
       override keys are unspecified by map iteration order, so both
       mutations are observationally equivalent.
   - file: internal/refs/refs.go
-    line: 145
+    line: 148
     type: ARITHMETIC_BASE
     reason: >
       scanner.Buffer sizing constants (64*1024 initial capacity and
@@ -41,7 +41,7 @@ accepted:
       mutants). Relocated from refs.go:58 by the Section addition
       (ADR-0019); the code is unchanged.
   - file: internal/refs/refs.go
-    line: 74
+    line: 76
     type: CONDITIONALS_BOUNDARY
     reason: >
       Section's "start < 0" (heading not yet found) vs "<= 0". start is either
@@ -49,11 +49,20 @@ accepted:
       two predicates agree on every reachable value (equivalent mutant,
       classified 2026-07-13).
   - file: internal/refs/refs.go
-    line: 84
+    line: 86
     type: CONDITIONALS_BOUNDARY
     reason: >
       The same "start < 0" sentinel test after the scan loop. 0 is unreachable
       for the same reason (equivalent mutant).
+
+  - file: internal/commitlint/commitlint.go
+    line: 37
+    type: CONDITIONALS_BOUNDARY
+    reason: >
+      shortHash's len(h) > 7 vs >= 7. At length exactly 7 the guarded
+      slice h[:7] returns h unchanged, so the two predicates produce the
+      same output for every input (equivalent mutant, classified
+      2026-08-06; shortHash postdates the 2026-07-13 wave runs).
 
   # --- Wave B (adr, adrlint, scanner), classified 2026-07-13 ---
 
@@ -78,7 +87,7 @@ accepted:
       starts at line 1), never 0, so the two conditions agree on every
       reachable value (equivalent mutant).
   - file: internal/adr/adr.go
-    line: 109
+    line: 110
     type: ARITHMETIC_BASE
     reason: >
       lines[fmEnd+1:] vs lines[fmEnd-1:]. The extra retained lines are the
@@ -105,39 +114,39 @@ accepted:
   # --- Wave D (web), classified 2026-07-13 ---
 
   - file: internal/web/metrics_chart.go
-    line: 58
+    line: 59
     type: CONDITIONALS_BOUNDARY
     reason: >
       Max-finding comparator > vs >=. Replacing the running maximum on a tie
       stores the same value, so the result is identical (equivalent mutant).
   - file: internal/web/metrics_chart.go
-    line: 116
+    line: 117
     type: CONDITIONALS_BOUNDARY
     reason: >
       n > maxLabels vs >=. The two forms differ only at n == maxLabels, where
       the guarded branch computes labelStep = (10+10-1)/10 = 1 — exactly the
       value it would have kept by skipping the branch (equivalent mutant).
   - file: internal/web/metrics_chart.go
-    line: 125
+    line: 126
     type: CONDITIONALS_BOUNDARY
     reason: >
       len(label) >= 10 vs > 10. They differ only at length 10, where the
       guarded slice label[:10] returns the label unchanged (equivalent mutant).
   - file: internal/web/metrics_chart.go
-    line: 158
+    line: 159
     type: CONDITIONALS_BOUNDARY
     reason: >
       maxViolations > 0 vs >= 0. maxViolations is forced to 1 when it would be
       zero, so it is always >= 1 here and both conditions always hold
       (equivalent mutant).
   - file: internal/web/server.go
-    line: 70
+    line: 71
     type: ARITHMETIC_BASE
     reason: >
       make(map[string]any, len(pairs)/2) — a capacity hint only. Any capacity
       yields the same map contents; Go grows it on demand (equivalent mutant).
   - file: internal/web/server.go
-    line: 172
+    line: 186
     type: CONDITIONALS_BOUNDARY
     reason: >
       Cache freshness time.Since(cacheTime) < CacheTTL vs <=. The two differ
