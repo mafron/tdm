@@ -1,0 +1,17 @@
+id: release-v030
+branch: chore/release-v030
+status: in-progress
+specs: []
+designs: []
+adrs: []
+tasks:
+  - {id: T-1, title: "Pre-release mutation run; re-baseline line shifts and one new equivalent", status: done}
+  - {id: T-2, title: "Tag and publish v0.3.0", status: todo}
+notes: |
+  SPEC-047 before-release cadence for v0.3.0 (snapshot --gate, planned
+  requirement status, snapshot-gate activation). The run produced 12 NEW
+  lived mutants: 11 were stale/NEW line-shift pairs (REQ-N-006 known
+  brittleness; code at the shifted lines verified identical to each
+  baseline reason) relocated by the SPEC-058 decomposition and ADR-0019
+  edits; 1 was genuinely new — shortHash's boundary mutant in commitlint,
+  classified equivalent (h[:7] == h at len 7) and added to the baseline.
